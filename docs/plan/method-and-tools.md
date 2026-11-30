@@ -1,0 +1,47 @@
+# Project management: method and tools
+
+- Status: Decided
+- Date: 2026-11-30
+
+## Method: Kanban with work-in-progress limits
+
+The team works three days a week: Monday to Wednesday, 9:00 to 17:00. Monday and Tuesday are in person,
+and the rest can be remote. Fixed-length sprints fit this rhythm badly, and the work arrives in uneven
+pieces: decisions, spikes, features, documents. So we pull work through a board, with limits that force us
+to finish before we start.
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| Issues *In Progress* | **2 per person** | One main task, plus one to switch to when the first is blocked or waiting |
+| Pull requests *In Review* | **3 for the team** | Reviews happen before anyone opens a fourth |
+
+**Rhythm:**
+
+- **Monday, in person:** planning. Pull the next tasks from the board, check the target dates against the
+  next defence, cut scope when a date is at risk.
+- **Tuesday, in person:** a short review of what moved and what is blocked.
+- **Every day:** each person plans **one day at a time**, which is why tasks are sized to half a day.
+
+**When a decision is missing,** nobody guesses. It becomes a ticket on the
+[wayfinder map](https://github.com/Holo-Org/Area/issues/6), and the task that needs it is marked as blocked
+by that ticket, so it shows as stalled instead of quietly built on an assumption.
+
+## Tools
+
+Everything is tracked on GitHub, with the conventions shared across the organisation in
+[`Holo-Org/.github`](https://github.com/Holo-Org/.github), which CI checks on every pull request.
+
+| Need | Tool |
+| --- | --- |
+| Reports (bugs, questions, gaps) | GitHub issues typed `Bug`, `Improvement`, `Build`, `Documentation`, `Question` |
+| Planned work | `Agile` issues: Epic, Story, Feature, Task, with priority, effort and a target date |
+| Deadlines | Milestones `Defence: …`, whose dates cannot move |
+| Open decisions | `Question` issues with the `Wayfinder` field: map, research, grilling, prototype, task |
+| Blocking | Native issue dependencies, nothing else |
+| The board | One GitHub project, with a status computed from the issue, never moved by hand |
+| Merging | A `/merge` comment squash-merges a pull request that closes exactly one issue |
+| Conventions | Branch, commit and pull request formats, linted in CI |
+| Build, run, deploy | Nix ([ADR-0002](../adr/0002-nix-instead-of-docker-compose.md)), with a Docker Compose path |
+
+The planning model, the fields and the statuses are described in the organisation's
+[planning guide](https://github.com/Holo-Org/.github/blob/main/docs/planning.md).
