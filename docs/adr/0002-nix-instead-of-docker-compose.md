@@ -2,7 +2,8 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Exemption: <!-- who granted the exemption from the Docker Compose requirement, and when -->
+- Exemption: the teaching staff accept any divergence from the subject that the
+  team can defend; confirmed to the team by 2026-11-30
 - Supersedes, in part: [`Bootstrap/decision/CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md),
   gate item 1, the measurement protocol for *Performance* and *Infra setup
   cost*, and the mobile criterion *Reproducible APK build in Docker*
@@ -64,16 +65,24 @@ The repository is a Nix flake, and every build and run goes through it:
   already runs on Nix, and container images only pin what their Dockerfiles
   pin. Base image tags and `apt`/`npm` steps drift unless they are pinned
   separately.
-- **Nix to build images, Docker Compose to run them.** This keeps the letter of
-  the subject, but adds a second runtime layer to maintain and defend. It is
-  not needed under the exemption. It stays available as a fallback if an
-  evaluator needs containers.
+- **Docker Compose as the only way in.** Rejected for the reasons above, but
+  Docker Compose stays as a **secondary path** for anyone who has Docker and
+  not Nix, a team member included. It comes in two forms, both driven by the
+  flake so that nothing is described twice:
+  - *build from source*: a Compose file whose containers start from the
+    official `nixos/nix` image and run the flake's own build and run targets;
+  - *run released images*: Nix builds OCI images with `dockerTools`, CI
+    publishes them, and a Compose file pulls them by tag.
+
+  Neither form is the deployment path, which stays NixOS and `systemd`.
 
 ## Consequences
 
-- Evaluators and new contributors need Nix with flakes enabled. The README
-  gives the exact install and enable steps and the commands to build and run
-  everything.
+- Evaluators and new contributors need Nix with flakes enabled, or Docker for
+  the secondary Compose path. The README gives the exact install and enable
+  steps and the commands to build and run everything, for both.
+- The Compose path must be kept working: CI starts it, so a change that breaks
+  it fails like any other.
 - Every dependency change in an ecosystem that uses a fixed-output hash or a
   generated deps file needs one more step in the same contribution (for
   example Go's `vendorHash`, or Gradle's `deps.json`). CI's `nix build`
