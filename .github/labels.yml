@@ -1,0 +1,14 @@
+# This repository's components. The key becomes "component: <key>".
+#
+# Only components go here. The release, acting and external labels are the same
+# everywhere and are managed centrally.
+#
+# A component is the area of the code a change touches. It is coarse and closed:
+# one of these, or the change belongs somewhere else. It is not the same thing
+# as the area in a commit title, which is finer and open.
+components:
+  Server: The application server
+  Web: The web client
+  Mobile: The mobile client
+  Bootstrap: Decision matrices, criteria and the groundwork in Bootstrap/
+  Documentation: The subject, the spikes and docs/
