@@ -1,0 +1,88 @@
+# ADR-0002: Nix instead of Docker Compose for reproducible builds
+
+- Status: Proposed
+- Date: 2026-11-30
+- Exemption: <!-- who granted the exemption from the Docker Compose requirement, and when -->
+- Supersedes, in part: [`Bootstrap/decision/CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md),
+  gate item 1, the measurement protocol for *Performance* and *Infra setup
+  cost*, and the mobile criterion *Reproducible APK build in Docker*
+- Related: [ADR-0001](0001-graphql-instead-of-openapi.md),
+  [GraphQL backend research, §7](../../Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
+
+## Context
+
+The subject requires the whole product to be reproducibly buildable and
+runnable with Docker Compose. The delivered stack must make the server and web
+client reachable locally and produce an installable Android application. The
+documentation must state the commands and the resulting endpoints and artifacts
+([subject](../subject/area-project.pdf), "Reproducible construction").
+
+Our infrastructure is built on Nix, and we have an exemption from the Docker
+Compose requirement (see the header). The requirement behind it still stands:
+anyone must be able to build and run the product from a clean checkout, with
+pinned dependencies and documented commands.
+
+[`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md) is locked and gates every
+candidate on Docker Compose. Its measured criteria are also defined on Docker
+images. This ADR revises them, as the subject allows when the change, its reason
+and its consequences are documented.
+
+## Decision
+
+The repository is a Nix flake, and every build and run goes through it:
+
+- `flake.lock` pins nixpkgs and every other input. Nix writes this lock file
+  itself, and it locks direct and indirect inputs transitively, so the same
+  commit builds with the same toolchains
+  ([`nix flake` manual](https://nix.dev/manual/nix/latest/command-ref/new-cli/nix3-flake)).
+  The `nix flake` command is still marked experimental in the Nix manual
+  ([same page](https://nix.dev/manual/nix/latest/command-ref/new-cli/nix3-flake)),
+  so the README states the Nix version we use and how to enable flakes.
+- **Packages:** one package for the server, one for the web client, and one
+  for the Android APK. Each language's dependencies are pinned through its
+  lockfile and the matching nixpkgs builder (research note §7.2).
+- **Running locally:** `nix run` targets start the server, the hook worker and
+  the database, and serve the web client. The README lists the commands, ports
+  and resulting artifacts, as the subject asks for Docker Compose.
+- **Deployment:** a NixOS module declares the server and the worker as
+  `systemd.services` (research note §7.2).
+- **Android:** the SDK comes from `androidenv.composeAndroidPackages`, with
+  `accept_license = true` set explicitly in the flake. nixpkgs has no Gradle
+  build function for Android. It documents how to point Gradle at the
+  Nix-provided SDK (`ANDROID_HOME`, aapt2)
+  ([nixpkgs android section](https://github.com/NixOS/nixpkgs/blob/master/doc/languages-frameworks/android.section.md)),
+  and Gradle dependencies are pinned through `gradle.fetchDeps` (research
+  note §7.2).
+- **Development:** a `devShells.default` provides every toolchain.
+- **CI:** the flake's `checks` run lint, tests, the build and the schema
+  contract test from [ADR-0001](0001-graphql-instead-of-openapi.md).
+
+## Alternatives considered
+
+- **Docker Compose, as the subject describes.** Familiar to evaluators, and the
+  usual answer. Rejected because it would duplicate infrastructure the team
+  already runs on Nix, and container images only pin what their Dockerfiles
+  pin. Base image tags and `apt`/`npm` steps drift unless they are pinned
+  separately.
+- **Nix to build images, Docker Compose to run them.** This keeps the letter of
+  the subject, but adds a second runtime layer to maintain and defend. It is
+  not needed under the exemption. It stays available as a fallback if an
+  evaluator needs containers.
+
+## Consequences
+
+- Evaluators and new contributors need Nix with flakes enabled. The README
+  gives the exact install and enable steps and the commands to build and run
+  everything.
+- Every dependency change in an ecosystem that uses a fixed-output hash or a
+  generated deps file needs one more step in the same contribution (for
+  example Go's `vendorHash`, or Gradle's `deps.json`). CI's `nix build`
+  catches a stale hash. How costly this is for each stack is weighed in the
+  backend research note.
+- The Android build depends on Gradle running against the Nix-provided SDK, a
+  path nixpkgs documents but does not wrap. It should be proven early, from a
+  clean checkout.
+- In `CRITERIA.md`, gate item 1 reads as *"Reproducible build and run with
+  Nix"*. The measured protocols move from Docker images to Nix outputs: closure
+  size instead of image size, and time to first response after `nix run`. The
+  mobile criterion becomes *Reproducible APK build in Nix*.
