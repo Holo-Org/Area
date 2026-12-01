@@ -16,3 +16,18 @@ _Avoid_: Social account, connected account
 **Linking**:
 Attaching an external identity to an account, at the request of that account's owner.
 _Avoid_: Merging, which would combine two accounts
+
+**Owner**:
+The person whose account owns a workflow. A workflow that pings someone pings its owner, and acts on the
+services its owner connected.
+_Avoid_: Creator, author
+
+**Persona**:
+A described kind of potential user of AREA, grounded in demand seen in public automation catalogues, not in
+the team that builds the product. It exists to ground use cases.
+_Avoid_: User type, customer segment
+
+**Use case**:
+A recurring task a persona does by hand today and where a workflow would save them time or effort, written
+down with its trigger, reactions, condition and the reason it saves that time.
+_Avoid_: Scenario, user story
