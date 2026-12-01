@@ -59,7 +59,8 @@ Recorded in full in the mobile decision record (`Bootstrap/decision/Decision-mob
 
 | Cost | How we live with it |
 | --- | --- |
-| `fetch` behaves differently in the browser (CORS) and in the APK (`CapacitorHttp`) | One network strategy in the generated API client, decided before the first screen |
+| `fetch` behaves differently in the browser and in the APK (CORS, then Mixed Content) | The API client takes an `apiFetch` adapter from the platform module: `CapacitorHttp` in the APK, the browser's `fetch` on the web, which is served from the server's origin so the server needs no CORS ([decided](https://github.com/Holo-Org/Area/issues/17)) |
+| The APK must reach a server address typed by the user, often plain HTTP | Cleartext traffic is allowed; the setting warns when the address is `http://` outside loopback and private networks. HTTPS comes with App Links, once we have a public domain |
 | Rendering depends on the device's WebView | Test on an old Android version; keep CSS to widely supported features |
 | Mobile views live in the web codebase | A separate route group; `isNativePlatform()` checks kept in one module |
 | Evaluators may call it "the website in an APK" | Defend it with the decision record; every member can describe the Flutter alternative |

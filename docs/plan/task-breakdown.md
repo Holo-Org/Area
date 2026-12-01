@@ -57,11 +57,11 @@
 | **T11 · Commit `schema.graphql` and the schema-versus-code test** | **2h** | **T08** | **P1** | **Wed 2 AM** |
 | T12 · Port the hooks store to PostgreSQL, rerun experiment C ([PostgreSQL prototype](https://github.com/Holo-Org/Area/issues/8)) | 2h | T03 | P1 | Wed 2 AM |
 | T13 · Server package in the flake, `nix run` starts it | 4h | T07, T08 | P3 | Wed 2 AM |
-| T14 · Capacitor wrap of the web app, server-address setting | 4h | T09 | P2 | Wed 2 AM |
+| T14 · Capacitor wrap of the web app, server-address setting with its cleartext warning | 4h | T09 | P2 | Wed 2 AM |
 | T15 · Grilling: [keep PostgreSQL?](https://github.com/Holo-Org/Area/issues/9) and [hybrid detection?](https://github.com/Holo-Org/Area/issues/13) | 1h | T12 | P1, P4 | Wed 2 PM |
 | T16 · Grilling: [SYS-RELEASE variant](https://github.com/Holo-Org/Area/issues/19), then send the [request to the teaching staff](https://github.com/Holo-Org/Area/issues/20) | 1h30 | — | P4 | Wed 2 PM |
 | T17 · Grilling: [APK network strategy](https://github.com/Holo-Org/Area/issues/17) | 1h | — | P2, P4 | Wed 2 PM |
-| T18 · Web: generated GraphQL client | 2h | T09, T11, T17 | P2 | Wed 2 PM |
+| T18 · Web: generated GraphQL client and its `apiFetch` adapter; done when a query with a Bearer token reaches a plain-HTTP server from the emulator | 2h | T09, T11, T17 | P2 | Wed 2 PM |
 | **T19 · Data model v1: users, identities, subscriptions, workflows, nodes, executions, hook state** | **3h** | **T11, T15** | **P1** | **Wed 2 PM** |
 | T20 · CI: the flake's checks (lint, tests, build, schema test) on every pull request | 4h | T07, T11 | P3 | Wed 2 PM |
 | T21 · Grilling: [data-access layer](https://github.com/Holo-Org/Area/issues/10) and [missing values, empty branches](https://github.com/Holo-Org/Area/issues/14) | 1h | T02, T15 | P1, P4 | Mon 7, 9:00 |
