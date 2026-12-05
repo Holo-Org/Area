@@ -1,0 +1,43 @@
+# AREA
+
+An automation product in which a user connects services so that an event in one triggers tasks in others.
+
+## Language
+
+**Account**:
+The user's identity within AREA, which owns their workflows.
+_Avoid_: Profile
+
+**Confirmed address**:
+An e-mail address whose holder has proved they read it, by typing back a code AREA sent there. AREA confirms
+every address itself, whatever a sign-in provider says about it.
+_Avoid_: Verified address, which is what a provider claims
+
+**Unconfirmed account**:
+An account whose address is not confirmed yet. It can be signed in to and read, but it cannot create or
+activate a workflow nor connect a service.
+_Avoid_: Pending account, inactive account
+
+**External identity**:
+A person as known to one sign-in provider, linked to exactly one account. It is not an e-mail address, and it
+grants AREA no access to the user's data in a service.
+_Avoid_: Social account, connected account
+
+**Linking**:
+Attaching an external identity to an account, at the request of that account's owner.
+_Avoid_: Merging, which would combine two accounts
+
+**Owner**:
+The person whose account owns a workflow. A workflow that pings someone pings its owner, and acts on the
+services its owner connected.
+_Avoid_: Creator, author
+
+**Persona**:
+A described kind of potential user of AREA, grounded in demand seen in public automation catalogues, not in
+the team that builds the product. It exists to ground use cases.
+_Avoid_: User type, customer segment
+
+**Use case**:
+A recurring task a persona does by hand today and where a workflow would save them time or effort, written
+down with its trigger, reactions, condition and the reason it saves that time.
+_Avoid_: Scenario, user story
