@@ -1,0 +1,14 @@
+{
+  "name": "area-nix-apk-prototype",
+  "private": true,
+  "version": "0.0.0",
+  "description": "PROTOTYPE, throwaway: proves the Android APK builds through Nix",
+  "scripts": {},
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AREA nix-apk prototype</title></head>
+<body>
+<main>
+<h1 id="title">PROTOTYPE: AREA APK built by Nix</h1>
+<p id="platform">platform: <span id="p">?</span></p>
+</main>
+<script>
+document.getElementById('p').textContent = (window.Capacitor && window.Capacitor.getPlatform) ? window.Capacitor.getPlatform() : 'web';
+</script>
+</body>
+</html>

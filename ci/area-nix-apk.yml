@@ -1,0 +1,110 @@
+# PROTOTYPE, throwaway (Holo-Org/Area#16): build the Capacitor APK through Nix
+# from a clean clone on GitHub's x86_64 runner, check that a rebuild gives the
+# same bytes, and install it on an emulator.
+name: area-nix-apk
+
+on:
+  push:
+    branches: [area/nix-apk-prototype]
+    paths: ['area-nix-apk/**', '.github/workflows/area-nix-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: area-nix-apk
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Environment
+        run: |
+          uname -m; nproc; free -g; df -h / /nix 2>/dev/null || df -h /
+          nix --version
+          nix config show | grep -E '^(sandbox|system|extra-platforms) ='
+      - name: Cold build, debug and release
+        run: |
+          start=$(date +%s)
+          nix build --print-build-logs --out-link result .#apk-debug .#apk-release
+          echo "COLD BUILD WALL $(( $(date +%s) - start )) s"
+          ls -la result/ result-1/
+          sha256sum result/*.apk result-1/*.apk
+      - name: Rebuild release, must be bit-identical
+        run: |
+          start=$(date +%s)
+          nix build --rebuild --print-build-logs .#apk-release
+          echo "REBUILD WALL $(( $(date +%s) - start )) s"
+      - name: Rebuild debug, expected to differ (fresh debug key)
+        continue-on-error: true
+        run: nix build --rebuild .#apk-debug
+      - name: Closure sizes
+        run: |
+          nix path-info -Sh "$(nix eval --raw .#apk-debug.android.androidsdk)" "$(nix eval --raw .#apk-debug.mitmCache)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apks-x86_64-linux
+          path: |
+            area-nix-apk/result/*.apk
+            area-nix-apk/result-1/*.apk
+
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk space (the system image does not fit in the 12 GB left)
+        working-directory: /
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Build the emulator launcher (and the APK it installs)
+        run: |
+          ls -la /dev/kvm
+          start=$(date +%s)
+          nix build --print-build-logs --out-link emu .#emulator
+          echo "EMULATOR BUILD WALL $(( $(date +%s) - start )) s"
+      - name: Boot, install, start, screenshot
+        run: |
+          export NIX_ANDROID_EMULATOR_FLAGS="-no-window -no-audio -no-snapshot -gpu swiftshader_indirect"
+          # A file, not a pipe: the emulator stays in the background holding
+          # the output open, so `| tee` would never return.
+          timeout 900 ./emu/bin/run-test-emulator > run.log 2>&1
+          tail -8 run.log
+          adb=$(grep -oE '/nix/store/[^ ]*androidsdk/libexec/android-sdk/platform-tools/adb' emu/bin/run-test-emulator | head -1)
+          "$adb" shell getprop ro.build.version.release
+          "$adb" shell getprop ro.product.cpu.abi
+          "$adb" shell pm list packages | grep eu.holo.area.nixapk
+          # On 2 vCPUs with a software GPU, System UI can raise an ANR dialog
+          # over the app; let the device settle, then close system dialogs.
+          for i in $(seq 1 36); do
+            "$adb" shell dumpsys activity activities | grep -q 'ResumedActivity.*eu.holo.area.nixapk' && break
+            sleep 5
+          done
+          sleep 60
+          "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+          "$adb" shell am start -n eu.holo.area.nixapk/.MainActivity
+          sleep 20
+          "$adb" shell dumpsys activity activities | grep -E 'ResumedActivity' || true
+          echo "app pid: $("$adb" shell pidof eu.holo.area.nixapk)"
+          "$adb" exec-out screencap -p > screenshot.png
+          "$adb" shell uiautomator dump /sdcard/ui.xml || true
+          "$adb" exec-out cat /sdcard/ui.xml > ui.xml || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: emulator-x86_64-linux
+          path: |
+            area-nix-apk/screenshot.png
+            area-nix-apk/run.log
+            area-nix-apk/ui.xml

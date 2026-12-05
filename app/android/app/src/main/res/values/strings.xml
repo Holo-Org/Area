@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AREA nix-apk</string>
+    <string name="title_activity_main">AREA nix-apk</string>
+    <string name="package_name">eu.holo.area.nixapk</string>
+    <string name="custom_url_scheme">eu.holo.area.nixapk</string>
+</resources>
