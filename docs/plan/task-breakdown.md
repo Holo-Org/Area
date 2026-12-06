@@ -70,7 +70,7 @@ with the longest chain behind it.
 | T12 · Port the hooks store to PostgreSQL, rerun experiment C ([PostgreSQL prototype](https://github.com/Holo-Org/Area/issues/8)) | 2h | T03 | Decisions and planning | P1 | Done |
 | T17 · Grilling: [APK network strategy](https://github.com/Holo-Org/Area/issues/17) | 1h | — | Decisions and planning | P2, P4 | Done |
 | T06 · Choose the services and the MVP workflow ([services](https://github.com/Holo-Org/Area/issues/12)) | 1h30 | T05, [OAuth services research](https://github.com/Holo-Org/Area/issues/11) | Decisions and planning | All | Mon 7 |
-| T15 · Grilling: [hybrid detection?](https://github.com/Holo-Org/Area/issues/13). [Keep PostgreSQL?](https://github.com/Holo-Org/Area/issues/9) is decided | 30min | T12 | Decisions and planning | P1, P4 | Mon 7 |
+| T15 · Grilling: [hybrid detection?](https://github.com/Holo-Org/Area/issues/13) and [Keep PostgreSQL?](https://github.com/Holo-Org/Area/issues/9) | 30min | T12 | Decisions and planning | P1, P4 | Done |
 | T21 · Grilling: [data-access layer](https://github.com/Holo-Org/Area/issues/10) and [missing values, empty branches](https://github.com/Holo-Org/Area/issues/14) | 1h | T02, T15 | Decisions and planning | P1, P4 | Mon 7 |
 | T03 · Commit the evidence still outside the repository: the hooks prototype (P1), the web matrix scores (P2) | 30min | — | Decisions and planning | P1, P2 | Mon 7 |
 | **T08 · Server skeleton: GraphQL endpoint and GraphiQL** | **2h** | **T02** | **API and builder** | **P3** | **Mon 7** |
@@ -98,9 +98,9 @@ with the longest chain behind it.
 | T36 · Service discovery: the catalogue query | 2h | T25, T31 | Connectors | anyone | Wed 9 |
 | T44 · Web: workflow list, enable and disable, run history | 4h | T30, T37 | Clients | anyone | Wed 9 |
 | T20 · CI: the flake's checks (lint, tests, build, schema test) on every pull request | 4h | T07, T11 | Nix | P4 | Wed 9 |
-| **T38 · Hook runner: persisted polling cursor and deduplication key** | **4h** | **T32, T25** | **Engine** | **P1** | **Wed 9** |
+| **T38 · Hook runner: persisted polling cursor with a floor and an overlap, and the occurrence key** | **4h** | **T32, T25** | **Engine** | **P1** | **Wed 9** |
 | **T43 · Builder v2: the condition, several reactions, key-path mapping** | **4h** | **T39, T24, T36** | **API and builder** | **anyone** | **Thu 10 (overflow)** |
-| **T42 · End-to-end test through the API: trigger, condition, two reactions** | **2h** | **T38, T31** | **Engine** | **anyone** | **Thu 10 (overflow)** |
+| **T42 · End-to-end test through the API: Action, condition, two reactions** | **2h** | **T38, T31** | **Engine** | **anyone** | **Thu 10 (overflow)** |
 | T35 · Technical documentation v1, part 1: persistence model, accounts | 4h | T19, T23 | Documentation and features | anyone | Thu 10 (overflow) |
 | T45 · SYS-BACKUP: scheduled timestamped dumps, one-command restore | 4h | T22 | Nix | P4 | Thu 10 (overflow) |
 | T49 · Updated plan and a written analysis of what changed | 2h | T42 | Documentation and features | anyone | Thu 10 (overflow) |
@@ -188,7 +188,7 @@ work fills or exceeds the time P4 has in this phase.
 | T63 · French translation of the whole main flow, both clients | 1d | T62 | Clients | anyone | Mon 4 Jan |
 | T58 · Connectors for services 3 and 4 | 2d | T57, T55 | Integrations | anyone | Tue 5 Jan |
 | T59 · Connector for service 5 | 1d | T57, T55 | Integrations | anyone | Mon 4 Jan |
-| T60 · Webhooks as an accelerator for the hooks | 1d | T38 | Integrations | P1 | Wed 6 Jan |
+| T60 · Webhooks as a signal for the hooks to poll sooner (a Could) | 1d | T38 | Integrations | P1 | Wed 6 Jan |
 | T64 · WCAG AA audit of both clients: fixes and report | 2d | T62 | Clients | anyone | Wed 6 Jan |
 | T67 · SEC-GDPR: data inventory, export, deletion, retention | 2d | T22 | Features | anyone | Wed 6 Jan |
 | T69 · SYS-K8S, Nix variant | 2d | T13, T16 | Nix | P4 | Wed 6 Jan |

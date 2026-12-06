@@ -20,9 +20,17 @@ three experiments:
 - **C, restart:** with 4 events during downtime, webhooks alone lose all four, and an in-memory cursor
   either replays 3 or skips 4. Only the persisted cursor and the hybrid process all 9 exactly once.
 
-**Where it stands.** The prototype recommends a hybrid: a persisted polling cursor as the base, webhooks as
-an accelerator, and one deduplication key shared by both channels, in the engine. Adopting it is a ticket:
-[Do we adopt the hooks prototype's hybrid detection model?](https://github.com/Holo-Org/Area/issues/13)
+The simulated service gave a perfect cursor: dense ids, in commit order, read oldest first. A second
+prototype ([`prototype/github-polling`](https://github.com/Holo-Org/Area/tree/prototype/github-polling/hooks-poc/github),
+Go and PostgreSQL) polled the MVP's "review requested" Action on real GitHub. Experiment C processed 7
+of 7 exactly once across a SIGKILL, idle polls answered 304 without touching the quota, and its first run
+caught a new hook starting workflows on review requests from before it existed.
+
+**Where it stands.** Decided in
+[Do we adopt the hooks prototype's hybrid detection model?](https://github.com/Holo-Org/Area/issues/13):
+a persisted cursor per hook, opaque to the runner, with a floor at the hook's creation and an overlap
+window; the occurrence key `(hook, occurrence)`, always on, each Action defining its occurrences; a webhook
+is only a signal to poll, and its body is never trusted. The MVP polls only; webhooks are a Could.
 
 **Observed result planned for the Final.** Rerun experiment C on the real product with a real service.
 

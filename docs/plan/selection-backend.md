@@ -15,8 +15,8 @@
 - **The server is a backend-only application.** A full-stack framework is acceptable only in that form:
   no pages, no server-side rendering, and the web client never imports server code. The guardrails are
   in the [research note, §2.3](../../Bootstrap/docs/backend/GraphQL.research.md#23-full-stack-frameworks-allowed-as-a-backend-only-app).
-- **Hooks run outside the request cycle**, in a worker, and use the hybrid detection model of P1's
-  prototype (see [architectural questions](architectural-questions.md)).
+- **Hooks run outside the request cycle**, in a worker. They poll with a persisted cursor, a webhook
+  only makes them poll sooner (see [architectural questions](architectural-questions.md)).
 
 ## The need
 

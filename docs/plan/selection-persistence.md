@@ -21,7 +21,7 @@ Everything the product must still know after a restart:
 | Users, local credentials, linked external identities (OIDC) | Personal data (SEC-GDPR); password hashes |
 | Service subscriptions and their delegated OAuth tokens | Third-party secrets the hooks use with no user present |
 | Workflows, nodes, the mapping between node outputs and inputs | Validated when saved; must not encode four reactions as a maximum |
-| Hook state: a cursor per hook, and the keys of events already seen | Must be written atomically, or events are lost or replayed |
+| Hook state: a cursor per hook, and the keys of occurrences already seen | Must be written atomically, or occurrences are lost or replayed |
 | Execution records | Shown on both clients; retention must be enforced (SEC-GDPR) |
 | Backups | Timestamped, restorable with one command (SYS-BACKUP) |
 
