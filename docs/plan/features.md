@@ -11,7 +11,7 @@ acceptance criteria can be observed, so we declare what we can finish and keep c
 
 ## Declared selection: D = 15
 
-| Feature | D | Owner | What the owner learns from it (owner to correct) |
+| Feature | D | Feature lead | What the feature lead learns from it (feature lead to correct) |
 | --- | :-: | --- | --- |
 | ENG-TEMPLATES · Shareable templates | 3 | P1 | Designing a versioned, portable file format, and validating untrusted input at import |
 | ENG-ADR · Architecture decision records | 1 | P2 | Recording a decision with real alternatives and the cost accepted |
@@ -22,9 +22,14 @@ acceptance criteria can be observed, so we declare what we can finish and keep c
 | SYS-BACKUP · Backup and restore | 2 | P4 | Scheduled backups and a restore an evaluator can run |
 | SYS-K8S · Container orchestration, **Nix variant** | 3 | P4 | Orchestrating replicas with NixOS and `systemd` instead of Kubernetes |
 
-Load per member: P1 3, P2 3, P3 2, P4 7. P4 carries the most by choice, since the infrastructure is the
-technical question P4 defends. Whether to move or drop one of P4's features is reviewed at the MVP
-revision.
+Points per feature lead: P1 3, P2 3, P3 2, P4 7. P4 leads the most by choice, since the infrastructure is
+the technical question P4 defends. Points say who answers for a feature, not who builds it. Anyone builds
+anything except pinned tasks, and every feature worth 2 points or more gets a feature partner, so that it
+never rests on one person
+([How do we count each member's share of the work?](https://github.com/Holo-Org/Area/issues/25)).
+The partners are named in
+[Which declared features serve our use cases, and what changes at the MVP revision?](https://github.com/Holo-Org/Area/issues/24).
+Moving or dropping one of P4's features is reviewed at the MVP revision.
 
 Domains: 2 engineering, 1 security, 5 systems. The subject asks for several domains when possible; the
 reserve below is where the balance can improve at the MVP.
