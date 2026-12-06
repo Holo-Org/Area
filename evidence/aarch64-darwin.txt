@@ -1,0 +1,166 @@
+# PROTOTYPE evidence: nix build -L .#checks.aarch64-darwin.rollback, 2026-12-06, nixpkgs 0239e853, Lix 2.95.4,
+# Apple M5, macOS 26.5.2, machines built by darwin.linux-builder. Test script finished at [110.39s]. EXIT 0.
+# Trimmed: subtests, the pull service's own lines and the test's STATE blocks.
+[32.79s] subtest: the host cannot build and has none of the releases
+host # error: path '/nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test' is not valid
+host # error: path '/nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test' is not valid
+host # error: path '/nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test' is not valid
+host # error: path '/nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test' is not valid
+===== STATE after boot =====
+running: base (not a release)  /nix/store/pn7shngnajy7m6ysqpp2q0s1awl6whkg-nixos-system-host-test
+area-stub: inactive
+failed releases: []
+[32.89s] (finished: subtest: the host cannot build and has none of the releases, in 0.10 seconds)
+[32.89s] subtest: CI publishes the signed closures
+[39.26s] (finished: subtest: CI publishes the signed closures, in 6.36 seconds)
+[39.26s] subtest: v1 (good) is deployed by the host itself
+host # [   20.371300] area-pull[1011]: deploying v1 (1111111111111111111111111111111111111111): /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   20.400486] area-pull[1032]:   /nix/store/5zgcw3hni4r8lqdpa4ckdcjygby15w7f-area-stub
+host # [   20.402863] area-pull[1032]:   /nix/store/1ndyjfjhkqci80jzkjsi86whf8p5m5ya-etc
+host # [   20.403181] area-pull[1032]:   /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   20.403569] area-pull[1032]:   /nix/store/rscvj2vx1cli1mx6rdr7kg4cd55iqpqd-system-units
+host # [   20.403912] area-pull[1032]:   /nix/store/vpl8ckqj0v3bpwahk8qs6qj2s0mc6y38-unit-area-migrate.service
+host # [   20.404381] area-pull[1032]:   /nix/store/d34hmw82l3k1wqpd59vsfav6rxcbvc92-unit-area-stub.service
+host # [   20.404766] area-pull[1032]:   /nix/store/j6j7cxk0cz2z3wm6c7libda33g3j1y3g-unit-script-area-migrate-start
+host # [   21.535449] area-pull[1011]: CHECK version: {"data": {"version": {"tag": "v1", "commit": "1111111111111111111111111111111111111111", "storePath": "/nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test"}}}
+host # [   21.548040] area-pull[1011]: CHECK database query: {"data": {"workflowCount": 0}}
+host # [   21.548738] area-pull[1011]: RESULT tag=v1 outcome=deployed
+===== STATE after publishing v1 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1  <- profile
+area-stub: active
+failed releases: []
+[45.80s] (finished: subtest: v1 (good) is deployed by the host itself, in 6.54 seconds)
+[45.80s] subtest: v2 (wrong commit) fails its check and the host goes back to v1
+host # [   25.118461] area-pull[1289]: deploying v2 (2222222222222222222222222222222222222222): /nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test
+host # [   25.143527] area-pull[1307]:   /nix/store/0f9jh01fm6hjds68qbxy9hv4sl3zfjj7-etc
+host # [   25.143852] area-pull[1307]:   /nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test
+host # [   25.144306] area-pull[1307]:   /nix/store/m64cczr1wx4ds4gicb4afmg3r89q19aq-system-units
+host # [   25.144658] area-pull[1307]:   /nix/store/wjily2krv85xmzdcn4i9z3mkrdyf4ms8-unit-area-stub.service
+host # [   25.938862] area-pull[1289]: CHECK version: {"data": {"version": {"tag": "v2", "commit": "1111111111111111111111111111111111111111", "storePath": "/nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test"}}}
+host # [   25.942326] area-pull[1289]: CHECK commit mismatch: expected 2222222222222222222222222222222222222222, reported 1111111111111111111111111111111111111111
+host # [   25.945387] area-pull[1289]: rolling back (generation), previous system was /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   26.911244] area-pull[1289]: now on /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   26.912406] area-pull[1289]: RESULT tag=v2 outcome=rolled-back
+===== STATE after publishing v2 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1  <- profile
+  system-2-link: v2
+area-stub: active
+failed releases: ['v2']
+[65.23s] (finished: subtest: v2 (wrong commit) fails its check and the host goes back to v1, in 19.43 seconds)
+[65.23s] subtest: v3 (database) with --rollback: where does the host land?
+host # [   45.259251] area-pull[1786]: deploying v3 (3333333333333333333333333333333333333333): /nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test
+host # [   45.285803] area-pull[1803]:   /nix/store/660mhxpmmww78cpfgyyisajpwpag5n66-etc
+host # [   45.286178] area-pull[1803]:   /nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test
+host # [   45.288033] area-pull[1803]:   /nix/store/dv3acm7ya6bqd640c5cwq5hfx4warqiy-system-units
+host # [   45.288382] area-pull[1803]:   /nix/store/c29ikk59g28b5qbzj8f1lx1krv463nnh-unit-area-stub.service
+host # [   46.196944] area-pull[1786]: CHECK version: {"data": {"version": {"tag": "v3", "commit": "3333333333333333333333333333333333333333", "storePath": "/nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test"}}}
+host # [   46.213917] area-pull[1786]: CHECK database query: {"data": {"workflowCount": null}, "errors": [{"message": "psql: error: connection to server on socket \"/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  database \"area_t
+host # [   46.215093] area-pull[1786]: CHECK database query failed
+host # [   46.217108] area-pull[1786]: rolling back (generation), previous system was /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   46.999030] area-pull[1786]: now on /nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test
+host # [   47.000677] area-pull[1786]: RESULT tag=v3 outcome=rolled-back
+===== STATE after publishing v3 =====
+running: v2  /nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2  <- profile
+  system-3-link: v3
+area-stub: active
+failed releases: ['v2', 'v3']
+OBSERVATION: after v3 failed, --rollback landed on v2
+[70.69s] (finished: subtest: v3 (database) with --rollback: where does the host land?, in 5.47 seconds)
+[70.69s] subtest: recover: v1 again
+host # [   50.411628] area-pull[2203]: deploying v1 (1111111111111111111111111111111111111111): /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   51.234597] area-pull[2203]: CHECK version: {"data": {"version": {"tag": "v1", "commit": "1111111111111111111111111111111111111111", "storePath": "/nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test"}}}
+host # [   51.251772] area-pull[2203]: CHECK database query: {"data": {"workflowCount": 0}}
+host # [   51.252331] area-pull[2203]: RESULT tag=v1 outcome=deployed
+===== STATE after publishing v1 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2
+  system-3-link: v3
+  system-4-link: v1  <- profile
+area-stub: active
+failed releases: ['v2', 'v3']
+[74.99s] (finished: subtest: recover: v1 again, in 4.30 seconds)
+[74.99s] subtest: rollback to the recorded store path instead
+host # [   55.363720] area-pull[2469]: deploying v2 (2222222222222222222222222222222222222222): /nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test
+host # [   56.131039] area-pull[2469]: CHECK version: {"data": {"version": {"tag": "v2", "commit": "1111111111111111111111111111111111111111", "storePath": "/nix/store/aank658dydrk434yfaiviz36jz97jibi-nixos-system-host-test"}}}
+host # [   56.134387] area-pull[2469]: CHECK commit mismatch: expected 2222222222222222222222222222222222222222, reported 1111111111111111111111111111111111111111
+host # [   56.136970] area-pull[2469]: rolling back (store-path), previous system was /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   57.001896] area-pull[2469]: now on /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   57.002476] area-pull[2469]: RESULT tag=v2 outcome=rolled-back
+===== STATE after publishing v2 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2
+  system-3-link: v3
+  system-4-link: v1
+  system-5-link: v2
+  system-6-link: v1  <- profile
+area-stub: active
+failed releases: ['v2']
+host # [   60.283324] area-pull[2872]: deploying v3 (3333333333333333333333333333333333333333): /nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test
+host # [   61.113191] area-pull[2872]: CHECK version: {"data": {"version": {"tag": "v3", "commit": "3333333333333333333333333333333333333333", "storePath": "/nix/store/ya3gr82w694d0lwc218wga7hi4dhcpcq-nixos-system-host-test"}}}
+host # [   61.130167] area-pull[2872]: CHECK database query: {"data": {"workflowCount": null}, "errors": [{"message": "psql: error: connection to server on socket \"/run/postgresql/.s.PGSQL.5432\" failed: FATAL:  database \"area_t
+host # [   61.131484] area-pull[2872]: CHECK database query failed
+host # [   61.133456] area-pull[2872]: rolling back (store-path), previous system was /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   61.901010] area-pull[2872]: now on /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+host # [   61.901612] area-pull[2872]: RESULT tag=v3 outcome=rolled-back
+===== STATE after publishing v3 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2
+  system-3-link: v3
+  system-4-link: v1
+  system-5-link: v2
+  system-6-link: v1
+  system-7-link: v3
+  system-8-link: v1  <- profile
+area-stub: active
+failed releases: ['v2', 'v3']
+[100.97s] (finished: subtest: rollback to the recorded store path instead, in 25.98 seconds)
+[100.97s] subtest: side check: does nixos-rebuild switch --store-path fetch a missing path?
+host # error: path '/nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test' is not valid
+host # [   80.396968] area-pull[3376]: deploying v4 (4444444444444444444444444444444444444444): /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test
+host # [   80.464292] area-pull[3393]: To avoid corrupting your current NixOS installation, the activation will abort.
+host # [   80.464819] area-pull[3393]: This is the evaluated NixOS configuration path: /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test.
+host # [   80.471009] area-pull[3376]: switch failed
+host # [   80.472909] area-pull[3376]: profile did not move to /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test; nothing to roll back
+host # [   80.473246] area-pull[3376]: RESULT tag=v4 outcome=not-switched
+===== STATE after publishing v4 =====
+running: v1  /nix/store/n2j6yap841yw10xwnw9ywli97djqmq2a-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2
+  system-3-link: v3
+  system-4-link: v1
+  system-5-link: v2
+  system-6-link: v1
+  system-7-link: v3
+  system-8-link: v1  <- profile
+area-stub: active
+failed releases: ['v2', 'v3', 'v4']
+OBSERVATION: without nix-store --realise: RESULT tag=v4 outcome=not-switched
+host # [   85.378681] area-pull[3504]: deploying v4 (4444444444444444444444444444444444444444): /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test
+host # [   85.405647] area-pull[3521]:   /nix/store/dcn9h5dcclrgwvn19ayycnjdhp4l5nxi-etc
+host # [   85.406020] area-pull[3521]:   /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test
+host # [   85.406463] area-pull[3521]:   /nix/store/y1ir0r9pib7v9x29jgn0cq0hcfq2gk6c-system-units
+host # [   85.406827] area-pull[3521]:   /nix/store/3plg8qhb8c92x9rs1nn2xvb2v73x11h4-unit-area-stub.service
+host # [   86.324874] area-pull[3504]: CHECK version: {"data": {"version": {"tag": "v4", "commit": "4444444444444444444444444444444444444444", "storePath": "/nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test"}}}
+host # [   86.343227] area-pull[3504]: CHECK database query: {"data": {"workflowCount": 0}}
+host # [   86.343723] area-pull[3504]: RESULT tag=v4 outcome=deployed
+===== STATE after publishing v4 =====
+running: v4  /nix/store/6560g43yfa789vbypgdd4f3hvvfww9ar-nixos-system-host-test
+  system-1-link: v1
+  system-2-link: v2
+  system-3-link: v3
+  system-4-link: v1
+  system-5-link: v2
+  system-6-link: v1
+  system-7-link: v3
+  system-8-link: v1
+  system-9-link: v4  <- profile
+area-stub: active
+failed releases: ['v2', 'v3']
+[110.39s] (finished: subtest: side check: does nixos-rebuild switch --store-path fetch a missing path?, in 9.42 seconds)
