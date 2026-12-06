@@ -56,9 +56,10 @@ Four criteria are kept, one of them extended, and two are adapted:
 - **Adapted:** the deployment runs the release's Nix closures, fetched signed from a binary cache, and the
   host has local builds disabled. The product reports its tag, commit and store path, and the evaluator
   matches them to a release.
-- **Adapted in mechanism:** a deployment whose post-deployment check fails switches the host back to the
-  previous NixOS generation without human action. The check verifies the reported commit and one real
-  query against the database, and never uses SYS-HEALTH.
+- **Adapted in mechanism:** a deployment whose post-deployment check fails switches the host back,
+  without human action, to the NixOS system it ran before, by the store path it recorded before
+  switching. The check verifies the reported commit and one real query against the database, and never
+  uses SYS-HEALTH.
 - **As written:** `nix run .#redeploy -- vX.Y.Z`, also a workflow action, redeploys any earlier release,
   and the evaluator runs it.
 - **As written:** a live badge in the README shows the state of `main`.

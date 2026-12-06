@@ -50,8 +50,10 @@ The repository is a Nix flake, and every build and run goes through it:
   publishes its closures, signed, to a binary cache that outlives the host.
   The host only fetches them, by the store paths the release names, and has
   local builds disabled. When the post-deployment check fails, the host
-  switches back to the previous NixOS generation. How this adapts SYS-RELEASE
-  is settled in
+  switches back to the NixOS system it ran before, by the store path it
+  recorded before switching, as
+  [Does a failed post-deployment check bring back the previous NixOS generation without human action?](https://github.com/Holo-Org/Area/issues/42)
+  showed. How this adapts SYS-RELEASE is settled in
   [What does the SYS-RELEASE Nix variant keep, and where does it diverge?](https://github.com/Holo-Org/Area/issues/19).
 - **Android:** the SDK comes from `androidenv.composeAndroidPackages`, with
   `accept_license = true` set explicitly in the flake. nixpkgs has no Gradle
