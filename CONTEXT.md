@@ -41,3 +41,29 @@ _Avoid_: User type, customer segment
 A recurring task a persona does by hand today and where a workflow would save them time or effort, written
 down with its trigger, reactions, condition and the reason it saves that time.
 _Avoid_: Scenario, user story
+
+**Release**:
+A numbered version of the whole product, made from one commit, that names exactly what it puts on the host.
+Any release can be put back later.
+_Avoid_: Build, deploy
+
+**Release closure**:
+Everything a release runs on the host, built once and published, so that the host only fetches it.
+_Avoid_: Image, which serves only those who run the product with Docker
+
+**Host**:
+The machine the product is deployed to and serves its users from. It never builds anything itself.
+_Avoid_: Server, which is the AREA application; target; VPS
+
+**Post-deployment check**:
+The test, run once a release is put on the host, that the product answers as that release. It decides
+whether the release stays or the previous one comes back. It does not depend on the health checks.
+_Avoid_: Health check, smoke test
+
+**Rollback**:
+The previous release coming back on its own, because a post-deployment check failed.
+_Avoid_: Redeploy, revert
+
+**Redeploy**:
+A person putting back an earlier release of their choice, whenever it was made.
+_Avoid_: Rollback, revert
