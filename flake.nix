@@ -1,5 +1,5 @@
 {
-  description = "PROTOTYPE, throwaway (Holo-Org/Area#16): does a Capacitor APK build through Nix?";
+  description = "PROTOTYPE, throwaway (Holo-Org/Area#35): how does the OIDC sign-in return to the Android app?";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 

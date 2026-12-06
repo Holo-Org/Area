@@ -1,13 +1,98 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AREA nix-apk prototype</title></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE: OIDC return</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 12px; }
+  label { display: block; margin: 10px 0 2px; font-weight: 600; }
+  input, select, button { font: inherit; width: 100%; padding: 10px; box-sizing: border-box; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #eee; padding: 8px; font-size: 12px; }
+</style>
+</head>
 <body>
-<main>
-<h1 id="title">PROTOTYPE: AREA APK built by Nix</h1>
-<p id="platform">platform: <span id="p">?</span></p>
-</main>
+<h3>PROTOTYPE: OIDC return to the app</h3>
+<p>Throwaway page for Holo-Org/Area, "How does the OIDC sign-in return to the Android app when the user configures the server address?".</p>
+
+<label for="server">Server address</label>
+<input id="server" value="http://10.0.2.2:8080" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+<label for="provider">Provider</label>
+<select id="provider"><option>google</option><option>gitlab</option></select>
+
+<label for="design">Design</label>
+<select id="design">
+  <option value="A">A: callback on the typed address</option>
+  <option value="B">B: loopback callback (adb reverse)</option>
+  <option value="C">C: HTTPS relay page</option>
+</select>
+
+<label for="ret">Return to the app (A and B)</label>
+<select id="ret"><option value="302">302 redirect to the deep link</option><option value="page">page with a link</option></select>
+
+<p><button id="go">Sign in</button></p>
+<pre id="log"></pre>
+
 <script>
-document.getElementById('p').textContent = (window.Capacitor && window.Capacitor.getPlatform) ? window.Capacitor.getPlatform() : 'web';
+const $ = (id) => document.getElementById(id);
+const log = (m) => { $('log').textContent += m + '\n'; };
+const http = window.Capacitor.Plugins.CapacitorHttp;
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+for (const k of ['server', 'provider', 'design', 'ret']) {
+  const v = localStorage.getItem('f_' + k);
+  if (v) $(k).value = v;
+  $(k).onchange = () => localStorage.setItem('f_' + k, $(k).value);
+}
+
+async function pkce() {
+  const v = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  const c = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  return { v, c };
+}
+
+// The typed address, through CapacitorHttp as the adapter decided in #17 does.
+async function post(path, body) {
+  return http.request({
+    url: $('server').value.replace(/\/$/, '') + path,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    data: body,
+    connectTimeout: 8000,
+    readTimeout: 20000,
+  });
+}
+
+$('go').onclick = async () => {
+  $('log').textContent = '';
+  try {
+    const p = await pkce();
+    localStorage.setItem('verifier', p.v);
+    const r = await post('/auth/start', {
+      provider: $('provider').value, design: $('design').value, ret: $('ret').value, challenge: p.c,
+    });
+    log('start: HTTP ' + r.status);
+    if (r.status !== 200) { log(JSON.stringify(r.data)); return; }
+    log('redirect_uri: ' + r.data.redirect_uri);
+    log('opening the browser...');
+    window.location.href = r.data.authorize_url; // Capacitor hands external URLs to the system browser
+  } catch (e) { log('failed: ' + e); }
+};
+
+// Called by MainActivity when the browser returns to the app.
+window.onDeepLink = async (url) => {
+  try {
+    const q = new URL(url).searchParams;
+    log('deep link: ' + url.replace(/(code|state)=[^&]+/g, '$1=...'));
+    if (q.get('error')) { log('error from the return: ' + q.get('error')); return; }
+    const verifier = localStorage.getItem('verifier');
+    const r = $('design').value === 'C'
+      ? await post('/auth/complete', { code: q.get('code'), state: q.get('state'), verifier })
+      : await post('/auth/exchange', { code: q.get('code'), verifier });
+    log('exchange: HTTP ' + r.status + ' ' + JSON.stringify(r.data));
+  } catch (e) { log('failed: ' + e); }
+};
 </script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>AREA sign-in relay (PROTOTYPE)</title>
+</head>
+<body style="font: 16px system-ui, sans-serif; margin: 16px">
+<h3>PROTOTYPE: AREA sign-in relay</h3>
+<p id="m">Returning to the AREA app...</p>
+<p><a id="open" href="#" style="font-size: 20px">Open AREA</a></p>
+<script>
+// Throwaway. The target is fixed, so this is not an open redirect: the query
+// string (code, state or error) goes to the app's deep link and nowhere else.
+// Nothing is sent to any server and nothing is logged.
+const link = 'eu.holo.area.oidc://cb' + location.search;
+document.getElementById('open').href = link;
+const e = new URLSearchParams(location.search).get('error');
+if (e) document.getElementById('m').textContent = 'The provider returned an error: ' + e;
+location.replace(link);
+</script>
+</body>
+</html>
