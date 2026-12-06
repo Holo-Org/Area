@@ -1,0 +1,32 @@
+# PROTOTYPE, throwaway. Pushed as .github/workflows/hooks-probe-seed.yml on the
+# hooks-probe/seed branch of Holo-Org/playground.
+#
+# It opens the pull requests the probes request reviews on. They are authored by
+# github-actions[bot], so that the person running the probes can be requested as
+# reviewer: GitHub refuses a review request from a pull request's own author.
+name: hooks-probe seed
+on:
+  push:
+    branches: [hooks-probe/seed]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - run: |
+          set -eu
+          sha=$(gh api "repos/$R/git/ref/heads/hooks-probe/seed" --jq .object.sha)
+          for i in 1 2 3 4 5 6; do
+            b="hooks-probe/pr-$i"
+            gh api "repos/$R/git/refs" -f ref="refs/heads/$b" -f sha="$sha" >/dev/null
+            gh api -X PUT "repos/$R/contents/hooks-probe-$i.txt" -f branch="$b" \
+              -f message="hooks-probe: pull request $i" -f content="$(echo "$i" | base64)" >/dev/null
+            gh pr create -R "$R" --base hooks-probe/seed --head "$b" \
+              --title "hooks-probe $i (prototype, throwaway)" \
+              --body "Opened by the hooks polling prototype. Safe to close and delete."
+          done
