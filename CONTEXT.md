@@ -67,3 +67,22 @@ _Avoid_: Redeploy, revert
 **Redeploy**:
 A person putting back an earlier release of their choice, whenever it was made.
 _Avoid_: Rollback, revert
+
+**Feature lead**:
+The member who answers for an additional feature at the defences. Other members may build parts of it.
+_Avoid_: Owner, which is the owner of a workflow; feature owner
+
+**Feature partner**:
+The second member on an additional feature worth 2 points or more, who builds part of it so that the
+feature never rests on one person.
+_Avoid_: Co-lead, which suggests an equal share of the defence; backup, which is SYS-BACKUP
+
+**Chain**:
+A sequence of tasks, each waiting on the one before, that one member can carry to its end without waiting
+on another chain.
+_Avoid_: Thread, kept for concurrency in the product
+
+**Pinned task**:
+A task only one named member does: the work behind the architectural decision they defend, or a change to
+the Nix files, which only P4 touches. Any other task goes to whoever is free.
+_Avoid_: Assigned task, which any task becomes once someone takes it
