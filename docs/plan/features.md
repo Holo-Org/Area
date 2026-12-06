@@ -44,9 +44,24 @@ services. Three adapted acceptance criteria:
 - the group diagnoses a deliberately broken component with `systemctl` and `journalctl`.
 
 **SYS-RELEASE, Nix variant.** OCI images are still built by Nix and published, for the Docker Compose
-path. The deployment itself runs Nix closures, not images. Which criteria stay as written and which are
-replaced is a ticket of its own:
+path. The deployment itself runs Nix closures, not images. The reasons, alternatives and security
+consequences are in
 [What does the SYS-RELEASE Nix variant keep, and where does it diverge?](https://github.com/Holo-Org/Area/issues/19)
+Four criteria are kept, one of them extended, and two are adapted:
+
+- **As written:** every integration into `main` builds the server and web-client images once, tags them
+  with the commit and publishes them to GHCR; the evaluator pulls one by its tag.
+- **As written, and extended:** a version tag produces a release with its images, the signed APK and a
+  changelog since the previous release. The release also names the Nix store paths it deploys.
+- **Adapted:** the deployment runs the release's Nix closures, fetched signed from a binary cache, and the
+  host has local builds disabled. The product reports its tag, commit and store path, and the evaluator
+  matches them to a release.
+- **Adapted in mechanism:** a deployment whose post-deployment check fails switches the host back to the
+  previous NixOS generation without human action. The check verifies the reported commit and one real
+  query against the database, and never uses SYS-HEALTH.
+- **As written:** `nix run .#redeploy -- vX.Y.Z`, also a workflow action, redeploys any earlier release,
+  and the evaluator runs it.
+- **As written:** a live badge in the README shows the state of `main`.
 
 ## Reserve, for the MVP revision
 
