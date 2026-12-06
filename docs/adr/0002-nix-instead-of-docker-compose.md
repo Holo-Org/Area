@@ -46,7 +46,13 @@ The repository is a Nix flake, and every build and run goes through it:
   the database, and serve the web client. The README lists the commands, ports
   and resulting artifacts, as the subject asks for Docker Compose.
 - **Deployment:** a NixOS module declares the server and the worker as
-  `systemd.services` (research note §7.2).
+  `systemd.services` (research note §7.2). CI builds each release once and
+  publishes its closures, signed, to a binary cache that outlives the host.
+  The host only fetches them, by the store paths the release names, and has
+  local builds disabled. When the post-deployment check fails, the host
+  switches back to the previous NixOS generation. How this adapts SYS-RELEASE
+  is settled in
+  [What does the SYS-RELEASE Nix variant keep, and where does it diverge?](https://github.com/Holo-Org/Area/issues/19).
 - **Android:** the SDK comes from `androidenv.composeAndroidPackages`, with
   `accept_license = true` set explicitly in the flake. nixpkgs has no Gradle
   build function for Android. It documents how to point Gradle at the
@@ -75,6 +81,13 @@ The repository is a Nix flake, and every build and run goes through it:
     publishes them, and a Compose file pulls them by tag.
 
   Neither form is the deployment path, which stays NixOS and `systemd`.
+- **Copying closures straight from CI to the host, with no cache.** Simpler,
+  and the host would trust only an SSH key. Rejected because a store path
+  that a release names could no longer be fetched once garbage-collected,
+  and because CI would hold a key that Nix treats as root on the host
+  ([`trusted-users`](https://nix.dev/manual/nix/latest/command-ref/conf-file.html#conf-trusted-users)).
+- **A CI runner on the host.** Rejected: it builds on the production machine
+  and runs every pull request's code there.
 
 ## Consequences
 
@@ -95,3 +108,8 @@ The repository is a Nix flake, and every build and run goes through it:
   Nix"*. The measured protocols move from Docker images to Nix outputs: closure
   size instead of image size, and time to first response after `nix run`. The
   mobile criterion becomes *Reproducible APK build in Nix*.
+- The binary cache's signing key becomes the root of trust of every
+  deployment. It is a CI secret, and the host trusts only its public key.
+- Since any earlier release can be put back, migrations follow
+  expand/contract with one release of compatibility, and ship
+  down-migrations for redeploys further back.
