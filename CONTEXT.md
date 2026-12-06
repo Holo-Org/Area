@@ -39,8 +39,34 @@ _Avoid_: User type, customer segment
 
 **Use case**:
 A recurring task a persona does by hand today and where a workflow would save them time or effort, written
-down with its trigger, reactions, condition and the reason it saves that time.
+down with its Action, reactions, condition and the reason it saves that time.
 _Avoid_: Scenario, user story
+
+**Action**:
+A kind of thing happening in a service that a workflow waits for, such as a review requested on a pull
+request.
+_Avoid_: Trigger; event, which also names a service's own event feeds and webhook deliveries
+
+**Occurrence**:
+One happening of an Action, identified the way that Action defines, such as one review request of one
+reviewer on one pull request. Requesting the same review again is a new occurrence. A workflow starts at
+most once for each occurrence, however many times it is read.
+_Avoid_: Event, for the same reason as above
+
+**Hook**:
+What watches a service for one workflow's Action and starts that workflow once for each new occurrence. It
+belongs to exactly one workflow, and only sees occurrences from after it was created.
+_Avoid_: Connector, which is what AREA knows of one service as a whole; trigger; listener
+
+**Cursor**:
+How far a hook has read in a service's history. Only the service it comes from can interpret it, and it can
+expire.
+_Avoid_: Offset, checkpoint
+
+**Webhook**:
+A service's notice that something changed. AREA takes it only as a reason for a hook to read the service
+sooner, never as an occurrence itself.
+_Avoid_: Callback, push event
 
 **Release**:
 A numbered version of the whole product, made from one commit, that names exactly what it puts on the host.
