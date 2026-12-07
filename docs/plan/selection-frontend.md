@@ -27,9 +27,11 @@ The subject asks for two clients that only handle presentation and talk to the a
 The three were spiked (notes in [`Bootstrap/Spikes-frontend/`](../../Bootstrap/Spikes-frontend/)), then
 scored with the Bootstrap's weighted matrix, which was never validated, had no security criterion, and
 is now replaced by [the cases' criteria](criteria.md). The notes are qualitative: they record no time
-and no shared target.
+and no shared target. They describe Solid 1: Solid 2.0 came out on 17 November 2026, after the spikes,
+and its router, i18n and flow libraries now need it while its form libraries and Vite plugin still
+target Solid 1 ([web client case](../cases/02-web-client.md)).
 
-| | Solid | Svelte 5 | Vue 3 |
+| | Solid 1 | Svelte 5 | Vue 3 |
 | --- | --- | --- | --- |
 | Reactivity | Fine-grained signals; easy to break by destructuring props | Runes; simple, but tutorials still mix Svelte 4 syntax | Proxy-based, Composition API; virtual DOM |
 | Ecosystem | Smallest; more to build by hand | Growing | Largest: Vue Router, Pinia, VueUse, `vue-i18n`, UI kits |
