@@ -508,31 +508,9 @@ func reads(ctx context.Context, e *env) (readResult, error) {
 		return res, err
 	}
 	defer s.Close()
-	conn, err := pgx.Connect(ctx, dsn)
+	owner, err := seedWorkflows(ctx, dsn)
 	if err != nil {
 		return res, err
-	}
-	defer conn.Close(ctx)
-	var owner, other int64
-	if err := conn.QueryRow(ctx, "INSERT INTO accounts (email) VALUES ('owner@example.org') RETURNING id").Scan(&owner); err != nil {
-		return res, err
-	}
-	if err := conn.QueryRow(ctx, "INSERT INTO accounts (email) VALUES ('other@example.org') RETURNING id").Scan(&other); err != nil {
-		return res, err
-	}
-	const perOwner = 25
-	for i := 1; i <= perOwner; i++ {
-		for _, acc := range []int64{owner, other} {
-			var id int64
-			if err := conn.QueryRow(ctx, "INSERT INTO workflows (owner_id, name, enabled) VALUES ($1, $2, true) RETURNING id",
-				acc, fmt.Sprintf("workflow %d", i)).Scan(&id); err != nil {
-				return res, err
-			}
-			if _, err := conn.Exec(ctx, `INSERT INTO nodes (workflow_id, position, kind)
-				VALUES ($1, 2, 'reaction'), ($1, 0, 'trigger'), ($1, 1, 'condition')`, id); err != nil {
-				return res, err
-			}
-		}
 	}
 	var seen []store.Workflow
 	after := int64(0)
@@ -557,13 +535,53 @@ func reads(ctx context.Context, e *env) (readResult, error) {
 		after = page[len(page)-1].ID
 	}
 	res.workflows = len(seen)
-	res.ok = len(seen) == perOwner
+	res.ok = checkWorkflows(seen, owner)
+	return res, nil
+}
+
+const workflowsPerOwner = 25
+
+// seedWorkflows gives an owner, and another account alongside, 25 workflows
+// each, with three nodes inserted out of position order.
+func seedWorkflows(ctx context.Context, dsn string) (owner int64, err error) {
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return 0, err
+	}
+	defer conn.Close(ctx)
+	var other int64
+	if err := conn.QueryRow(ctx, "INSERT INTO accounts (email) VALUES ('owner@example.org') RETURNING id").Scan(&owner); err != nil {
+		return 0, err
+	}
+	if err := conn.QueryRow(ctx, "INSERT INTO accounts (email) VALUES ('other@example.org') RETURNING id").Scan(&other); err != nil {
+		return 0, err
+	}
+	for i := 1; i <= workflowsPerOwner; i++ {
+		for _, acc := range []int64{owner, other} {
+			var id int64
+			if err := conn.QueryRow(ctx, "INSERT INTO workflows (owner_id, name, enabled) VALUES ($1, $2, true) RETURNING id",
+				acc, fmt.Sprintf("workflow %d", i)).Scan(&id); err != nil {
+				return 0, err
+			}
+			if _, err := conn.Exec(ctx, `INSERT INTO nodes (workflow_id, position, kind)
+				VALUES ($1, 2, 'reaction'), ($1, 0, 'trigger'), ($1, 1, 'condition')`, id); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return owner, nil
+}
+
+func checkWorkflows(seen []store.Workflow, owner int64) bool {
+	if len(seen) != workflowsPerOwner {
+		return false
+	}
 	for i, w := range seen {
 		ordered := i == 0 || seen[i-1].ID < w.ID
 		nodesOK := len(w.Nodes) == 3 && w.Nodes[0].Kind == "trigger" && w.Nodes[1].Kind == "condition" && w.Nodes[2].Kind == "reaction"
 		if w.OwnerID != owner || !ordered || !nodesOK {
-			res.ok = false
+			return false
 		}
 	}
-	return res, nil
+	return true
 }

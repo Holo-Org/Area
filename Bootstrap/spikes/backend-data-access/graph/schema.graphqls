@@ -1,0 +1,17 @@
+type Query {
+  "The signed-in owner's workflows, in id order, after the given id."
+  workflows(after: ID, first: Int!): [Workflow!]!
+}
+
+type Workflow {
+  id: ID!
+  name: String!
+  enabled: Boolean!
+  nodes: [Node!]!
+}
+
+type Node {
+  id: ID!
+  position: Int!
+  kind: String!
+}
