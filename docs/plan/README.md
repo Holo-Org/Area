@@ -17,4 +17,6 @@ that waits on one of them names it as a predecessor.
 Every stack and architecture decision is argued against its alternatives in a case, and the criteria every
 case argues against are in [Criteria for the stack cases](criteria.md).
 
+What a version number promises, and about what, is in [Public API](../public-api.md).
+
 P1 to P4 are the four members of the team.

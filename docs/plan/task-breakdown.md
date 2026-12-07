@@ -107,7 +107,7 @@ with the longest chain behind it.
 | T27 · SYS-SECRETS: `.env.example`, secret scanning in CI | 2h | T20 | Documentation and features | anyone | Thu 10 (overflow) |
 | T47 · Mobile: log in, list and toggle workflows in the APK | 4h | T26, T30, T44 | Clients | P2 | Thu 10 (overflow) |
 | T40 · ENG-ADR: ADR-0003 on the workflow engine, with P1 | 2h | T32 | Documentation and features | anyone | Thu 10 (overflow) |
-| T48 · README: build and run with Nix, endpoints and artefacts | 2h | T13, T22, T26 | Nix | anyone | Thu 10 (overflow) |
+| T48 · README: build and run with Nix, endpoints and artefacts, and a link to [the public API](../public-api.md) | 2h | T13, T22, T26 | Nix | anyone | Thu 10 (overflow) |
 | T16 · Settle the [divergences from the subject](https://github.com/Holo-Org/Area/issues/20). The [SYS-RELEASE variant](https://github.com/Holo-Org/Area/issues/19) is decided | 30min | — | Decisions and planning | anyone | Done |
 | T28 · SYS-HEALTH: `/health` per dependency, answers within 1 s | 2h | T13, T22 | Documentation and features | anyone | Thu 10 (overflow) |
 | T41 · Technical documentation v1, part 2: workflow model, failure semantics | 2h | T24, T32 | Documentation and features | anyone | Thu 10 (overflow) |
