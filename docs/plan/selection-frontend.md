@@ -1,6 +1,9 @@
 # Technology selection: front-end
 
-- Status: Decided
+- Status: Decided. Each half is argued against its alternatives in its case:
+  [Do we keep Vue for the web client?](https://github.com/Holo-Org/Area/issues/52) and
+  [Do we keep the Vue webapp, packaged with Capacitor, as the Android client?](https://github.com/Holo-Org/Area/issues/55),
+  on [the cases' criteria](criteria.md)
 - Date: 2026-11-30
 - Owners: P2 (mobile and web), P3 (web)
 
@@ -21,8 +24,10 @@ The subject asks for two clients that only handle presentation and talk to the a
 
 ## Web: Solid, Svelte, Vue
 
-The three were spiked on the same target (notes in [`Bootstrap/Spikes-frontend/`](../../Bootstrap/Spikes-frontend/)),
-then scored with the weighted matrix of [`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md).
+The three were spiked (notes in [`Bootstrap/Spikes-frontend/`](../../Bootstrap/Spikes-frontend/)), then
+scored with the Bootstrap's weighted matrix, which was never validated, had no security criterion, and
+is now replaced by [the cases' criteria](criteria.md). The notes are qualitative: they record no time
+and no shared target.
 
 | | Solid | Svelte 5 | Vue 3 |
 | --- | --- | --- | --- |
@@ -36,20 +41,26 @@ then scored with the weighted matrix of [`CRITERIA.md`](../../Bootstrap/decision
 clearest documentation, and a speed gap with Solid that does not show at AREA's scale.
 
 **Security criteria.** The front-end holds no business rules and no third-party tokens: the server keeps
-the delegated credentials. What remains on the client is the session token, its storage, and the login
-flow, which the mobile spike already protects with PKCE.
+the delegated credentials. What remains on the client is the session token, its storage (the Android
+Keystore, [#18](https://github.com/Holo-Org/Area/issues/18)), and the login flow, which the mobile spike
+already protects with PKCE.
 
 ## Mobile: Flutter, React Native, Kotlin Multiplatform, and the Vue webapp
 
-Recorded in full in the mobile decision record (`Bootstrap/decision/Decision-mobile.md`, branch
-`docs/bootstrap/choose-the-mobile-client`). In short:
+Recorded in full in the
+[mobile decision record](https://github.com/Holo-Org/Area/blob/main/Bootstrap/decision/Decision-mobile.md),
+on `main`. Its "CORS on the server for the web" is superseded: the web client is served from the server's
+origin and needs no CORS ([#17](https://github.com/Holo-Org/Area/issues/17)). In short:
 
 - The webapp was added after the criteria were locked, because nobody had listed it. The criteria and
   the decision rule were applied unchanged.
 - Flutter scored 69 / 90 and the webapp 67 / 90, which is inside the 5 % tiebreak band. The tiebreak
   (weight-3 criteria: learning and APK build) gave **27 to 21 for the webapp**.
 - The measured evidence: APK build in 2 min 55 against 7 min 03, 3.3 MB against 48.0 MB, and Flutter
-  crashed the emulator three times in its default GPU mode.
+  crashed the emulator three times in its default GPU mode. These are the tools' times, not a member's
+  learning: the first round's notes say an assistant wrote the code
+  ([KMP spike](https://github.com/Holo-Org/Area/blob/main/Bootstrap/spikes/mobile/kmp/SPIKE.md), "Biais à
+  garder en tête"), and the record does not say who ran the webapp and second Flutter spikes.
 - **The login protection works on mobile**: system browser, deep link, and a one-time code bound to the
   app's PKCE. Forged deep links and replayed codes are rejected.
 - **The main reason beyond the rule**: one codebase keeps the two clients at parity. With Flutter, every
