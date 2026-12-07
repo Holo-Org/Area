@@ -1,9 +1,11 @@
 # ADR-0001: GraphQL schema as the client/server contract instead of OpenAPI
 
-- Status: Proposed
-- Date: 2026-11-30
-- Supersedes, in part: [`Bootstrap/decision/CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md),
-  gate item 2 and the backend criterion *OpenAPI and contract-test tooling*
+- Status: Accepted, once the teaching staff agreed to the divergence in
+  [Get the teaching staff's written agreement on our divergences from the subject](https://github.com/Holo-Org/Area/issues/20)
+- Date: 2026-11-30, accepted 2026-12-07
+- Argued against its alternatives in its case,
+  [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51),
+  on [the cases' criteria](../plan/criteria.md)
 - Related: [ADR-0002](0002-nix-instead-of-docker-compose.md),
   [GraphQL backend research](../../Bootstrap/docs/backend/GraphQL.research.md)
 
@@ -20,13 +22,12 @@ The subject sets three goals: a contract, a browsable interface, and a test that
 fails on mismatch. OpenAPI is how the subject meets them, but it is not the goal
 itself. We want the server to expose a GraphQL API only, because both clients
 mostly read and change one connected graph (users, services, workflows, nodes,
-executions), and GraphQL describes that graph, its nullability and its errors
-in one typed schema.
+runs), and GraphQL describes that graph, its nullability and its errors in one
+typed schema.
 
-[`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md) is locked and still gates
-backend candidates on producing an OpenAPI description. This ADR revises that
-gate, as the subject allows: *"A decision may change when evidence invalidates
-it, provided the change, its reason and its consequences are documented."*
+The subject allows the divergence: *"A decision may change when evidence
+invalidates it, provided the change, its reason and its consequences are
+documented."*
 
 ## Decision
 
@@ -37,7 +38,7 @@ goals with GraphQL's own equivalents:
 |---|---|
 | Contract | The GraphQL schema, committed as `schema.graphql` (SDL). It covers every type, query, mutation, argument and nullability rule. Expected errors, such as workflow validation failures, are typed result unions in the schema, not just entries in the transport-level `errors` array. |
 | Browsable interface | GraphiQL, served on the GraphQL endpoint. |
-| Mismatch test | CI rebuilds or validates the schema from the code and fails if it differs from the committed `schema.graphql`. A schema-diff step also flags breaking changes. |
+| Mismatch test | CI regenerates the server's code from `schema.graphql` and fails on any diff or leftover `panic("not implemented")` stub, both clients generate their code from it and build, and a functional test reads the running server's schema back. A schema diff against `main` reports breaking changes without blocking ([#26](https://github.com/Holo-Org/Area/issues/26)). |
 
 Both clients generate their typed API code from the same `schema.graphql`, so a
 contract change that breaks a client also breaks that client's build.
@@ -45,16 +46,17 @@ contract change that breaks a client also breaks that client's build.
 A few routes cannot be GraphQL and stay plain HTTP: the OIDC and per-service
 OAuth 2.0 redirect callbacks, incoming webhooks (the provider fixes the payload
 format, and checking the signature needs the raw body), and health checks.
-They are listed and documented separately, with method, path, purpose, auth,
-request/response and error codes, either in `docs/http-routes.md` or in a small
-OpenAPI file that covers only these routes.
+They are listed in `docs/http-routes.md`, with method, path, purpose, auth,
+request/response and error codes, and a test fails when the router's routes
+differ from that list ([#26](https://github.com/Holo-Org/Area/issues/26)).
 
 Service discovery (the Services, Actions and REActions catalogue) is a GraphQL
 query, versioned through the schema.
 
-This ADR does not choose the server framework or library. That choice follows
-the weighted matrix. The research note lists, for each candidate stack, how it
-produces or checks `schema.graphql`, serves GraphiQL and models errors.
+The server framework is Go with gqlgen, decided in
+[Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7).
+The research note lists, for each candidate stack, how it produces or checks
+`schema.graphql`, serves GraphiQL and models errors.
 
 ## Alternatives considered
 
@@ -69,8 +71,9 @@ produces or checks `schema.graphql`, serves GraphiQL and models errors.
 ## Consequences
 
 - The contract test changes shape. Instead of "OpenAPI vs. implementation", it
-  becomes "`schema.graphql` vs. code", and it has to run in CI on every
-  contribution, like the lint, tests and build.
+  becomes "`schema.graphql` vs. code", and it runs in CI on every
+  contribution, like the lint, tests and build. With gqlgen a build alone
+  proves no match, since regeneration leaves stubs that compile.
 - Error responses become part of the schema as result unions. Resolvers must
   return them instead of throwing, and reviewers should check this.
 - GraphQL lets a client ask for arbitrarily deep or expensive queries. The
@@ -85,6 +88,4 @@ produces or checks `schema.graphql`, serves GraphiQL and models errors.
   above).
 - At the defence, we have to show the three equivalents live: the committed
   schema, GraphiQL, and a CI run where the schema test fails after a
-  deliberate mismatch.
-- The backend criterion *OpenAPI and contract-test tooling* in `CRITERIA.md`
-  is read as *GraphQL contract-test tooling* when backends are scored.
+  deliberate mismatch: editing `schema.graphql` without regenerating.
