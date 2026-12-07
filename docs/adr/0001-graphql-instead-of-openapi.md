@@ -78,10 +78,16 @@ The research note lists, for each candidate stack, how it produces or checks
   return them instead of throwing, and reviewers should check this.
 - GraphQL lets a client ask for arbitrarily deep or expensive queries. The
   server bounds every request: its size, its tokens, and its cost, where every
-  list multiplies the cost of what it holds. Introspection and GraphiQL stay on
-  in production, because the committed schema is already public. The limits
-  and their values are decided in
-  [Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75).
+  list multiplies the cost of what it holds. Computing the cost is itself
+  bounded: before it, an operation may select at most 2,000 fields once its
+  fragments are expanded, the same number as its token limit, and at most one
+  `__schema` or `__type`. Introspection and GraphiQL stay on in production,
+  because the committed schema is already public; the one-root rule removes
+  what made introspection an amplifier. The limits and their values are
+  decided in
+  [Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75),
+  and measured against hostile queries in
+  [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit).
 - We give up HTTP-level caching per endpoint. This hardly matters for an
   authenticated, per-user API.
 - We keep a short list of plain HTTP routes, documented separately (see
