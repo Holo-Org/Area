@@ -1,0 +1,29 @@
+repo	ecosystem	package	note
+vuejs/core	npm	vue	monorepo: vue, @vue/*
+vuejs/router	npm	vue-router	
+vuejs/pinia	npm	pinia	
+intlify/vue-i18n	npm	vue-i18n	monorepo: vue-i18n, @intlify/*
+bcakmakoglu/vue-flow	npm	@vue-flow/core	archived on GitHub
+solidjs/solid	npm	solid-js	
+solidjs/solid-router	npm	@solidjs/router	
+solidjs-community/solid-primitives	npm	@solid-primitives/i18n	monorepo
+sveltejs/svelte	npm	svelte	
+kaisermann/svelte-i18n	npm	svelte-i18n	
+xyflow/xyflow	npm	@xyflow/svelte	monorepo
+vitejs/vite	npm	vite	
+ionic-team/capacitor	npm	@capacitor/core	monorepo: @capacitor/core, android, ios, cli
+Cap-go/capacitor-native-biometric	npm	@capgo/capacitor-native-biometric	
+dart-lang/http	pub	http	
+MaikuB/flutter_appauth	pub	flutter_appauth	
+juliansteenbakker/flutter_secure_storage	pub	flutter_secure_storage	
+react/react-native	npm	react-native	repository facebook/react-native redirects here
+expo/expo	npm	expo	
+FormidableLabs/react-native-app-auth	npm	react-native-app-auth	
+oblador/react-native-keychain	npm	react-native-keychain	
+JetBrains/kotlin	maven	org.jetbrains.kotlin:kotlin-stdlib	
+ktorio/ktor	maven	io.ktor:ktor-client-core	
+JetBrains/compose-multiplatform	maven	org.jetbrains.compose.runtime:runtime	
+openid/AppAuth-Android	maven	net.openid:appauth	
+jackc/pgx	go	github.com/jackc/pgx/v5	covers v4 and v5
+mattn/go-sqlite3	go	github.com/mattn/go-sqlite3	
+mongodb/mongo-go-driver	go	go.mongodb.org/mongo-driver	covers v1 and v2

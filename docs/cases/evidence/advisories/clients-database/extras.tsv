@@ -1,0 +1,3 @@
+case	candidate	ecosystem	package	parents	reason
+android	react-native	npm	@react-native-community/cli	@react-native/community-cli-plugin	optional peer dependency of the plugin that serves the Metro dev server
+android	react-native	npm	@react-native-community/cli-server-api	@react-native-community/cli	dev server API used by the community CLI
