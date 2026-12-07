@@ -157,9 +157,12 @@ and of the merge bot. CalVer and the commit alone fail the first criterion.
 Where the conditions stand, as P4, who leads #66, decided on 7 December 2026:
 
 1. Declared in [`docs/public-api.md`](../public-api.md), with what counts as breaking for each part.
-2. Still open: when 1.0.0 is cut.
-3. [Holo-Org/.github#45](https://github.com/Holo-Org/.github/pull/45) makes `docs/labels.md` say one label
-   per pull request, as the lint enforces, and that no release workflow exists yet.
+2. 1.0.0 is the version installed at the Final, after candidates tagged 1.0.0-rc.N; the MVP is 0.1.0.
+   Until then a `release: major` label moves the minor number, so the label means the same before and after
+   1.0.0 ([public API](../public-api.md#before-100)). Each minor version gets a `release/0.N` branch for its
+   fixes, and every tag a GitHub Release with the APK.
+3. Done: [Holo-Org/.github#45](https://github.com/Holo-Org/.github/pull/45) made `docs/labels.md` say one
+   label per pull request, as the lint enforces, and that no release workflow exists yet.
 4. Part of T11 in the [task breakdown](../plan/task-breakdown.md), as a report that blocks nothing.
 
 ## Negative consequences accepted

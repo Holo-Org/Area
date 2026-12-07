@@ -199,6 +199,11 @@ handle trade-offs": it relates three averages and does not promise that a lower 
 No alternative does better on a decisive criterion. Scrum's Daily Scrum is the one mechanism worth taking
 from it, and adopting it does not require switching.
 
+Where condition 2 stands: P1 added both to the Definition of Workflow on 7 December 2026, the exception for a
+critical or high alert that has a fix, as [#71](https://github.com/Holo-Org/Area/issues/71) was amended, and
+a service level expectation of 85% of issues closed within 2 working days of reaching *In Progress*. The
+exception lifts the limit of 2 issues per person, not the limit of 3 pull requests in review.
+
 ## Negative consequences accepted
 
 - **No time-box forces a look back.** Kanban has no retrospective; unless the Tuesday review covers it, the

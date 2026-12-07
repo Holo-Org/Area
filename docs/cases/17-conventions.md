@@ -159,12 +159,12 @@ pull request and loses the issue link, the composed commit and the check of non-
 
 Where the conditions stand, as P4, who leads #68, decided on 7 December 2026:
 
-1. The lint enforces the rule: [Holo-Org/.github#43](https://github.com/Holo-Org/.github/pull/43) makes it
-   and `/merge` refuse a description that names a second issue, anywhere in it.
+1. Done: since [Holo-Org/.github#43](https://github.com/Holo-Org/.github/pull/43), the lint and `/merge`
+   refuse a description that names a second issue, anywhere in it.
 2. Unchanged: once T20 adds the tests and the build, they join the `review` ruleset's required checks.
-3. `Holo-Org/.github` gets a release tag once its open pull requests land, Area's workflows call that commit,
-   and Dependabot proposes each new tag as a pull request to Area. `Holo-Org/.github` now refuses deleting
-   or force-pushing `main` and moving a `v*` tag.
+3. On hold: the shared workflows call their own actions at `@main`, so calling a workflow by commit would
+   fix its YAML but not the code it runs. `Holo-Org/.github` refuses deleting or force-pushing `main` and
+   moving a `v*` tag, and only P4 can push to it.
 
 ## Negative consequences accepted
 
