@@ -76,7 +76,9 @@ The repository is a Nix flake, and every build and run goes through it:
   usual answer. Rejected because it would duplicate infrastructure the team
   already runs on Nix, and container images only pin what their Dockerfiles
   pin. Base image tags and `apt`/`npm` steps drift unless they are pinned
-  separately.
+  separately. Compose verifies no image signature, and Docker Content Trust,
+  the check `docker pull` offered, is being retired: its Notary service shuts
+  down on 8 December 2026.
 - **Docker Compose as the only way in.** Rejected for the reasons above, but
   Docker Compose stays as a **secondary path** for anyone who has Docker and
   not Nix, a team member included. It comes in two forms, both driven by the
