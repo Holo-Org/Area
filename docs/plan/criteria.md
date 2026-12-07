@@ -1,13 +1,14 @@
-# Criteria for the stack cases
+# Criteria for the cases
 
 - Status: Decided by [Which criteria does every stack case score its candidates against?](https://github.com/Holo-Org/Area/issues/50)
+  for the stack cases. The criteria of the method and tool cases are proposed, for the team to grill.
 - Date: 2026-12-07
 - Replaces: `Bootstrap/decision/CRITERIA.md`, removed from the tree and kept in the history
 
-The eight decisions below are the stack and architecture choices the product rests on. Each has a case: the
-written argument that the decision should stand against its alternatives, backed by evidence the team
-produced. This file lists what every case argues against, so that all eight answer the same questions in the
-same terms.
+The eight stack and architecture decisions below are the choices the product rests on; the ten method and
+tool decisions after them are how the team builds it. Each has a case: the written argument that the decision
+should stand against its alternatives, backed by evidence the team produced. This file lists what every case
+argues against, so that all eighteen answer the same questions in the same terms.
 
 ## When these criteria were written
 
@@ -87,7 +88,7 @@ A decision stands unless an alternative does better on a decisive criterion **an
 before the Final. Where an alternative is better on any criterion, the case says so plainly, and says why
 switching does not pay.
 
-## The criteria of each case
+## The criteria of each stack case
 
 ### 1. API contract
 
@@ -212,3 +213,195 @@ Alternatives: one repository, one repository per component.
 | Review boundaries between the parts | Supporting |
 
 Security scenario: which secrets a CI run can reach, and how far a compromised workflow could go.
+
+## Method and tool cases
+
+The ten cases below defend how the team works rather than what it ships. They are ready by the Final
+(Mon 18 Jan), as [Which decisions need a written defence, and what does a defence contain?](https://github.com/Holo-Org/Area/issues/32)
+set. They follow the same format, the same verdict rule and the same rule for measured criteria as the stack
+cases. Three things change.
+
+### Their gate
+
+The stack gate's first item, a product built from a clean checkout, does not apply to a method or a service.
+Its other two items become:
+
+1. **Free for the team.** A plan or a licence that covers the four members until the Final at no cost.
+2. **Maintained.** For software or a service, a release or a documented change in the last 12 months, and
+   security fixes published when advisories are filed. For a method, a guide its authors still publish.
+
+### Their two shared criteria
+
+Security cost and Learning cost stay decisive in every case. Their sources change:
+
+- **Security cost** is argued from the tool's own record (the vendor's security advisories and disclosed
+  incidents over the last three years) and from what it can reach: the repository, its secrets, the members'
+  accounts, the right to merge or release. For a method, it is what the method changes in who decides,
+  reviews, merges and releases, and how fast a security fix gets through it. Each case still reproduces one
+  scenario, or says plainly why nothing can be reproduced.
+- **Learning cost** is argued from the project's own data, since none of these was spiked: how long each
+  member took to work in it, and what went wrong while they learned.
+
+### Their evidence
+
+[Which decisions need a written defence, and what does a defence contain?](https://github.com/Holo-Org/Area/issues/32)
+asks a method or tool case for the project's own data: lead time on the board, work-in-progress limit
+breaches, review latency. That data comes from a script anyone can rerun against the repository and its
+issues, and the case names the date it was taken.
+
+### 9. Method
+
+[Do we keep Kanban with work-in-progress limits and the weekly rhythm?](https://github.com/Holo-Org/Area/issues/60)
+
+Alternatives: Kanban with work-in-progress limits, Scrum, Extreme Programming.
+
+| Criterion | Kind |
+| --- | --- |
+| Fits three working days a week and the fixed defence dates. Threshold: the method's fixed meetings take at most a tenth of the 24 working hours of a week | Decisive |
+| A blocked or stalled task shows within a day, since each member plans one day at a time | Decisive |
+| Absorbs uneven pieces of work: decisions, spikes, features, documents | Supporting |
+| Produces the planning artefacts the Final asks for, reflecting what actually happened | Supporting |
+
+Security scenario: a security fix (a leaked secret, a vulnerable dependency) starts the day it is known,
+without breaking the method's own rules.
+
+### 10. Decision-making
+
+[Do we keep wayfinder maps as the way open decisions are made?](https://github.com/Holo-Org/Area/issues/61)
+
+Alternatives: wayfinder maps, design documents, requests for comments, decisions taken in meetings.
+
+| Criterion | Kind |
+| --- | --- |
+| An open decision visibly blocks the work that depends on it until it is made | Decisive |
+| Each decision is written with its alternatives and evidence, where the defence can find it | Decisive |
+| Works asynchronously: a remote week, the holidays | Supporting |
+| Cost per decision: the time from opening to resolution | Supporting |
+
+Security scenario: a decision with security consequences is made, with those consequences written, before
+the task that builds it starts.
+
+### 11. Forge
+
+[Do we keep GitHub as the forge: hosting, pull requests and Actions?](https://github.com/Holo-Org/Area/issues/62)
+
+Alternatives: GitHub, GitLab.com, Codeberg, a self-hosted Forgejo.
+
+| Criterion | Kind |
+| --- | --- |
+| CI runs the flake's checks and the NixOS VM test on every pull request, free for a public repository | Decisive |
+| Protects `main`: required checks and a merge that refuses a red or pending check | Decisive |
+| Secret scanning and push protection | Supporting |
+| A container registry and static pages, for the Compose images and the OIDC relay page | Supporting |
+
+Security scenario: a secret pushed by mistake is blocked before it reaches the repository.
+
+### 12. Planning tracker
+
+[Do we keep GitHub Issues and Projects for planning and tickets?](https://github.com/Holo-Org/Area/issues/63)
+
+Alternatives: GitHub Issues and Projects, Jira, Linear, Trello.
+
+| Criterion | Kind |
+| --- | --- |
+| Blocking between tickets and tasks is recorded natively and shows on the board | Decisive |
+| An issue, its pull request and its merge are linked with no manual step | Decisive |
+| Agents and scripts read and write it through one API, with the credentials they already hold | Supporting |
+| The hierarchy and the fields of the planning model, on a free plan for four members | Supporting |
+
+Security scenario: a vulnerability report reaches the team without being public.
+
+### 13. Version control
+
+[Do we keep Git as the version-control system and protocol?](https://github.com/Holo-Org/Area/issues/64)
+
+Alternatives: Git, Mercurial, Fossil, Pijul.
+
+| Criterion | Kind |
+| --- | --- |
+| Supported by the forge, CI, Nix flake inputs and every member's tools | Decisive |
+| The history supports each member's explanation of their own contribution | Supporting |
+| Tags and commits can be signed and verified | Supporting |
+
+Security scenario: a release tag cannot be moved or deleted once pushed.
+
+### 14. Team communication
+
+[Do we keep Discord for the team's communication?](https://github.com/Holo-Org/Area/issues/65)
+
+Alternatives: Discord, Slack, Matrix, Microsoft Teams, e-mail.
+
+| Criterion | Kind |
+| --- | --- |
+| Free for four members, with the history kept until the Final | Decisive |
+| Voice and screen sharing for the days the team is not in the same room | Decisive |
+| GitHub notifications reach a channel | Supporting |
+| Every member already uses it | Supporting |
+
+Security scenario: where a secret pasted by mistake ends up, who can read it, and how it is removed.
+
+### 15. Versioning
+
+[Do we keep semantic versioning, bumped by the release labels of merged pull requests?](https://github.com/Holo-Org/Area/issues/66)
+
+Alternatives: semantic versions bumped by pull request labels, semantic versions bumped from Conventional
+Commits, calendar versions, no version but the commit.
+
+| Criterion | Kind |
+| --- | --- |
+| The version says whether a client built against the previous `schema.graphql` still works | Decisive |
+| The bump is decided once, by a person, at review | Decisive |
+| A tag produces the release that SYS-RELEASE deploys | Supporting |
+
+Security scenario: a running host's reported version leads back to one commit and one store path.
+
+### 16. Checks
+
+[Do we keep jj-vet to run the checks locally and in CI?](https://github.com/Holo-Org/Area/issues/67)
+
+Alternatives: jj-vet, plain GitHub Actions workflows, `pre-commit`, `nix flake check` alone.
+
+Gate item: it runs with the members' version-control clients, Jujutsu and Git alike.
+
+| Criterion | Kind |
+| --- | --- |
+| One declaration of the checks, run before a push and in CI | Decisive |
+| One required status per check, and none left pending on a pull request that changes no matching path | Decisive |
+| Time to a full result on a pull request. Threshold: under 10 minutes with a warm cache | Supporting |
+| Who can fix it when it breaks | Supporting |
+
+Security scenario: a commit holding a secret is stopped before the push, and again in CI when the local
+stage was skipped.
+
+### 17. Conventions
+
+[Do we keep the organisation's conventions and their CI lint?](https://github.com/Holo-Org/Area/issues/68)
+
+Alternatives: the organisation's conventions with their lint and the `/merge` bot, Conventional Commits
+with commitlint, GitHub's merge button with light rules, no conventions.
+
+| Criterion | Kind |
+| --- | --- |
+| Every merged change leads to one issue and one reviewed pull request | Decisive |
+| What following them costs per pull request: lint failures, and the time to fix them | Decisive |
+| The same conventions in every repository of the organisation | Supporting |
+| Readable by agents and scripts | Supporting |
+
+Security scenario: a pull request with a red or pending check, or without an approval, cannot be merged.
+
+### 18. Coding agents
+
+[Do we keep coding agents working tickets, guided by the shared skills?](https://github.com/Holo-Org/Area/issues/70)
+
+Alternatives: coding agents that take tickets and open pull requests, assistants used in chat with no
+access to the repository, completion in the editor only, no AI assistance.
+
+| Criterion | Kind |
+| --- | --- |
+| Every change an agent drafts is reviewed, merged and explained by a member | Decisive |
+| An agent cannot reach a secret, merge, or answer a ticket in a member's place | Decisive |
+| Time saved on the tickets marked `acting: agent` | Supporting |
+| The same conventions apply whatever the tool | Supporting |
+
+Security scenario: an instruction planted in an issue or a pull request does not lead to a merge, a leaked
+secret or a ticket closed in a member's place.
