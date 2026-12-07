@@ -46,9 +46,12 @@ The repository is a Nix flake, and every build and run goes through it:
   ([#41](https://github.com/Holo-Org/Area/issues/41); its provider is still
   open in [#79](https://github.com/Holo-Org/Area/issues/79)).
   The host only fetches them, by the store paths the release names, and has
-  local builds disabled. When the post-deployment check fails, the host
-  switches back to the NixOS system it ran before, by the store path it
-  recorded before switching, as
+  local builds disabled; derivations marked `preferLocalBuild` still build
+  locally, so the release must show none is built there (#19). It trusts only
+  the team's cache and key once its module forces both lists: NixOS adds
+  `cache.nixos.org` and its key by default. When the post-deployment check
+  fails, the host switches back to the NixOS system it ran before, by the
+  store path it recorded before switching, as
   [Does a failed post-deployment check bring back the previous NixOS generation without human action?](https://github.com/Holo-Org/Area/issues/42)
   showed. How this adapts SYS-RELEASE is settled in
   [What does the SYS-RELEASE Nix variant keep, and where does it diverge?](https://github.com/Holo-Org/Area/issues/19).
@@ -112,7 +115,9 @@ The repository is a Nix flake, and every build and run goes through it:
   proved it, bit for bit, on `x86_64-linux` and `aarch64-darwin`; it fails
   on `aarch64-linux`, whose Android build tools nixpkgs ships for x86_64 only.
 - The binary cache's signing key becomes the root of trust of every
-  deployment. It is a CI secret, and the host trusts only its public key.
+  deployment. It is a CI secret. The host trusts only its public key as long
+  as `trusted-users` holds nothing but `root`: a trusted user of the Nix
+  daemon can add keys and copy unsigned paths in.
 - Since any earlier release can be put back, migrations follow
   expand/contract with one release of compatibility, and ship
   down-migrations for redeploys further back.
