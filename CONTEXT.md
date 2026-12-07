@@ -32,6 +32,11 @@ The permission an account holds to act on one external account at one provider, 
 while the owner is away. It is not an external identity, which only signs a person in.
 _Avoid_: Connected account, which reads as an external identity; credentials, which are what it holds
 
+**Subscription**:
+An account's setup for one service: everything that service needs before a workflow can use it. It is not a
+connection, which some services do not need.
+_Avoid_: Plan or paid subscription, which AREA does not have
+
 **Suspended workflow**:
 An enabled workflow that does not run because a connection it needs is broken or was disconnected. The
 owner's choice to enable it stands, and it runs again once the connection is back.
