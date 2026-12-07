@@ -74,8 +74,11 @@ produces or checks `schema.graphql`, serves GraphiQL and models errors.
 - Error responses become part of the schema as result unions. Resolvers must
   return them instead of throwing, and reviewers should check this.
 - GraphQL lets a client ask for arbitrarily deep or expensive queries. The
-  server needs query depth/cost limits, and in production introspection and
-  GraphiQL should be turned off or protected.
+  server bounds every request: its size, its tokens, and its cost, where every
+  list multiplies the cost of what it holds. Introspection and GraphiQL stay on
+  in production, because the committed schema is already public. The limits
+  and their values are decided in
+  [Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75).
 - We give up HTTP-level caching per endpoint. This hardly matters for an
   authenticated, per-user API.
 - We keep a short list of plain HTTP routes, documented separately (see
