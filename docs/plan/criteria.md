@@ -110,7 +110,7 @@ Alternatives: GraphQL, REST described with OpenAPI, both.
 | Expected errors, such as a workflow that fails validation, are typed in the contract | Supporting |
 | Both clients generate their API code from the contract | Supporting |
 
-Security scenario: a query nested too deep is rejected by the cost limit.
+Security scenario: a query whose nested lists multiply past the cost limit is refused.
 
 ### 2. Web client
 
