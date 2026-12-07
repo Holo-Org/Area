@@ -78,6 +78,22 @@ A service's notice that something changed. AREA takes it only as a reason for a 
 sooner, never as an occurrence itself.
 _Avoid_: Callback, push event
 
+**Run**:
+One walk of a workflow's nodes, started by one occurrence. It ends succeeded, failed when a service did not
+do what a reaction asked, or stopped when a value a reaction needs is missing. A stopped run is never retried.
+_Avoid_: Execution
+
+**Key path**:
+A reference, in a node's settings, to a value an earlier node on the same path published in this run, such as
+`{{ trigger.title }}`. It is missing when that node did not publish the value. A key path marked optional
+stands for nothing when its value is missing; any other one stops the run.
+_Avoid_: Variable, placeholder, which suggest something to evaluate
+
+**Branch**:
+One of the two paths a condition sends a run down. A branch ends the workflow without joining the other one,
+and it may hold no reaction, as long as the other branch holds one.
+_Avoid_: Path, which also names the chain of nodes before the condition
+
 **Release**:
 A numbered version of the whole product, made from one commit, that names exactly what it puts on the host.
 Any release can be put back later.
