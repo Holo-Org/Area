@@ -6,5 +6,6 @@ on:
 
 jobs:
   merge:
+    permissions: {}
     uses: Holo-Org/.github/.github/workflows/merge.yml@main
     secrets: inherit

@@ -21,6 +21,7 @@ on:
 
 jobs:
   sync:
+    permissions: {}
     uses: Holo-Org/.github/.github/workflows/project-sync.yml@main
     with:
       kind: ${{ inputs.kind || '' }}

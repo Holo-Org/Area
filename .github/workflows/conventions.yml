@@ -6,4 +6,8 @@ on:
 
 jobs:
   lint:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
     uses: Holo-Org/.github/.github/workflows/lint-pr.yml@main
