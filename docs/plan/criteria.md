@@ -154,7 +154,7 @@ Strawberry.
 
 | Criterion | Kind |
 | --- | --- |
-| The contract is enforced: a mismatch between the code and `schema.graphql` fails the build | Decisive |
+| The contract is enforced: a mismatch between the code and `schema.graphql` fails a required check on every pull request | Decisive |
 | Background work for hooks, outside the request cycle | Decisive |
 | Maintained OAuth 2.0 and OIDC libraries | Supporting |
 | Cost of packaging it with Nix, on every dependency change | Supporting |
