@@ -25,8 +25,7 @@ the glossary on `docs/documentation/glossary`, and the research notes and protot
   Case: [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51)
 - **The server is Go with gqlgen.**
   [Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7);
-  [`selection-backend.md`](https://github.com/Holo-Org/Area/blob/docs/documentation/milestone-1-plan/docs/plan/selection-backend.md)
-  still reads "framework to be decided" until task T04 updates it.
+  [`selection-backend.md`](https://github.com/Holo-Org/Area/blob/docs/documentation/stack-criteria/docs/plan/selection-backend.md).
   Case: [Do we keep Go with gqlgen for the server?](https://github.com/Holo-Org/Area/issues/53)
 - **The server is backend-only, and the hooks run in a separate worker process.**
   [`selection-backend.md`](https://github.com/Holo-Org/Area/blob/docs/documentation/milestone-1-plan/docs/plan/selection-backend.md),
@@ -72,9 +71,10 @@ the glossary on `docs/documentation/glossary`, and the research notes and protot
   Case: [Do we keep one repository for the server, the clients and the infrastructure?](https://github.com/Holo-Org/Area/issues/58)
 - **The stack's novelty is budgeted as a whole.**
   Case: [Can the team afford GraphQL, Nix, Capacitor and jj-vet at once?](https://github.com/Holo-Org/Area/issues/69)
-- **Every stack case scores its candidates against shared criteria, security included**, replacing
-  [`CRITERIA.md`](../Bootstrap/decision/CRITERIA.md).
-  [Which criteria does every stack case score its candidates against?](https://github.com/Holo-Org/Area/issues/50)
+- **Every stack case argues its alternatives against shared criteria, security included, and scores
+  nothing**, replacing the Bootstrap's `CRITERIA.md`.
+  [Which criteria does every stack case score its candidates against?](https://github.com/Holo-Org/Area/issues/50);
+  [`criteria.md`](https://github.com/Holo-Org/Area/blob/docs/documentation/stack-criteria/docs/plan/criteria.md).
 
 ## Product
 
