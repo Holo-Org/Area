@@ -104,7 +104,7 @@ with the longest chain behind it.
 | T35 · Technical documentation v1, part 1: persistence model, accounts | 4h | T19, T23 | Documentation and features | anyone | Thu 10 (overflow) |
 | T45 · SYS-BACKUP: scheduled timestamped dumps, one-command restore | 4h | T22 | Nix | P4 | Thu 10 (overflow) |
 | T49 · Updated plan and a written analysis of what changed | 2h | T42 | Documentation and features | anyone | Thu 10 (overflow) |
-| T27 · SYS-SECRETS: `.env.example`, secret scanning in CI | 2h | T20 | Documentation and features | anyone | Thu 10 (overflow) |
+| T27 · SYS-SECRETS: `.env.example`, secret scanning in CI; the documentation states the rule for a leaked secret, which T76 moves into `HOWTOCONTRIBUTE.md` | 2h | T20 | Documentation and features | anyone | Thu 10 (overflow) |
 | T47 · Mobile: log in, list and toggle workflows in the APK | 4h | T26, T30, T44 | Clients | P2 | Thu 10 (overflow) |
 | T40 · ENG-ADR: ADR-0003 on the workflow engine, with P1 | 2h | T32 | Documentation and features | anyone | Thu 10 (overflow) |
 | T48 · README: build and run with Nix, endpoints and artefacts, and a link to [the public API](../public-api.md) | 2h | T13, T22, T26 | Nix | anyone | Thu 10 (overflow) |
@@ -199,7 +199,7 @@ work fills or exceeds the time P4 has in this phase.
 | T73 · ENG-ADR complete: three records, statuses, replacements linked | 4h | T40 | Features | anyone | Mon 11 Jan |
 | T74 · Docker Compose paths: build from source, run released images; a nightly check, not required, builds both | 1d | T13, T68 | Nix | anyone | Tue 12 Jan |
 | T75 · Tests on the important success and failure paths | 1d each | T58, T62, T65 | Delivery | All | Wed 13 Jan |
-| T76 · `HOWTOCONTRIBUTE.md`: adding a service, an Action, a REAction, a node | 4h | T58 | Integrations | anyone | Wed 13 Jan |
+| T76 · `HOWTOCONTRIBUTE.md`: adding a service, an Action, a REAction, a node; and the rule for a leaked secret: one pasted anywhere but the secret store is rotated first, then deleted, and an organisation-level key goes to P4 the same day | 4h | T58 | Integrations | anyone | Wed 13 Jan |
 | T77 · Technical documentation, final | 1d | T61, T65, T67 | Delivery | anyone | Wed 13 Jan |
 | T78 · README, final | 4h | T68, T74 | Nix | anyone | Wed 13 Jan |
 | T79 · Final planning artefacts: what actually happened | 4h | T75 | Delivery | anyone | Wed 13 Jan |
