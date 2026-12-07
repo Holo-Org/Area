@@ -7,5 +7,6 @@ on:
 
 jobs:
   lint:
+    permissions: {}
     uses: Holo-Org/.github/.github/workflows/planning-lint.yml@main
     secrets: inherit

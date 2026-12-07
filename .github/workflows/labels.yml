@@ -8,4 +8,7 @@ on:
 
 jobs:
   sync:
+    permissions:
+      contents: read
+      issues: write
     uses: Holo-Org/.github/.github/workflows/label-sync.yml@main
