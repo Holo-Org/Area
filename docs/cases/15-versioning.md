@@ -154,6 +154,14 @@ No alternative does better on a decisive criterion. Conventional Commits is as g
 in the history, and has off-the-shelf tooling, but costs a change of the organisation's title convention
 and of the merge bot. CalVer and the commit alone fail the first criterion.
 
+Where the conditions stand, as P4, who leads #66, decided on 7 December 2026:
+
+1. Declared in [`docs/public-api.md`](../public-api.md), with what counts as breaking for each part.
+2. Still open: when 1.0.0 is cut.
+3. [Holo-Org/.github#45](https://github.com/Holo-Org/.github/pull/45) makes `docs/labels.md` say one label
+   per pull request, as the lint enforces, and that no release workflow exists yet.
+4. Part of T11 in the [task breakdown](../plan/task-breakdown.md), as a report that blocks nothing.
+
 ## Negative consequences accepted
 
 - **The bump is not in the history.** A label lives on GitHub; reading why a version was major means

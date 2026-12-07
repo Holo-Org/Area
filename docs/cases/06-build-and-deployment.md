@@ -149,6 +149,9 @@ Nix does better on both decisive criteria that set the two apart, measured, and 
 where Compose has no built-in check left. Compose does better on learning and for people without Nix, which the
 secondary path answers.
 
+P4, who leads #56, accepted both conditions on 7 December 2026. They are part of T68 (SYS-RELEASE, Mon 4
+Jan) in the [task breakdown](../plan/task-breakdown.md).
+
 ## Negative consequences accepted
 
 - **Nix with flakes, still experimental**, for every member and evaluator, or Docker for the secondary path.

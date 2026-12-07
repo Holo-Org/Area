@@ -110,6 +110,9 @@ pointing to it, so the scenario holds.
 No alternative does better on a decisive criterion: no free tier among them holds blocking, hierarchy, typed
 fields and the link to pull requests together.
 
+Where the condition stands: private vulnerability reporting is on for Area since 7 December 2026, and
+[Holo-Org/Area#84](https://github.com/Holo-Org/Area/pull/84) adds the `SECURITY.md` that points to it.
+
 ## Negative consequences accepted
 
 - **The board is only as good as the issues.** It holds 12 items today; the planning lives in

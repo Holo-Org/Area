@@ -114,6 +114,19 @@ ruleset would be kept four times.
 The per-component alternative does worse on the decisive criterion this layout exists for, and no better on
 security.
 
+Where the conditions stand, as P4, the organisation's owner, decided on 7 December 2026:
+
+1. The release key does not exist yet; it goes into an environment of its own when T68 creates it. The
+   merge app's key moves into Area's `merge` environment, which only `main` may use: the environment
+   exists, [Holo-Org/.github#46](https://github.com/Holo-Org/.github/issues/46) makes the shared merge job
+   read it, and Area then leaves the organisation secret. The default token drops to read once
+   [Holo-Org/Area#82](https://github.com/Holo-Org/Area/pull/82) grants each workflow what it needs, and
+   Actions stop being able to approve pull requests. The reusable workflows are called by commit once
+   `Holo-Org/.github` is tagged (case 17). The planning and mirror keys stay organisation-wide, a risk
+   accepted before these cases.
+2. Set aside: without a `CODEOWNERS` file the ruleset's code-owner review does nothing, which P4 judges
+   harmless for now.
+
 ## Negative consequences accepted
 
 - **Every member can reach every part**, and every secret the repository sees, through a workflow on a branch.

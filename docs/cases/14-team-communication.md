@@ -113,6 +113,11 @@ them. Matrix would add a homeserver choice and a bridge to run.
 No alternative does better on a decisive criterion: Slack fails group voice, Teams limits calls to an hour,
 Matrix needs hosting for anything beyond chat.
 
+P4, who leads #65, set the rule on 7 December 2026: rotate first, delete second, and an organisation-level
+key, which only an organisation owner can rotate, goes to P4 the same day. T27 (SYS-SECRETS) states it, and
+T76 carries it into `HOWTOCONTRIBUTE.md`, which every contributor reads. The row in `method-and-tools.md` is
+still to write.
+
 ## Negative consequences accepted
 
 - **Discord's retention of deleted messages is unknown.** A pasted secret has to be treated as kept.

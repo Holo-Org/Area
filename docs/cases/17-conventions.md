@@ -157,6 +157,15 @@ incompatible with the lint on scopes and `!`; the merge button needs nothing.
 No alternative does better on a decisive criterion. The light merge button is cheaper by a few minutes per
 pull request and loses the issue link, the composed commit and the check of non-required runs.
 
+Where the conditions stand, as P4, who leads #68, decided on 7 December 2026:
+
+1. The lint enforces the rule: [Holo-Org/.github#43](https://github.com/Holo-Org/.github/pull/43) makes it
+   and `/merge` refuse a description that names a second issue, anywhere in it.
+2. Unchanged: once T20 adds the tests and the build, they join the `review` ruleset's required checks.
+3. `Holo-Org/.github` gets a release tag once its open pull requests land, Area's workflows call that commit,
+   and Dependabot proposes each new tag as a pull request to Area. `Holo-Org/.github` now refuses deleting
+   or force-pushing `main` and moving a `v*` tag.
+
 ## Negative consequences accepted
 
 - **Lint failures cost minutes** on about a third of pull requests so far.

@@ -146,6 +146,9 @@ running, and under a heavy backlog the API's p99 is a third of what it is in one
 do no better on any decisive
 criterion and cost a contract and a deployment per service.
 
+P4, who leads #57, accepted both conditions as written on 7 December 2026. They are part of T69 in the
+[task breakdown](../plan/task-breakdown.md).
+
 ## Negative consequences accepted
 
 - **Two units to deploy and watch** instead of one.
