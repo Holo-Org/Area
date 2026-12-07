@@ -43,7 +43,7 @@ How to read a proposed verdict:
 | [13. Version control](13-version-control.md) | [#64](https://github.com/Holo-Org/Area/issues/64) | P2 | Final | **Keep** |
 | [14. Team communication](14-team-communication.md) | [#65](https://github.com/Holo-Org/Area/issues/65) | P4 | Final | **Keep**, on two conditions |
 | [15. Versioning](15-versioning.md) | [#66](https://github.com/Holo-Org/Area/issues/66) | P4 | Final | **Keep**, on four conditions |
-| [16. Checks](16-checks.md) | [#67](https://github.com/Holo-Org/Area/issues/67) | P4 | Final, best before T20 | **Open** against `nix flake check` with git-hooks.nix |
+| [16. Checks](16-checks.md) | [#67](https://github.com/Holo-Org/Area/issues/67) | P4 | Final, best before T20 | **Keep**, on one condition, the lead (jj-vet's author) weighing the split against `nix flake check` |
 | [17. Conventions](17-conventions.md) | [#68](https://github.com/Holo-Org/Area/issues/68) | P4 | Final | **Keep**, on three conditions |
 | [18. Coding agents](18-coding-agents.md) | [#70](https://github.com/Holo-Org/Area/issues/70) | Everyone | Final | **Open** against assistants with no access to the repository |
 

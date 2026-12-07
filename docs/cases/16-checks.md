@@ -6,7 +6,7 @@
 | Lead | P4 |
 | Ready by | Defence: Final, Mon 18 Jan 2027; best settled before T20 (Wed 9 Dec), which sets the gate up |
 | Status | Draft, for the lead's grilling |
-| Proposed verdict | **Open**: `nix flake check` with git-hooks.nix was never weighed, and may do better on learning cost |
+| Proposed verdict | **Keep**: the lead weighed the split for jj-vet, the only measured difference being in its favour |
 | Evidence taken | 7 December 2026 |
 | Criteria | [16. Checks](../plan/criteria.md#16-checks) |
 
@@ -133,26 +133,32 @@ is reasoned, not measured.
 
 ## Verdict
 
-**Open.** On the decisive criteria the evidence is mixed:
+**Keep**, on one condition: **pin jj-vet's CI action by commit** in T20, `renman-ymd/jj-vet@<commit>` with its
+version in a comment, rather than the moving `v2` tag.
+
+On the decisive criteria the evidence is mixed:
 
 - jj-vet does better on one status per check, by design, where the flake needs a generated matrix;
 - `nix flake check` with git-hooks.nix may do better on learning cost, since the team learns Nix anyway, and
   does better on who can fix it;
 - both stop a secret the same way, and both rely on an alias for Jujutsu users.
 
-The [verdict rule](../plan/criteria.md#the-verdict) is silent on such a split. The choice is cheapest now: no
-policy file exists yet. What would settle it, inside T20:
+Switching would fit: no policy file exists yet. Under the [verdict rule](../plan/criteria.md#the-verdict) the
+lead weighs such a split, and P4 did so on 7 December 2026, for jj-vet. Its advantage, one status per check,
+follows from its design and is measured; the flake's, on learning cost, is a guess nobody measured, and the
+timed comparison that would settle it costs time the plan does not have. Security is equal. P4 leads this
+case and wrote jj-vet, so this weighing is the author's; the record says so, and who can fix it when it
+breaks stays the cost accepted below.
 
-1. A member other than jj-vet's author sets up three checks (`gitleaks`, `gofmt`, one unit test) from each
-   tool's documentation, and times it.
-2. Whichever stays, pin its CI action by commit, and give jj-vet a `SECURITY.md` and private vulnerability
-   reporting if it stays.
+jj-vet has a `SECURITY.md` and private vulnerability reporting since the same day.
 
-## Negative consequences accepted, whichever stays
+## Negative consequences accepted
 
 - **The local stage is a convention for Jujutsu users.** Until Jujutsu has hooks, a plain `jj git push` skips
   it; CI and push protection catch what slips through.
 - **The scanner misses some secrets**, as the hand-typed token showed.
+- **Only P4 knows jj-vet's code.** When it breaks, the fix waits for P4, and jj-vet depends on `jj run`,
+  which has changed in every jj release since it appeared.
 
 ## The product under `nix flake check` with git-hooks.nix
 
