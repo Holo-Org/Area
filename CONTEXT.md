@@ -27,6 +27,16 @@ _Avoid_: Social account, connected account
 Attaching an external identity to an account, at the request of that account's owner.
 _Avoid_: Merging, which would combine two accounts
 
+**Connection**:
+The permission an account holds to act on one external account at one provider, so that its workflows run
+while the owner is away. It is not an external identity, which only signs a person in.
+_Avoid_: Connected account, which reads as an external identity; credentials, which are what it holds
+
+**Suspended workflow**:
+An enabled workflow that does not run because a connection it needs is broken or was disconnected. The
+owner's choice to enable it stands, and it runs again once the connection is back.
+_Avoid_: Disabled workflow, which is the owner's choice; paused workflow
+
 **Owner**:
 The person whose account owns a workflow. A workflow that pings someone pings its owner, and acts on the
 services its owner connected.
