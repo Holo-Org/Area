@@ -1,8 +1,11 @@
 # Technology selection: back-end
 
-- Status: **API style decided, framework to be decided** at the team meeting on 2026-12-01, before the
-  defence: [Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7)
-- Date: 2026-11-30
+- Status: Decided. The API style by [ADR-0001](../adr/0001-graphql-instead-of-openapi.md), the framework
+  by [Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7) on
+  2026-12-01. Each is argued against its alternatives in its case:
+  [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51)
+  and [Do we keep Go with gqlgen for the server?](https://github.com/Holo-Org/Area/issues/53)
+- Date: 2026-11-30, decided 2026-12-01
 - Owners: P1 (engine), P3 (API contract), P4 (server and infrastructure)
 
 ## What is decided
@@ -49,24 +52,29 @@ client open. Four people, most of them new to the candidate languages, build it 
 | --- | --- | --- |
 | TypeScript: Fastify + Yoga + Pothos | Yes | Schema printed from the code in two lines; no-hash Nix builder for npm |
 | Next.js (backend-only) + Yoga + Pothos | Yes | Same library as above; long-running work must leave the request server |
-| Go: gqlgen | Yes | Schema-first: a mismatch is a compile error; `vendorHash` to update on each dependency change |
+| Go: gqlgen | Yes | Schema-first: code is generated from `schema.graphql`; `vendorHash` to update on each dependency change |
 | Java: Spring for GraphQL | Yes | Schema inspection reports mismatches; Gradle or Maven hashes in Nix |
 | Python: Strawberry + FastAPI | Yes | Still 0.x with frequent breaking releases |
 | C#, PHP (Lighthouse), Elixir (Absinthe) | No | Written, not executed |
 
 ## Criteria
 
-The backend criteria and weights of [`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md), read as the two
-ADRs revise them:
-
-- *OpenAPI and contract-test tooling* is read as **GraphQL contract-test tooling** (ADR-0001);
-- the Docker gate and the Docker-based measurements become **Nix** ones (ADR-0002).
-
-Security is scored through *Ecosystem* (maintained OAuth 2.0 and OIDC libraries) and through the cost of
-the GraphQL hardening every candidate needs: query depth and cost limits, error masking, GraphiQL turned
-off or protected in production.
+The team chose against the backend criteria of the Bootstrap matrix, which was never validated and had no
+security criterion. Both cases above now argue the candidates again against [the cases' criteria](criteria.md),
+security included.
 
 ## Decision
 
-To be written by the team right after the meeting: the chosen stack, the scores, the two criteria that
-drove it, and the cost the team knowingly accepts.
+**Go, with gqlgen** ([Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7)):
+
+- **Readability.** Go is the candidate the team reads and writes most easily.
+- **Schema first.** gqlgen generates the server's types and resolver signatures from the committed
+  `schema.graphql`, so the code follows the contract. A build alone does not prove the match: regeneration
+  leaves `panic("not implemented")` stubs for new fields, so CI also checks that regeneration leaves no
+  diff and no stub ([What does the test strategy cover, and which checks gate a contribution?](https://github.com/Holo-Org/Area/issues/26)).
+- **Cost accepted:** the Nix package carries a `vendorHash` to update on every dependency change.
+
+The GraphQL endpoint's hardening is decided in
+[Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75): a
+size, a token and a cost limit where every list multiplies its child's cost, so no separate depth limit;
+unexpected errors masked; introspection and GraphiQL on in production, since the schema is public.
