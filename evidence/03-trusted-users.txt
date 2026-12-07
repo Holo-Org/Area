@@ -1,0 +1,88 @@
+# PROTOTYPE evidence: does being a trusted user change any of it? Two daemons on a host store
+# 2026-12-07T18:44:33Z, nix (Lix, like Nix) 2.95.4, Darwin arm64, macOS 26.5.2
+# <work> = scratch directory of the run; store directory = <work>/nixstore
+
+
+## setup
+Both daemons serve a chroot store with the host's settings (require-sigs, key A only, the cache,
+max-jobs = 0), read from their nix.conf. The 'trusted' daemon lists the calling user in trusted-users
+and uses its default trust (as the user's real machine does); the 'untrusted' daemon is started with
+--force-untrusted. Their own logs, at the end of this file, say which is which.
+
+### T1 untrusted connection: a (signed by A) is fetched
+$ nix-store --store unix://<work>/daemon-untrusted/state/daemon-socket/socket?store=<work>/nixstore --realise <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+copying path '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' from 'file://<work>/cache'...
+<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+[exit 0]
+[ok] T1 untrusted connection: a (signed by A) is fetched
+
+### T2 untrusted: unsigned is refused
+$ nix-store --store unix://<work>/daemon-untrusted/state/daemon-socket/socket?store=<work>/nixstore --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] T2 untrusted: unsigned is refused
+
+### T3 untrusted: client asks for require-sigs = false, is ignored, unsigned still refused
+$ nix-store --store unix://<work>/daemon-untrusted/state/daemon-socket/socket?store=<work>/nixstore --option require-sigs false --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+warning: Ignoring the client-specified setting 'require-sigs', because it is a restricted setting and you are not a trusted user
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] T3 untrusted: client asks for require-sigs = false, is ignored, unsigned still refused
+
+### T4 untrusted: nix copy --no-check-sigs of unsigned is refused
+$ nix copy --no-check-sigs --from file://<work>/cache?store=<work>/nixstore --to unix://<work>/daemon-untrusted/state/daemon-socket/socket?store=<work>/nixstore <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+copying 1 paths...
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache' to 'unix://<work>/daemon-untrusted/state/daemon-socket/socket'...
+error: cannot add path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' because it lacks a signature by a trusted key
+[exit 1]
+[ok] T4 untrusted: nix copy --no-check-sigs of unsigned is refused
+
+### T5 trusted: unsigned is refused by the daemon's settings
+$ nix-store --store unix://<work>/daemon-trusted/state/daemon-socket/socket?store=<work>/nixstore --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] T5 trusted: unsigned is refused by the daemon's settings
+
+### T6 trusted: the client adds key B to trusted-public-keys, b is fetched
+$ nix-store --store unix://<work>/daemon-trusted/state/daemon-socket/socket?store=<work>/nixstore --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= area-test-B-1:pU9MmdBWUCheU4QV0D1KBYX9Ngcz2tHws3cz4h1aXLs= --realise <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+copying path '<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b' from 'file://<work>/cache'...
+<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+[exit 0]
+[ok] T6 trusted: the client adds key B to trusted-public-keys, b is fetched
+
+### T6b trusted: the client asks for require-sigs = false, nothing changes for a substitution (cause not investigated)
+$ nix-store --store unix://<work>/daemon-trusted/state/daemon-socket/socket?store=<work>/nixstore --option require-sigs false --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] T6b trusted: the client asks for require-sigs = false, nothing changes for a substitution (cause not investigated)
+
+### T7 trusted: nix copy --no-check-sigs of unsigned is accepted
+$ nix copy --no-check-sigs --from file://<work>/cache?store=<work>/nixstore --to unix://<work>/daemon-trusted/state/daemon-socket/socket?store=<work>/nixstore <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+copying 1 paths...
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache' to 'unix://<work>/daemon-trusted/state/daemon-socket/socket'...
+[exit 0]
+[ok] T7 trusted: nix copy --no-check-sigs of unsigned is accepted
+
+## what each daemon logged about its client
+untrusted daemon:
+  accepted connection from pid N
+  remote pid N is user  (untrusted by override)
+trusted daemon:
+  accepted connection from pid N
+  remote pid N is user <user> (trusted)

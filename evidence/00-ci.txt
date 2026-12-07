@@ -1,0 +1,67 @@
+# PROTOTYPE evidence: CI: keys, three release closures, a signed binary cache
+# 2026-12-07T18:44:29Z, nix (Lix, like Nix) 2.95.4, Darwin arm64, macOS 26.5.2
+# <work> = scratch directory of the run; store directory = <work>/nixstore
+
+
+## keys (public halves; the secret halves stay in <work>/keys)
+A: area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U=
+B: area-test-B-1:pU9MmdBWUCheU4QV0D1KBYX9Ngcz2tHws3cz4h1aXLs=
+
+### CI builds a
+$ nix-store --store local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --realise <work>/nixstore/511wkvkdqs8n99z305wm0gaan4p2yysd-area-release-a.drv 
+this derivation will be built:
+  <work>/nixstore/511wkvkdqs8n99z305wm0gaan4p2yysd-area-release-a.drv
+building '<work>/nixstore/511wkvkdqs8n99z305wm0gaan4p2yysd-area-release-a.drv'...
+<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+[exit 0]
+[ok] CI builds a
+
+### CI builds unsigned
+$ nix-store --store local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --realise <work>/nixstore/r4f1ihrc1369idsg0nxvbyf38p3c4d31-area-release-unsigned.drv 
+this derivation will be built:
+  <work>/nixstore/r4f1ihrc1369idsg0nxvbyf38p3c4d31-area-release-unsigned.drv
+building '<work>/nixstore/r4f1ihrc1369idsg0nxvbyf38p3c4d31-area-release-unsigned.drv'...
+<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+[exit 0]
+[ok] CI builds unsigned
+
+### CI builds b
+$ nix-store --store local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --realise <work>/nixstore/9dpgl40zvcf0kz4cwpijjy86ac2vgrvb-area-release-b.drv 
+this derivation will be built:
+  <work>/nixstore/9dpgl40zvcf0kz4cwpijjy86ac2vgrvb-area-release-b.drv
+building '<work>/nixstore/9dpgl40zvcf0kz4cwpijjy86ac2vgrvb-area-release-b.drv'...
+<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+[exit 0]
+[ok] CI builds b
+
+### CI copies a to the cache, signed with key A
+$ nix copy --from local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --to file://<work>/cache?store=<work>/nixstore&secret-key=<work>/keys/A.sec <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+copying 1 paths...
+copying path '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' to 'file://<work>/cache'...
+[exit 0]
+[ok] CI copies a to the cache, signed with key A
+
+### CI copies unsigned to the cache, no key
+$ nix copy --from local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --to file://<work>/cache?store=<work>/nixstore <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+copying 1 paths...
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' to 'file://<work>/cache'...
+[exit 0]
+[ok] CI copies unsigned to the cache, no key
+
+### CI copies b to the cache, signed with key B
+$ nix copy --from local?store=<work>/nixstore&state=<work>/ci/state&log=<work>/ci/log --to file://<work>/cache?store=<work>/nixstore&secret-key=<work>/keys/B.sec <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b 
+copying 1 paths...
+copying path '<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b' to 'file://<work>/cache'...
+[exit 0]
+[ok] CI copies b to the cache, signed with key B
+
+## what the cache holds: the signature lines of each narinfo
+l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a:
+  StorePath: <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+  Sig: area-test-A-1:bnwjmlg+2L87tRWYL02uIcHEI0nlNcJIF9Hi+g/gxgZhSDAbZQLVY4BrJRR9fcaMWYZDZyvFnAjBwOxfIAIyDQ==
+zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned:
+  StorePath: <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+  (no Sig line)
+n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b:
+  StorePath: <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+  Sig: area-test-B-1:5oxy4SrY4DHPo9oxMwgS6sSrXd6XGT5qkZAsIXKY3AUIHeupWweINeturh34Hc5zi+islOZp3Obq+jA5FwiMDw==

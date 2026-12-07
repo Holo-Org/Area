@@ -1,0 +1,81 @@
+# PROTOTYPE evidence: one setting at a time: each refusal flips when, and only when, its setting does
+# 2026-12-07T18:44:31Z, nix (Lix, like Nix) 2.95.4, Darwin arm64, macOS 26.5.2
+# <work> = scratch directory of the run; store directory = <work>/nixstore
+
+
+### C1 unsigned, require-sigs = false: fetched
+$ nix-store --store local?root=<work>/hosts/9&store=<work>/nixstore --option require-sigs false --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache'...
+<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+[exit 0]
+[ok] C1 unsigned, require-sigs = false: fetched
+
+### C2 b, trusted keys = A and B: fetched
+$ nix-store --store local?root=<work>/hosts/10&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= area-test-B-1:pU9MmdBWUCheU4QV0D1KBYX9Ngcz2tHws3cz4h1aXLs= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+copying path '<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b' from 'file://<work>/cache'...
+<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+[exit 0]
+[ok] C2 b, trusted keys = A and B: fetched
+
+### C3 a, trusted keys = B only: refused (the trust is in the key, not in the cache)
+$ nix-store --store local?root=<work>/hosts/11&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-B-1:pU9MmdBWUCheU4QV0D1KBYX9Ngcz2tHws3cz4h1aXLs= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+warning: ignoring substitute for '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' failed
+[exit 1]
+[ok] C3 a, trusted keys = B only: refused (the trust is in the key, not in the cache)
+
+### C4 a, no trusted keys at all: refused
+$ nix-store --store local?root=<work>/hosts/12&store=<work>/nixstore --option require-sigs true --option trusted-public-keys  --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+warning: ignoring substitute for '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' failed
+[exit 1]
+[ok] C4 a, no trusted keys at all: refused
+
+### C5 a, no substituter: not fetched (the fetch really comes from the cache)
+$ nix-store --store local?root=<work>/hosts/13&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters  --option max-jobs 0 --realise <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+don't know how to build these paths:
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+error: build of '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' failed
+[exit 1]
+[ok] C5 a, no substituter: not fetched (the fetch really comes from the cache)
+
+### C6 nix copy of unsigned with --no-check-sigs: accepted
+$ nix copy --no-check-sigs --from file://<work>/cache?store=<work>/nixstore --to local?root=<work>/hosts/14&store=<work>/nixstore <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+copying 1 paths...
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache'...
+[exit 0]
+[ok] C6 nix copy of unsigned with --no-check-sigs: accepted
+
+### C7 unbuilt, max-jobs = 1, chroot store: the build is attempted (the platform then refuses it)
+$ nix-store --store local?root=<work>/hosts/15&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 1 --realise <work>/nixstore/7c5yrgr3q4h16vrz4p73kdhklnzg1qfw-area-release-unbuilt.drv 
+this derivation will be built:
+  <work>/nixstore/7c5yrgr3q4h16vrz4p73kdhklnzg1qfw-area-release-unbuilt.drv
+error: building using a diverted store is not supported on this platform
+[exit 1]
+[ok] C7 unbuilt, max-jobs = 1, chroot store: the build is attempted (the platform then refuses it)
+
+### C8 unbuilt, max-jobs = 0, store that can build: refused
+$ nix-store --store local?store=<work>/store-hostb&state=<work>/hostb/state&log=<work>/hostb/log --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters  --option max-jobs 0 --realise <work>/store-hostb/hs9p76qafajrrsa82dqw629j0ypalh1v-area-release-unbuilt.drv 
+this derivation will be built:
+  <work>/store-hostb/hs9p76qafajrrsa82dqw629j0ypalh1v-area-release-unbuilt.drv
+error: unable to start any build; either set '--max-jobs' to a non-zero value or enable remote builds.
+       https://docs.lix.systems/manual/lix/stable/advanced-topics/distributed-builds.html
+[exit 1]
+[ok] C8 unbuilt, max-jobs = 0, store that can build: refused
+
+### C9 unbuilt, max-jobs = 1, same store: built
+$ nix-store --store local?store=<work>/store-hostb&state=<work>/hostb/state&log=<work>/hostb/log --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters  --option max-jobs 1 --realise <work>/store-hostb/hs9p76qafajrrsa82dqw629j0ypalh1v-area-release-unbuilt.drv 
+this derivation will be built:
+  <work>/store-hostb/hs9p76qafajrrsa82dqw629j0ypalh1v-area-release-unbuilt.drv
+building '<work>/store-hostb/hs9p76qafajrrsa82dqw629j0ypalh1v-area-release-unbuilt.drv'...
+<work>/store-hostb/kk3g0dq05zz4xdgdlr40rmqahvmq90k5-area-release-unbuilt
+[exit 0]
+[ok] C9 unbuilt, max-jobs = 1, same store: built

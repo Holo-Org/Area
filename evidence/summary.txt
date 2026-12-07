@@ -1,0 +1,33 @@
+[ok] CI builds a
+[ok] CI builds unsigned
+[ok] CI builds b
+[ok] CI copies a to the cache, signed with key A
+[ok] CI copies unsigned to the cache, no key
+[ok] CI copies b to the cache, signed with key B
+[ok] R0 a (signed by A) is fetched
+[ok] R0b the host's own store now holds it, with the content CI built
+[ok] R1 unsigned is refused
+[ok] R1b the refused path is not in the host's store
+[ok] R1c unsigned, derivation known to the host: refused, and still no build fallback
+[ok] R2 b (signed by B, not trusted) is refused
+[ok] R3 unsigned with A's signature copied onto it is refused
+[ok] R4 nix copy of unsigned is refused
+[ok] R5 a derivation that is not in the cache is not built (max-jobs = 0)
+[ok] R6 realising a's derivation fetches the output, nothing is built
+[ok] C1 unsigned, require-sigs = false: fetched
+[ok] C2 b, trusted keys = A and B: fetched
+[ok] C3 a, trusted keys = B only: refused (the trust is in the key, not in the cache)
+[ok] C4 a, no trusted keys at all: refused
+[ok] C5 a, no substituter: not fetched (the fetch really comes from the cache)
+[ok] C6 nix copy of unsigned with --no-check-sigs: accepted
+[ok] C7 unbuilt, max-jobs = 1, chroot store: the build is attempted (the platform then refuses it)
+[ok] C8 unbuilt, max-jobs = 0, store that can build: refused
+[ok] C9 unbuilt, max-jobs = 1, same store: built
+[ok] T1 untrusted connection: a (signed by A) is fetched
+[ok] T2 untrusted: unsigned is refused
+[ok] T3 untrusted: client asks for require-sigs = false, is ignored, unsigned still refused
+[ok] T4 untrusted: nix copy --no-check-sigs of unsigned is refused
+[ok] T5 trusted: unsigned is refused by the daemon's settings
+[ok] T6 trusted: the client adds key B to trusted-public-keys, b is fetched
+[ok] T6b trusted: the client asks for require-sigs = false, nothing changes for a substitution (cause not investigated)
+[ok] T7 trusted: nix copy --no-check-sigs of unsigned is accepted

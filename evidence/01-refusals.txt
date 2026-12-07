@@ -1,0 +1,91 @@
+# PROTOTYPE evidence: the host: fetch what the team key signed, refuse the rest, never build
+# 2026-12-07T18:44:30Z, nix (Lix, like Nix) 2.95.4, Darwin arm64, macOS 26.5.2
+# <work> = scratch directory of the run; store directory = <work>/nixstore
+
+
+## host settings under test
+require-sigs = true; trusted-public-keys = <key A>; substituters = <the cache>; max-jobs = 0
+
+### R0 a (signed by A) is fetched
+$ nix-store --store local?root=<work>/hosts/1&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+copying path '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' from 'file://<work>/cache'...
+<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+[exit 0]
+[ok] R0 a (signed by A) is fetched
+
+### R0b the host's own store now holds it, with the content CI built
+$ cat <work>/hosts/1/nix/store/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a 
+release area-release-a
+[exit 0]
+[ok] R0b the host's own store now holds it, with the content CI built
+
+### R1 unsigned is refused
+$ nix-store --store local?root=<work>/hosts/2&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] R1 unsigned is refused
+
+### R1b the refused path is not in the host's store
+$ sh -c test ! -e "$1" && echo absent _ <work>/hosts/2/nix/store/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+absent
+[exit 0]
+[ok] R1b the refused path is not in the host's store
+
+### R1c unsigned, derivation known to the host: refused, and still no build fallback
+$ nix-store --store local?root=<work>/hosts/3&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/r4f1ihrc1369idsg0nxvbyf38p3c4d31-area-release-unsigned.drv 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: unable to start any build; either set '--max-jobs' to a non-zero value or enable remote builds.
+       https://docs.lix.systems/manual/lix/stable/advanced-topics/distributed-builds.html
+[exit 1]
+[ok] R1c unsigned, derivation known to the host: refused, and still no build fallback
+
+### R2 b (signed by B, not trusted) is refused
+$ nix-store --store local?root=<work>/hosts/4&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b
+warning: ignoring substitute for '<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b' from 'file://<work>/cache', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/n9bvv6vcin9mr455bjg1wn7yr6m5j9md-area-release-b' failed
+[exit 1]
+[ok] R2 b (signed by B, not trusted) is refused
+
+### R3 unsigned with A's signature copied onto it is refused
+$ nix-store --store local?root=<work>/hosts/5&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache-forged?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned
+warning: ignoring substitute for '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache-forged', as it's not signed by any of the keys in 'trusted-public-keys'
+error: build of '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' failed
+[exit 1]
+[ok] R3 unsigned with A's signature copied onto it is refused
+
+### R4 nix copy of unsigned is refused
+$ nix copy --from file://<work>/cache?store=<work>/nixstore --to local?root=<work>/hosts/6&store=<work>/nixstore --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= <work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned 
+copying 1 paths...
+copying path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' from 'file://<work>/cache'...
+error: cannot add path '<work>/nixstore/zhr174dw4vcl10zyd91qarswfzn7w0vx-area-release-unsigned' because it lacks a signature by a trusted key
+[exit 1]
+[ok] R4 nix copy of unsigned is refused
+
+### R5 a derivation that is not in the cache is not built (max-jobs = 0)
+$ nix-store --store local?root=<work>/hosts/7&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/7c5yrgr3q4h16vrz4p73kdhklnzg1qfw-area-release-unbuilt.drv 
+this derivation will be built:
+  <work>/nixstore/7c5yrgr3q4h16vrz4p73kdhklnzg1qfw-area-release-unbuilt.drv
+error: unable to start any build; either set '--max-jobs' to a non-zero value or enable remote builds.
+       https://docs.lix.systems/manual/lix/stable/advanced-topics/distributed-builds.html
+[exit 1]
+[ok] R5 a derivation that is not in the cache is not built (max-jobs = 0)
+
+### R6 realising a's derivation fetches the output, nothing is built
+$ nix-store --store local?root=<work>/hosts/8&store=<work>/nixstore --option require-sigs true --option trusted-public-keys area-test-A-1:szV+iuUAktYid3t2m3bs9MjQNzOQXJZQUDCNyltsJ4U= --option substituters file://<work>/cache?store=<work>/nixstore --option max-jobs 0 --realise <work>/nixstore/511wkvkdqs8n99z305wm0gaan4p2yysd-area-release-a.drv 
+this path will be fetched (0.00 MiB download, 0.00 MiB unpacked):
+  <work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+copying path '<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a' from 'file://<work>/cache'...
+<work>/nixstore/l7a21pf5ryj2m0k2lqwnggkiz4y5n3bg-area-release-a
+[exit 0]
+[ok] R6 realising a's derivation fetches the output, nothing is built
