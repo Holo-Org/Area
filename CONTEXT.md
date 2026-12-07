@@ -128,6 +128,16 @@ A reference, in a node's settings, to a value an earlier node on the same path p
 stands for nothing when its value is missing; any other one stops the run.
 _Avoid_: Variable, placeholder, which suggest something to evaluate
 
+**Condition**:
+The node that sends a run down one of two branches. It holds one to ten comparisons, and either all of them
+or any of them must hold.
+_Avoid_: Filter, rule
+
+**Comparison**:
+One test in a condition. It names a key path, what to check, and usually a value the user typed. On a missing
+value, only "is absent" and the "does not…" comparisons hold.
+_Avoid_: Criterion, operator
+
 **Branch**:
 One of the two paths a condition sends a run down. A branch ends the workflow without joining the other one,
 and it may hold no reaction, as long as the other branch holds one.
