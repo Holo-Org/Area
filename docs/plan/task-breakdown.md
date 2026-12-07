@@ -73,11 +73,11 @@ with the longest chain behind it.
 | T15 · Grilling: [hybrid detection?](https://github.com/Holo-Org/Area/issues/13) and [Keep PostgreSQL?](https://github.com/Holo-Org/Area/issues/9) | 30min | T12 | Decisions and planning | P1, P4 | Done |
 | T21 · Grilling: [data-access layer](https://github.com/Holo-Org/Area/issues/10) and [missing values, empty branches](https://github.com/Holo-Org/Area/issues/14) | 1h | T02, T15 | Decisions and planning | P1, P4 | Mon 7 |
 | T03 · Commit the evidence still outside the repository: the hooks prototype (P1), the web matrix scores (P2) | 30min | — | Decisions and planning | P1, P2 | Mon 7 |
-| **T08 · Server skeleton: GraphQL endpoint and GraphiQL** | **2h** | **T02** | **API and builder** | **P3** | **Mon 7** |
+| **T08 · Server skeleton: GraphQL endpoint and GraphiQL, with [#75](https://github.com/Holo-Org/Area/issues/75)'s limits and the bounds of [ADR-0001](../adr/0001-graphql-instead-of-openapi.md#consequences)** | **2h** | **T02** | **API and builder** | **P3** | **Mon 7** |
 | T09 · Web skeleton: Vue, router, `vue-i18n` with English and French | 2h | T05 | Clients | anyone | Mon 7 |
 | T07 · Flake skeleton: a dev shell with every toolchain | 2h | T02 | Nix | P4 | Mon 7 |
 | T33 · Builder form ([builder prototype](https://github.com/Holo-Org/Area/issues/15)) | 2h | T06 | API and builder | anyone | Mon 7 |
-| **T11 · Commit `schema.graphql` and the schema-versus-code test** | **2h** | **T08** | **API and builder** | **P3** | **Mon 7** |
+| **T11 · Commit `schema.graphql` and the schema-versus-code test; report `graphql-inspector diff` against `main` on each pull request, blocking nothing** | **2h** | **T08** | **API and builder** | **P3** | **Mon 7** |
 | T29 · Web: layout, navigation, accessible form components | 4h | T09 | Clients | anyone | Mon 7 |
 | T22 · PostgreSQL in the flake, migrations | 3h | T07, T21 | Nix | P4 | Mon 7 |
 | **T19 · Data model v1: users, identities, subscriptions, workflows, nodes, executions, hook state** | **3h** | **T11, T15** | **Engine** | **anyone** | **Tue 8** |
@@ -184,20 +184,20 @@ work fills or exceeds the time P4 has in this phase.
 | T62 · Mobile parity: every listing, toggle and history screen | 2d | T47 | Clients | anyone | Wed 16 Dec |
 | T71 · SYS-HEALTH complete: identity providers, hook runner | 4h | T28, T56 | Features | anyone | Wed 16 Dec |
 | T72 · SYS-SECRETS complete: history scan, fresh-clone test | 4h | T27 | Features | anyone | Wed 16 Dec |
-| T68 · SYS-RELEASE, Nix variant | 2d | T16, T20 | Nix | P4 | Mon 4 Jan |
+| T68 · SYS-RELEASE, Nix variant, with the host's two conditions in [case 6](../cases/06-build-and-deployment.md#verdict) | 2d | T16, T20 | Nix | P4 | Mon 4 Jan |
 | T63 · French translation of the whole main flow, both clients | 1d | T62 | Clients | anyone | Mon 4 Jan |
 | T58 · Connectors for services 3 and 4 | 2d | T57, T55 | Integrations | anyone | Tue 5 Jan |
 | T59 · Connector for service 5 | 1d | T57, T55 | Integrations | anyone | Mon 4 Jan |
 | T60 · Webhooks as a signal for the hooks to poll sooner (a Could) | 1d | T38 | Integrations | P1 | Wed 6 Jan |
 | T64 · WCAG AA audit of both clients: fixes and report | 2d | T62 | Clients | anyone | Wed 6 Jan |
 | T67 · SEC-GDPR: data inventory, export, deletion, retention | 2d | T22 | Features | anyone | Wed 6 Jan |
-| T69 · SYS-K8S, Nix variant | 2d | T13, T16 | Nix | P4 | Wed 6 Jan |
+| T69 · SYS-K8S, Nix variant, with the worker's two conditions in [case 7](../cases/07-process-split.md#verdict) | 2d | T13, T16 | Nix | P4 | Wed 6 Jan |
 | T61 · A meaningful workflow with at least four reactions | 4h | T58 | Integrations | anyone | Mon 11 Jan |
 | T65 · ENG-TEMPLATES: export and import on the server, versioned format | 2d | T24 | Features | anyone | Tue 12 Jan |
 | T66 · ENG-TEMPLATES: export and import in the web client | 1d | T65 | Features | anyone | Wed 13 Jan |
 | T70 · SYS-BACKUP complete: restore demo, tokens in backups | 4h | T45 | Features | anyone | Mon 11 Jan |
 | T73 · ENG-ADR complete: three records, statuses, replacements linked | 4h | T40 | Features | anyone | Mon 11 Jan |
-| T74 · Docker Compose paths: build from source, run released images | 1d | T13, T68 | Nix | anyone | Tue 12 Jan |
+| T74 · Docker Compose paths: build from source, run released images; a nightly check, not required, builds both | 1d | T13, T68 | Nix | anyone | Tue 12 Jan |
 | T75 · Tests on the important success and failure paths | 1d each | T58, T62, T65 | Delivery | All | Wed 13 Jan |
 | T76 · `HOWTOCONTRIBUTE.md`: adding a service, an Action, a REAction, a node | 4h | T58 | Integrations | anyone | Wed 13 Jan |
 | T77 · Technical documentation, final | 1d | T61, T65, T67 | Delivery | anyone | Wed 13 Jan |
