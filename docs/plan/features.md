@@ -36,10 +36,7 @@ reserve below is where the balance can improve at the MVP.
 
 ## The two variants
 
-Both follow from [ADR-0002](../adr/0002-nix-instead-of-docker-compose.md). The teaching staff accept any
-divergence the team can defend. Their written agreement on these two, as on ADR-0001 and ADR-0002, is a
-ticket of the [wayfinder map](https://github.com/Holo-Org/Area/issues/6):
-[Get the teaching staff's written agreement on our divergences from the subject](https://github.com/Holo-Org/Area/issues/20).
+Both follow from [ADR-0002](../adr/0002-nix-instead-of-docker-compose.md).
 
 **SYS-K8S, Nix variant.** No Kubernetes manifests: the orchestration is declared in the flake, as NixOS
 services. Three adapted acceptance criteria:

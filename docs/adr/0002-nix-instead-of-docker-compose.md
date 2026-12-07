@@ -2,8 +2,6 @@
 
 - Status: Proposed
 - Date: 2026-11-30
-- Exemption: the teaching staff accept any divergence from the subject that the
-  team can defend; confirmed to the team by 2026-11-30
 - Supersedes, in part: [`Bootstrap/decision/CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md),
   gate item 1, the measurement protocol for *Performance* and *Infra setup
   cost*, and the mobile criterion *Reproducible APK build in Docker*
@@ -18,10 +16,10 @@ client reachable locally and produce an installable Android application. The
 documentation must state the commands and the resulting endpoints and artifacts
 ([subject](../subject/area-project.pdf), "Reproducible construction").
 
-Our infrastructure is built on Nix, and we have an exemption from the Docker
-Compose requirement (see the header). The requirement behind it still stands:
-anyone must be able to build and run the product from a clean checkout, with
-pinned dependencies and documented commands.
+Our infrastructure is built on Nix, so we diverge from the Docker Compose
+requirement. The requirement behind it still stands: anyone must be able to
+build and run the product from a clean checkout, with pinned dependencies and
+documented commands.
 
 [`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md) is locked and gates every
 candidate on Docker Compose. Its measured criteria are also defined on Docker
