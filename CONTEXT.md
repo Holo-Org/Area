@@ -63,10 +63,33 @@ watches its health. The team is the operator of its own instance, and so is anyo
 themselves. It is not a persona, and an additional feature that serves no persona must serve the operator.
 _Avoid_: Administrator, which is a support role inside the product; ops
 
+**Service**:
+An outside product AREA can watch or act in, such as GitHub or Discord, with the Actions and REActions it
+offers.
+_Avoid_: Provider, which is who grants a connection and may cover several services; integration
+
 **Action**:
 A kind of thing happening in a service that a workflow waits for, such as a review requested on a pull
 request.
 _Avoid_: Trigger; event, which also names a service's own event feeds and webhook deliveries
+
+**REAction**:
+A kind of task a workflow performs in a service, such as posting a message in a channel.
+_Avoid_: Task, which also names what a to-do service holds
+
+**Parameter**:
+A setting an Action or a REAction asks the owner of a workflow for.
+_Avoid_: Field, argument
+
+**Destination**:
+A parameter that decides where AREA sends content, such as a channel or a folder. It is always chosen by the
+owner, never taken from what happened in a service.
+_Avoid_: Target, which also names the object a REAction changes
+
+**Catalogue**:
+The server's description of every service with its Actions and REActions, from which the clients build what
+they offer.
+_Avoid_: `about.json`, which is a file one additional feature names
 
 **Occurrence**:
 One happening of an Action, identified the way that Action defines, such as one review request of one
