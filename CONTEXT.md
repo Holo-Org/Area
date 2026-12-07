@@ -52,6 +52,12 @@ A recurring task a persona does by hand today and where a workflow would save th
 down with its Action, reactions, condition and the reason it saves that time.
 _Avoid_: Scenario, user story
 
+**Operator**:
+Whoever hosts and maintains an instance of AREA: puts releases on it, backs it up, keeps its secrets and
+watches its health. The team is the operator of its own instance, and so is anyone who runs the product
+themselves. It is not a persona, and an additional feature that serves no persona must serve the operator.
+_Avoid_: Administrator, which is a support role inside the product; ops
+
 **Action**:
 A kind of thing happening in a service that a workflow waits for, such as a review requested on a pull
 request.
