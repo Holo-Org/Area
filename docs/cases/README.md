@@ -45,7 +45,7 @@ How to read a proposed verdict:
 | [15. Versioning](15-versioning.md) | [#66](https://github.com/Holo-Org/Area/issues/66) | P4 | Final | **Keep**, on four conditions |
 | [16. Checks](16-checks.md) | [#67](https://github.com/Holo-Org/Area/issues/67) | P4 | Final, best before T20 | **Keep**, on one condition, the lead (jj-vet's author) weighing the split against `nix flake check` |
 | [17. Conventions](17-conventions.md) | [#68](https://github.com/Holo-Org/Area/issues/68) | P4 | Final | **Keep**, on three conditions |
-| [18. Coding agents](18-coding-agents.md) | [#70](https://github.com/Holo-Org/Area/issues/70) | Everyone | Final | **Open** against assistants with no access to the repository |
+| [18. Coding agents](18-coding-agents.md) | [#70](https://github.com/Holo-Org/Area/issues/70) | Everyone | Final | **Keep**: each member's own agent, subscription and responsibility; the rules are trusted, not enforced |
 
 MVP is the defence of Mon 14 Dec 2026; Final, Mon 18 Jan 2027.
 
@@ -65,7 +65,8 @@ Three questions run across several cases:
   vulnerability reports (case 12). The cases name the task each belongs to.
 - **The GraphQL endpoint's CPU cost** (case 1) is the one measured weakness with no fix released upstream.
   The bounds ADR-0001 now sets for T08 close it in the prototype; it stays open until T08 builds them.
-- **Who pays for the coding agents** (case 18) is the one gate nobody has settled.
+- **Who answers for the coding agents** (case 18): each member, for their own; nothing in the repository
+  enforces the rules an agent must follow.
 
 ## Evidence
 

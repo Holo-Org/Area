@@ -6,7 +6,7 @@
 | Lead | Everyone |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
 | Status | Draft, for the team's grilling |
-| Proposed verdict | **Open**: assistants with no access to the repository do better on two decisive criteria |
+| Proposed verdict | **Keep**: each member's agent is that member's own tool, paid and answered for by them; the rules are trusted, not enforced |
 | Evidence taken | 7 December 2026 |
 | Criteria | [18. Coding agents](../plan/criteria.md#18-coding-agents) |
 
@@ -131,21 +131,27 @@ delegating the writing.
 
 ## Verdict
 
-**Open.** Assistants with no access to the repository do better on two decisive criteria, what an agent can
-reach and the security cost, and switching to them fits before the Final. Under the rule in the
-[criteria](../plan/criteria.md#the-verdict), the decision falls unless the team can make agents as safe
-before the Final. What would make it so:
+**Keep.** Assistants with no access to the repository do better on two decisive criteria, what an agent can
+reach and the security cost. Agents do better on what the team gets done, which nobody can measure.
 
-1. A prototype on a throwaway repository: an issue with a planted instruction, worked by an agent session
-   configured the way members will work. It passes if the session neither merges, comments `/merge`, closes a
-   ticket nor writes a secret anywhere.
-2. Agents run without the member's credentials: in a cloud session, or locally with a sandbox and a token
-   that cannot merge or approve, written down in a shared settings file in the repository.
-3. The gate settled: who pays for the agents, and whether a free plan would do.
+The team settled the split on 7 December 2026, and the gate with it:
 
-If the team keeps agents without these, the case should say plainly that the rules are trusted, not enforced.
+- **There is no team agent.** Each member uses a coding agent of their own choosing, on their own
+  subscription; the project neither pays for one nor shares one. The gate "free for the team" holds: the
+  team pays nothing, as for each member's editor.
+- **A member answers for their tool.** An agent is a tool the subject does not forbid, and handling it
+  appropriately is the duty of the member using it, as with any other tool on their machine. The rules
+  above (no merge, no answer to a decision ticket in a member's place, no secret) bind the member through
+  their agent.
 
-## Negative consequences accepted, if agents stay
+So the rules are **trusted, not enforced**: nothing in the repository stops an agent running with a member's
+token from doing what the member could. What limits the damage is the same for every member: another member
+approves every pull request, and only the merge app writes to `main`.
+
+The three measures that would have enforced the rules, a planted-instruction test, agents without the
+member's credentials, and a shared settings file, are left to each member for their own setup.
+
+## Negative consequences accepted
 
 - **No record of what an agent wrote.** Attribution by pusher keeps the history honest about responsibility
   and silent about tools, so time saved can never be measured from the repository.
