@@ -68,6 +68,11 @@ An outside product AREA can watch or act in, such as GitHub or Discord, with the
 offers.
 _Avoid_: Provider, which is who grants a connection and may cover several services; integration
 
+**Provider**:
+Who holds a person's outside account, such as Google, and so grants a connection to it or signs the person in.
+One provider may offer several services, such as Drive and YouTube, and one connection can serve them all.
+_Avoid_: Service, which is the product AREA watches or acts in
+
 **Action**:
 A kind of thing happening in a service that a workflow waits for, such as a review requested on a pull
 request.
