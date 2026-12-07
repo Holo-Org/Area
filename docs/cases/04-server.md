@@ -44,7 +44,7 @@ also announced breaking changes.
 
 ## The criteria and the evidence
 
-### The contract is enforced: a mismatch between the code and `schema.graphql` fails the build (decisive)
+### The contract is enforced: a mismatch between the code and `schema.graphql` fails a required check on every pull request (decisive)
 
 | | Where the contract comes from | What fails on a mismatch |
 | --- | --- | --- |
