@@ -1,0 +1,40 @@
+eslint v10.16.0 on src/ (the three components) and lint-extra/ (static javascript: URLs)
+
+lint-extra/StaticSolid.tsx:4:15  solid/jsx-no-script-url  error  For security, don't use javascript: URLs. Use event handlers instead if you can.
+lint-extra/StaticSolid.tsx:4:15  no-script-url  error  Script URL is a form of eval.
+lint-extra/StaticSolid.tsx:5:15  solid/jsx-no-script-url  error  For security, don't use javascript: URLs. Use event handlers instead if you can.
+lint-extra/StaticSolid.tsx:5:16  no-script-url  error  Script URL is a form of eval.
+lint-extra/StaticSvelte.svelte:2:6  svelte/valid-compile  warn  'javascript:window.__pwned=3' is not a valid href attribute
+https://svelte.dev/e/a11y_invalid_attribute(a11y_invalid_attribute)
+lint-extra/StaticSvelte.svelte:3:11  svelte/no-useless-mustaches  error  Unexpected mustache interpolation with a string literal value.
+lint-extra/StaticSvelte.svelte:3:12  no-script-url  error  Script URL is a form of eval.
+lint-extra/script-url.ts:2:18  no-script-url  error  Script URL is a form of eval.
+lint-extra/static-vue.vue: no messages
+src/WorkflowSolid.tsx:7:7  solid/self-closing-comp  warn  Empty components are self-closing.
+src/WorkflowSolid.tsx:7:25  solid/no-innerhtml  error  The innerHTML attribute is dangerous; passing unsanitized input can lead to security vulnerabilities.
+src/WorkflowSvelte.svelte:9:21  svelte/no-at-html-tags  error  `{@html}` can lead to XSS attack.
+src/WorkflowVue.vue:7:21  vue/singleline-html-element-content-newline  warn  Expected 1 line break after opening tag (`<p>`), but no line breaks found.
+src/WorkflowVue.vue:7:31  vue/singleline-html-element-content-newline  warn  Expected 1 line break before closing tag (`</p>`), but no line breaks found.
+src/WorkflowVue.vue:8:21  vue/max-attributes-per-line  warn  ':title' should be on a new line.
+src/WorkflowVue.vue:8:35  vue/singleline-html-element-content-newline  warn  Expected 1 line break after opening tag (`<p>`), but no line breaks found.
+src/WorkflowVue.vue:8:43  vue/singleline-html-element-content-newline  warn  Expected 1 line break before closing tag (`</p>`), but no line breaks found.
+src/WorkflowVue.vue:9:20  vue/max-attributes-per-line  warn  ':href' should be on a new line.
+src/WorkflowVue.vue:10:23  vue/max-attributes-per-line  warn  'v-html' should be on a new line.
+src/WorkflowVue.vue:10:23  vue/no-v-html  warn  'v-html' directive can lead to XSS attack.
+src/WorkflowVue.vue:10:37  vue/html-self-closing  warn  Require self-closing on HTML elements (<div>).
+src/hostile.ts:4:9  no-script-url  error  Script URL is a form of eval.
+
+21 messages in 8 files
+
+Rules this spike is about:
+lint-extra/StaticSolid.tsx:4:15  solid/jsx-no-script-url  error  For security, don't use javascript: URLs. Use event handlers instead if you can.
+lint-extra/StaticSolid.tsx:4:15  no-script-url  error  Script URL is a form of eval.
+lint-extra/StaticSolid.tsx:5:15  solid/jsx-no-script-url  error  For security, don't use javascript: URLs. Use event handlers instead if you can.
+lint-extra/StaticSolid.tsx:5:16  no-script-url  error  Script URL is a form of eval.
+lint-extra/StaticSvelte.svelte:2:6  svelte/valid-compile  warn  'javascript:window.__pwned=3' is not a valid href attribute
+lint-extra/StaticSvelte.svelte:3:12  no-script-url  error  Script URL is a form of eval.
+lint-extra/script-url.ts:2:18  no-script-url  error  Script URL is a form of eval.
+src/WorkflowSolid.tsx:7:25  solid/no-innerhtml  error  The innerHTML attribute is dangerous; passing unsanitized input can lead to security vulnerabilities.
+src/WorkflowSvelte.svelte:9:21  svelte/no-at-html-tags  error  `{@html}` can lead to XSS attack.
+src/WorkflowVue.vue:10:23  vue/no-v-html  warn  'v-html' directive can lead to XSS attack.
+src/hostile.ts:4:9  no-script-url  error  Script URL is a form of eval.

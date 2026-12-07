@@ -1,0 +1,36 @@
+SERVER RENDER in Node (vue/server-renderer renderToString, solid-js/web renderToString, svelte/server render)
+name = "<img src=x onerror=\"window.__pwned=1\">"
+link = "javascript:window.__pwned=2"
+
+=== vue ===
+console.warn during render: none
+HTML string, exactly as returned (304 characters, 0 newlines):
+  <section><p class="text">&lt;img src=x onerror=&quot;window.__pwned=1&quot;&gt;</p><p class="attr" title="&lt;img src=x onerror=&quot;window.__pwned=1&quot;&gt;">hover me</p><a class="url" href="javascript:window.__pwned=2">open</a><div class="html"><img src=x onerror="window.__pwned=1"></div></section>
+Parsed by a browser-grade parser:
+  .text  children: 0; text === name: true
+  .attr  title === name: true; attributes: class,title
+  .url   href: javascript:window.__pwned=2
+  .html  <img> elements: 1; onerror: window.__pwned=1
+
+=== solid ===
+console.warn during render: none
+HTML string, exactly as returned (298 characters, 0 newlines):
+  <section data-hk="00"><p class="text">&lt;img src=x onerror="window.__pwned=1"></p><p class="attr" title="<img src=x onerror=&quot;window.__pwned=1&quot;>">hover me</p><a class="url" href="javascript:window.__pwned=2">open</a><div class="html"><img src=x onerror="window.__pwned=1"></div></section>
+Parsed by a browser-grade parser:
+  .text  children: 0; text === name: true
+  .attr  title === name: true; attributes: class,title
+  .url   href: javascript:window.__pwned=2
+  .html  <img> elements: 1; onerror: window.__pwned=1
+
+=== svelte ===
+console.warn during render: none
+HTML string, exactly as returned (328 characters, 0 newlines):
+  <!--[--><section><p class="text">&lt;img src=x onerror="window.__pwned=1"></p> <p class="attr" title="&lt;img src=x onerror=&quot;window.__pwned=1&quot;>">hover me</p> <a class="url" href="javascript:window.__pwned=2">open</a> <div class="html"><!--12vdtah--><img src=x onerror="window.__pwned=1"><!----></div></section><!--]-->
+Parsed by a browser-grade parser:
+  .text  children: 0; text === name: true
+  .attr  title === name: true; attributes: class,title
+  .url   href: javascript:window.__pwned=2
+  .html  <img> elements: 1; onerror: window.__pwned=1
+
+
+End of ssr.txt

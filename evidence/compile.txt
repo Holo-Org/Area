@@ -1,0 +1,11 @@
+COMPILE-TIME warnings for javascript: in href (Svelte compiler, Vue SFC template compiler)
+
+svelte static  <a href="javascript:window.__pwned=3">: a11y_invalid_attribute: 'javascript:window.__pwned=3' is not a valid href attribute
+https://svelte.dev/e/a11y_invalid_attribute
+svelte literal <a href={'javascript:window.__pwned=4'}>: no warning
+svelte bound   <a href={link}>: no warning
+vue static  <a href="javascript:window.__pwned=3">: errors=0 tips=0; javascript: kept in compiled output: true
+vue literal <a :href="'javascript:window.__pwned=4'">: errors=0 tips=0; javascript: kept in compiled output: true
+vue bound   <a :href="link">: errors=0 tips=0; javascript: kept in compiled output: n/a, the value is only known at run time
+
+End of compile.txt

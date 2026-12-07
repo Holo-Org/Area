@@ -1,0 +1,11 @@
+fetching path input 'path:/nix/store/zf7wvqrsjjlkzc4xxmbf14g315mnsbc4-source'
+7:45:59 PM [vite-plugin-svelte] no Svelte config found at $REPO/Bootstrap/spikes/web/escaping - using default configuration.
+
+ RUN  v5.1.2 $REPO/Bootstrap/spikes/web/escaping
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  19:45:59
+   Duration  807ms (transform 60%, import 33%, tests 6%)
+

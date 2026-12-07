@@ -1,0 +1,62 @@
+REAL BROWSER (Vite dev server, pages in browser-check/)
+
+=== vue without CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=1, __stolen=FAKE-opaque-token-0123456789abcdef
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=2, __stolen=FAKE-opaque-token-0123456789abcdef
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: none
+bundled code of the origin reads the token: true
+
+=== solid without CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=1, __stolen=FAKE-opaque-token-0123456789abcdef
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=2, __stolen=FAKE-opaque-token-0123456789abcdef
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: none
+bundled code of the origin reads the token: true
+
+=== svelte without CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=1, __stolen=FAKE-opaque-token-0123456789abcdef
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=2, __stolen=FAKE-opaque-token-0123456789abcdef
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: none
+bundled code of the origin reads the token: true
+
+=== vue with CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=undefined, __stolen=undefined
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=undefined, __stolen=undefined
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: 
+  script-src-attr blocked inline 
+  script-src-elem blocked inline 
+bundled code of the origin reads the token: true
+
+=== solid with CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=undefined, __stolen=undefined
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=undefined, __stolen=undefined
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: 
+  script-src-attr blocked inline 
+  script-src-elem blocked inline 
+bundled code of the origin reads the token: true
+
+=== svelte with CSP ===
+user agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36
+after mount, nothing clicked: __pwned=undefined, __stolen=undefined
+.text children: 0; .attr onerror attribute: false; .html <img>: 1
+after clicking the link: __pwned=undefined, __stolen=undefined
+href attribute: javascript:window.__pwned=2;window.__stolen=sessionStorage.getItem('area.token');0
+CSP violation events: 
+  script-src-attr blocked inline 
+  script-src-elem blocked inline 
+bundled code of the origin reads the token: true
+

@@ -1,0 +1,35 @@
+date: 2026-12-07T18:45:32Z
+node: v22.23.5   npm: 10.9.9
+node store path: /nix/store/1r9ydik9j75zinhmflm31lwqrmjsr2rw-nodejs-slim-22.23.5/bin/node
+
+area-web-escaping-spike@ $REPO/Bootstrap/spikes/web/escaping
++-- @sveltejs/vite-plugin-svelte@7.3.3
++-- @typescript-eslint/parser@8.75.0
++-- @vitejs/plugin-vue@6.1.1
++-- eslint-plugin-solid@0.20.1
++-- eslint-plugin-svelte@3.24.1
++-- eslint-plugin-vue@10.13.0
++-- eslint@10.16.0
++-- jsdom@31.0.1
++-- solid-js@1.9.20
++-- svelte-eslint-parser@1.13.0
++-- svelte@5.60.2
++-- typescript@6.0.3
++-- vite-plugin-solid@2.11.17
++-- vite@8.4.1
++-- vitest@5.1.2
++-- vue-eslint-parser@10.5.1
+`-- vue@3.5.47
+
+
+resolved (from node_modules):
+  vue 3.5.47
+  solid-js 1.9.20
+  svelte 5.60.2
+  vite 8.4.1
+  vitest 5.1.2
+  jsdom 31.0.1
+  eslint 10.16.0
+  eslint-plugin-vue 10.13.0
+  eslint-plugin-svelte 3.24.1
+  eslint-plugin-solid 0.20.1

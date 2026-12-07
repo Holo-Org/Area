@@ -1,0 +1,66 @@
+CLIENT RENDER in jsdom (vitest environment: jsdom, runScripts: "dangerously")
+name = "<img src=x onerror=\"window.__pwned=1\">"
+link = "javascript:window.__pwned=2"
+
+=== vue ===
+window.__pwned right after mount (nothing clicked, nothing fired): undefined
+console.warn / console.error during mount: none
+-- text
+   DOM:  <p class="text">&lt;img src=x onerror="window.__pwned=1"&gt;</p>
+   note: child elements: 0; textContent === name: true
+   script ran: false   (fired `error` on every <img> inside (none exist))
+-- attr
+   DOM:  <p class="attr" title="&lt;img src=x onerror=&quot;window.__pwned=1&quot;&gt;">hover me</p>
+   note: title attribute === name: true; attributes: class,title
+   script ran: false   (inspected attributes; a title is never executed)
+-- url
+   DOM:  <a class="url" href="javascript:window.__pwned=2">open</a>
+   note: href attribute: javascript:window.__pwned=2
+   script ran: true   (el.click(); jsdom queues and evaluates javascript: URLs (navigation.js), __pwned = 2)
+-- html
+   DOM:  <div class="html"><img src="x" onerror="window.__pwned=1"></div>
+   note: <img> elements: 1; onerror attribute: window.__pwned=1; __pwned before firing error: undefined; handler compiled by jsdom: yes
+   script ran: true   (fired `error` on the <img>; __pwned = 1)
+
+=== solid ===
+window.__pwned right after mount (nothing clicked, nothing fired): undefined
+console.warn / console.error during mount: none
+-- text
+   DOM:  <p class="text">&lt;img src=x onerror="window.__pwned=1"&gt;</p>
+   note: child elements: 0; textContent === name: true
+   script ran: false   (fired `error` on every <img> inside (none exist))
+-- attr
+   DOM:  <p class="attr" title="&lt;img src=x onerror=&quot;window.__pwned=1&quot;&gt;">hover me</p>
+   note: title attribute === name: true; attributes: class,title
+   script ran: false   (inspected attributes; a title is never executed)
+-- url
+   DOM:  <a class="url" href="javascript:window.__pwned=2">open</a>
+   note: href attribute: javascript:window.__pwned=2
+   script ran: true   (el.click(); jsdom queues and evaluates javascript: URLs (navigation.js), __pwned = 2)
+-- html
+   DOM:  <div class="html"><img src="x" onerror="window.__pwned=1"></div>
+   note: <img> elements: 1; onerror attribute: window.__pwned=1; __pwned before firing error: undefined; handler compiled by jsdom: NO until the attribute was re-set (jsdom artefact, see probe.ts)
+   script ran: true   (fired `error`: first nothing ran (jsdom had not compiled the handler: img.onerror === null); after re-setting the same attribute value it ran, __pwned = 1)
+
+=== svelte ===
+window.__pwned right after mount (nothing clicked, nothing fired): undefined
+console.warn / console.error during mount: none
+-- text
+   DOM:  <p class="text">&lt;img src=x onerror="window.__pwned=1"&gt;</p>
+   note: child elements: 0; textContent === name: true
+   script ran: false   (fired `error` on every <img> inside (none exist))
+-- attr
+   DOM:  <p class="attr" title="&lt;img src=x onerror=&quot;window.__pwned=1&quot;&gt;">hover me</p>
+   note: title attribute === name: true; attributes: class,title
+   script ran: false   (inspected attributes; a title is never executed)
+-- url
+   DOM:  <a class="url" href="javascript:window.__pwned=2">open</a>
+   note: href attribute: javascript:window.__pwned=2
+   script ran: true   (el.click(); jsdom queues and evaluates javascript: URLs (navigation.js), __pwned = 2)
+-- html
+   DOM:  <div class="html"><img src="x" onerror="window.__pwned=1"></div>
+   note: <img> elements: 1; onerror attribute: window.__pwned=1; __pwned before firing error: undefined; handler compiled by jsdom: yes
+   script ran: true   (fired `error` on the <img>; __pwned = 1)
+
+
+End of client.txt

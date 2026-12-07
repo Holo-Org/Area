@@ -1,0 +1,28 @@
+TOKEN READ from sessionStorage['area.token'] by script on the origin, jsdom
+token stored by the test: FAKE-opaque-token-0123456789abcdef (fake)
+payload run by the page: window.__pwned=1;window.__stolen=sessionStorage.getItem('area.token')
+
+=== vue ===
+  a. payload through text interpolation: nothing read
+  b. payload through the raw-HTML hatch (<img onerror>): FAKE-opaque-token-0123456789abcdef
+  c. javascript: URL in bound href, clicked: FAKE-opaque-token-0123456789abcdef
+  d. <script> element through the raw-HTML hatch: nothing read
+  e. script appended by origin code, CSP meta "script-src 'none'" in <head>: FAKE-opaque-token-0123456789abcdef
+
+=== solid ===
+  a. payload through text interpolation: nothing read
+  b. payload through the raw-HTML hatch (<img onerror>): FAKE-opaque-token-0123456789abcdef
+  b. note: jsdom needed the handler attribute re-set before it would run it (see probe.ts)
+  c. javascript: URL in bound href, clicked: FAKE-opaque-token-0123456789abcdef
+  d. <script> element through the raw-HTML hatch: nothing read
+  e. script appended by origin code, CSP meta "script-src 'none'" in <head>: FAKE-opaque-token-0123456789abcdef
+
+=== svelte ===
+  a. payload through text interpolation: nothing read
+  b. payload through the raw-HTML hatch (<img onerror>): FAKE-opaque-token-0123456789abcdef
+  c. javascript: URL in bound href, clicked: FAKE-opaque-token-0123456789abcdef
+  d. <script> element through the raw-HTML hatch: nothing read
+  e. script appended by origin code, CSP meta "script-src 'none'" in <head>: FAKE-opaque-token-0123456789abcdef
+
+
+End of token.txt

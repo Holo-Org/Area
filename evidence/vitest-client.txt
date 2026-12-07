@@ -1,0 +1,17 @@
+fetching path input 'path:/nix/store/zf7wvqrsjjlkzc4xxmbf14g315mnsbc4-source'
+7:45:55 PM [vite-plugin-svelte] no Svelte config found at $REPO/Bootstrap/spikes/web/escaping - using default configuration.
+
+ RUN  v5.1.2 $REPO/Bootstrap/spikes/web/escaping
+
+Not implemented: string results from 'javascript:' URLs
+Not implemented: string results from 'javascript:' URLs
+Not implemented: string results from 'javascript:' URLs
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  19:45:56
+   Duration  2.40s (tests 48%, environment 27%, transform 19%, import 7%)
+
+    Isolate  2 workers spawned · ~360ms startup each (spawn + environment, per file)
+             at least ~360ms faster with isolate: false — reuses workers across files instead of one per file
+
