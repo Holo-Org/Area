@@ -1,0 +1,20 @@
+S9a fragment bomb, 24 levels (2^24 spreads)	t08	200	SELECTION_LIMIT_EXCEEDED	none	0	0	159	0.000697	no
+S9a fragment bomb, 28 levels (2^28 spreads)	t08	200	SELECTION_LIMIT_EXCEEDED	none	0	0	159	0.000532	no
+S9a fragment bomb, 40 levels (2^40 spreads)	t08	200	SELECTION_LIMIT_EXCEEDED	none	0	0	159	0.000639	no
+S9a fragment bomb, 24 levels, decided limits (reference)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	155	0.824398	no
+S9b id x 1000	t08	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.019454	no
+S9b id x 1995	t08	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.074176	no
+S9b id x 1996	t08	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.000648	no
+S9b id x 4995	t08	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.000527	no
+S9b id x 4995, decided limits (reference)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.472087	no
+S9c 1 aliases of __schema{types{fields{type{fields{name}}}}}	t08	200	-	none	0	182	2500	0.000968	yes
+S9c 2 aliases of __schema{types{fields{type{fields{name}}}}}	t08	200	INTROSPECTION_LIMIT_EXCEEDED	none	0	0	149	0.000337	no
+S9c 250 aliases of __schema{types{fields{type{fields{name}}}}}	t08	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.000482	no
+S9c __schema and __type in one operation	t08	200	INTROSPECTION_LIMIT_EXCEEDED	none	0	0	149	0.000394	no
+S9c __schema twice through a fragment bomb at the root	t08	200	INTROSPECTION_LIMIT_EXCEEDED	none	0	0	149	0.000375	no
+S9c 250 aliases of __schema, decided limits (reference)	decided	200	-	none	0	45500	622902	0.047068	yes
+S9d full introspection query (what GraphiQL sends)	t08	200	-	0	0	1137	24263	0.001282	yes
+S9d builder read	t08	200	-	84	4	73	1208	0.000525	yes
+S9d list page	t08	200	-	41	2	42	792	0.000384	yes
+S9d list page + nodes + services	t08	200	COMPLEXITY_LIMIT_EXCEEDED	1261	0	0	151	0.000450	no
+S9d fragment chain, 2 levels (7a), still costed	t08	200	COMPLEXITY_LIMIT_EXCEEDED	10201	0	0	152	0.000515	no

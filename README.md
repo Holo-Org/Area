@@ -41,6 +41,9 @@ only says what is here and how to run it again.
   of scenarios 5d and 7b.
 - `queries/introspection.graphql`: graphql-js 16.x.x `getIntrospectionQuery()`
   with its defaults, what GraphiQL sends.
+- `graph/bounds.go`, `LIMITS=t08` and `run-t08.sh`: the bounds proposed for T08
+  against the three attacks the decided limits let through (scenario 9).
+  `run-t08.sh` writes `evidence/09-t08-bounds.txt` and `summary-t08.tsv`.
 - `run.sh`: builds the server, starts five on ports 43101-43105, runs every
   scenario with curl, writes `evidence/`.
 - `evidence/`: the output of the last run, one file per scenario.
@@ -65,6 +68,7 @@ only says what is here and how to run it again.
 | 5d. Repeated field | `{ me { id id id ... } }` with 4,995 `id` (15 KB, under the token limit) takes 0.5-0.8 s and 287 MiB to validate, before the cost limit runs. 10 at once take 1.2-3 s each. Removing the validation rule `OverlappingFieldsCanBeMerged` brings it to 1.5 ms |
 | 6. Introspection | Allowed, HTTP 200, cost 0 for the full GraphiQL query (24 KB answer). `__schema` is not costed at all: 250 aliases of a nested `__schema` walk (16 KB) cost 0 and run 45,500 fields. `__type` is costed. Three nested `fields` levels are refused by the validator (`GRAPHQL_VALIDATION_FAILED`, HTTP 422) |
 | 7. Fragments | A depth hidden in fragments is counted (cost 10,201 for two levels). But the limit walks a fragment again at every spread: 2^n spreads in n levels. 24 levels (1 KB) take 0.9-1.4 s, 28 levels 14-26 s and 12 GiB allocated, to answer a refusal. Without the limit the same query is instant |
+| 9. Bounds proposed for T08 (`LIMITS=t08`, `run-t08.sh`) | Token limit 2,000, and `graph/bounds.go` before the cost limit: at most 2,000 fields once fragments are expanded (each fragment counted once), at most one `__schema` or `__type`. Fragment bombs of 24, 28 and 40 levels: refused in under 1 ms (`SELECTION_LIMIT_EXCEEDED`), against 0.8 s for 24 levels under the decided limits. `id` x 1,995: 74 ms, ten at once 0.2 s each; 1,996 and more refused by the parser. Two `__schema`, `__schema` with `__type`, or `__schema` twice through root fragments: refused (`INTROSPECTION_LIMIT_EXCEEDED`); 250 aliases no longer parse. GraphiQL's full introspection query, the builder read and the list page: accepted, costs unchanged |
 
 Times vary between runs (this laptop shared CPU with other jobs); the counts do
 not.

@@ -27,10 +27,12 @@ import (
 )
 
 const (
-	maxBody     = 64 << 10 // 64 KiB
-	tokenLimit  = 5000
-	costLimit   = 1000
-	defaultAddr = "127.0.0.1:4003"
+	maxBody    = 64 << 10 // 64 KiB
+	tokenLimit = 5000
+	// LIMITS=t08: the bounds proposed for T08 on top of the decided limits.
+	t08TokenLimit = 2000
+	costLimit     = 1000
+	defaultAddr   = "127.0.0.1:4003"
 )
 
 func main() {
@@ -68,8 +70,13 @@ func main() {
 		srv.SetParserTokenLimit(tokenLimit)
 		srv.Use(extension.FixedComplexityLimit(costLimit))
 		gql = bodyCap(srv, maxBody)
+	case "t08":
+		srv.SetParserTokenLimit(t08TokenLimit)
+		srv.Use(graph.Bounds{MaxSelections: t08TokenLimit})
+		srv.Use(extension.FixedComplexityLimit(costLimit))
+		gql = bodyCap(srv, maxBody)
 	default:
-		log.Fatal("set LIMITS=none or LIMITS=decided")
+		log.Fatal("set LIMITS=none, LIMITS=decided or LIMITS=t08")
 	}
 
 	mux := http.NewServeMux()

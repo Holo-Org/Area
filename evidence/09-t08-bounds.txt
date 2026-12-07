@@ -1,0 +1,171 @@
+
+----------------------------------------------------------------
+9a. FRAGMENT BOMB (7b): refused before the cost is computed?
+----------------------------------------------------------------
+
+== S9a fragment bomb, 24 levels (2^24 spreads)   [t08]
+query (1068 chars): { workflow(id: "w1") { ...F0 } } fragment F0 on Workflow { ...F1 ...F1 } fragment F1 on Workflow { ...F2 ...F2 } fragment F2 on Workflow { ...F3 ...F3 } fragment F3 on Workflow { ...F4 ...F4 } fragmen ...  } fragment F22 on Workflow { ...F23 ...F23 } fragment F23 on Workflow { ...F24 ...F24 } fragment F24 on Workflow { id }
+HTTP 200 | response 159 bytes | 0.000697 s | accepted and executed: no
+error: code=SELECTION_LIMIT_EXCEEDED message="operation selects more than 2000 fields once its fragments are expanded"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.1 MiB
+
+== S9a fragment bomb, 28 levels (2^28 spreads)   [t08]
+query (1240 chars): { workflow(id: "w1") { ...F0 } } fragment F0 on Workflow { ...F1 ...F1 } fragment F1 on Workflow { ...F2 ...F2 } fragment F2 on Workflow { ...F3 ...F3 } fragment F3 on Workflow { ...F4 ...F4 } fragmen ...  } fragment F26 on Workflow { ...F27 ...F27 } fragment F27 on Workflow { ...F28 ...F28 } fragment F28 on Workflow { id }
+HTTP 200 | response 159 bytes | 0.000532 s | accepted and executed: no
+error: code=SELECTION_LIMIT_EXCEEDED message="operation selects more than 2000 fields once its fragments are expanded"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.1 MiB
+
+== S9a fragment bomb, 40 levels (2^40 spreads)   [t08]
+query (1756 chars): { workflow(id: "w1") { ...F0 } } fragment F0 on Workflow { ...F1 ...F1 } fragment F1 on Workflow { ...F2 ...F2 } fragment F2 on Workflow { ...F3 ...F3 } fragment F3 on Workflow { ...F4 ...F4 } fragmen ...  } fragment F38 on Workflow { ...F39 ...F39 } fragment F39 on Workflow { ...F40 ...F40 } fragment F40 on Workflow { id }
+HTTP 200 | response 159 bytes | 0.000639 s | accepted and executed: no
+error: code=SELECTION_LIMIT_EXCEEDED message="operation selects more than 2000 fields once its fragments are expanded"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.2 MiB
+
+== S9a fragment bomb, 24 levels, decided limits (reference)   [decided]
+query (1068 chars): { workflow(id: "w1") { ...F0 } } fragment F0 on Workflow { ...F1 ...F1 } fragment F1 on Workflow { ...F2 ...F2 } fragment F2 on Workflow { ...F3 ...F3 } fragment F3 on Workflow { ...F4 ...F4 } fragmen ...  } fragment F22 on Workflow { ...F23 ...F23 } fragment F23 on Workflow { ...F24 ...F24 } fragment F24 on Workflow { id }
+HTTP 200 | response 155 bytes | 0.824398 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 16777217, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=768.1 MiB
+
+----------------------------------------------------------------
+9b. THE SAME FIELD REPEATED (5d): what is left under a 2,000-token limit
+----------------------------------------------------------------
+
+== S9b id x 1000   [t08]
+query (3010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.019454 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1001, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=11.8 MiB
+
+== S9b id x 1995   [t08]
+query (5995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.074176 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1996, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=46.2 MiB
+
+== S9b id x 1996   [t08]
+query (5998 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.000648 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 2000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.5 MiB
+
+== S9b id x 4995   [t08]
+query (14995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.000527 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 2000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.6 MiB
+
+== S9b id x 4995, decided limits (reference)   [decided]
+query (14995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.472087 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4996, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=287.2 MiB
+
+10 concurrent requests of id x 1995 on :43116 (10 cores):
+each (HTTP status, seconds): 200 0.192061;200 0.203271;200 0.194319;200 0.200871;200 0.211592;200 0.203785;200 0.206797;200 0.199795;200 0.197032;200 0.203574;
+wall time for the 10: .229092 s
+
+----------------------------------------------------------------
+9c. INTROSPECTION (6): one root field per operation
+----------------------------------------------------------------
+
+== S9c 1 aliases of __schema{types{fields{type{fields{name}}}}}   [t08]
+query: { a1: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 2500 bytes | 0.000968 s | accepted and executed: yes
+server: cost=none | resolver calls=0 | fields executed=182 | Go allocations=0.4 MiB
+
+== S9c 2 aliases of __schema{types{fields{type{fields{name}}}}}   [t08]
+query: { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 149 bytes | 0.000337 s | accepted and executed: no
+error: code=INTROSPECTION_LIMIT_EXCEEDED message="operation asks for more than one introspection root field"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S9c 250 aliases of __schema{types{fields{type{fields{name}}}}}   [t08]
+query (16145 chars): { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } a3: __schema { types { fields { type { fields { name } } } } } a4: __sch ... ema { types { fields { type { fields { name } } } } } a250: __schema { types { fields { type { fields { name } } } } } }
+HTTP 422 | response 112 bytes | 0.000482 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 2000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.2 MiB
+
+== S9c __schema and __type in one operation   [t08]
+query: { __schema { queryType { name } } __type(name: "Workflow") { name } }
+HTTP 200 | response 149 bytes | 0.000394 s | accepted and executed: no
+error: code=INTROSPECTION_LIMIT_EXCEEDED message="operation asks for more than one introspection root field"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S9c __schema twice through a fragment bomb at the root   [t08]
+query: { ...R0 } fragment R0 on Query { ...R1 ...R1 } fragment R1 on Query { __schema { queryType { name } } }
+HTTP 200 | response 149 bytes | 0.000375 s | accepted and executed: no
+error: code=INTROSPECTION_LIMIT_EXCEEDED message="operation asks for more than one introspection root field"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S9c 250 aliases of __schema, decided limits (reference)   [decided]
+query (16145 chars): { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } a3: __schema { types { fields { type { fields { name } } } } } a4: __sch ... ema { types { fields { type { fields { name } } } } } a250: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 622902 bytes | 0.047068 s | accepted and executed: yes
+server: cost=none | resolver calls=0 | fields executed=45500 | Go allocations=94.3 MiB
+
+----------------------------------------------------------------
+9d. LEGITIMATE READS under the proposed bounds (cost probe on)
+----------------------------------------------------------------
+
+== S9d full introspection query (what GraphiQL sends)   [t08]
+query (1717 chars): # graphql-js 16.x.x getIntrospectionQuery() with its defaults (typeDepth 9),
+# https://github.com/graphql/graphql-js/blob/16.x.x/src/utilities/getIntrospectionQuery.ts
+# The query GraphiQL sends to lo ...       kind
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+HTTP 200 | response 24263 bytes | 0.001282 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=1137 | Go allocations=1.2 MiB
+its tokens: about 132 names, plus punctuation; accepted means under 2,000
+
+== S9d builder read   [t08]
+query: query Builder($id: ID!) { workflow(id: $id) { id name enabled nodes { id kind } runs(first: 10) { id status } services { id name } } }
+HTTP 200 | response 1208 bytes | 0.000525 s | accepted and executed: yes
+server: cost=84 | resolver calls=4 | fields executed=73 | Go allocations=0.1 MiB
+        by resolver: {"Query.workflow":1,"Workflow.nodes":1,"Workflow.runs":1,"Workflow.services":1}
+
+== S9d list page   [t08]
+query: { me { workflows(first: 20) { name enabled } } }
+HTTP 200 | response 792 bytes | 0.000384 s | accepted and executed: yes
+server: cost=41 | resolver calls=2 | fields executed=42 | Go allocations=0 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S9d list page + nodes + services   [t08]
+query: { me { workflows(first: 20) { id name enabled nodes { id kind } services { id name } } } }
+HTTP 200 | response 151 bytes | 0.000450 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1261, which exceeds the limit of 1000"
+server: cost=1261 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S9d fragment chain, 2 levels (7a), still costed   [t08]
+query: { workflow(id: "w1") { ...F1 } } fragment F1 on Workflow { runs(first: 100) { id workflow { ...F2 } } } fragment F2 on Workflow { runs(first: 100) { id } }
+HTTP 200 | response 152 bytes | 0.000515 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 10201, which exceeds the limit of 1000"
+server: cost=10201 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+S9a fragment bomb, 24 levels (2^24 spreads)                     t08      200  SELECTION_LIMIT_EXCEEDED      none   0  0      159     0.000697  no
+S9a fragment bomb, 28 levels (2^28 spreads)                     t08      200  SELECTION_LIMIT_EXCEEDED      none   0  0      159     0.000532  no
+S9a fragment bomb, 40 levels (2^40 spreads)                     t08      200  SELECTION_LIMIT_EXCEEDED      none   0  0      159     0.000639  no
+S9a fragment bomb, 24 levels, decided limits (reference)        decided  200  COMPLEXITY_LIMIT_EXCEEDED     none   0  0      155     0.824398  no
+S9b id x 1000                                                   t08      200  COMPLEXITY_LIMIT_EXCEEDED     none   0  0      151     0.019454  no
+S9b id x 1995                                                   t08      200  COMPLEXITY_LIMIT_EXCEEDED     none   0  0      151     0.074176  no
+S9b id x 1996                                                   t08      422  GRAPHQL_PARSE_FAILED          none   0  0      112     0.000648  no
+S9b id x 4995                                                   t08      422  GRAPHQL_PARSE_FAILED          none   0  0      112     0.000527  no
+S9b id x 4995, decided limits (reference)                       decided  200  COMPLEXITY_LIMIT_EXCEEDED     none   0  0      151     0.472087  no
+S9c 1 aliases of __schema{types{fields{type{fields{name}}}}}    t08      200  -                             none   0  182    2500    0.000968  yes
+S9c 2 aliases of __schema{types{fields{type{fields{name}}}}}    t08      200  INTROSPECTION_LIMIT_EXCEEDED  none   0  0      149     0.000337  no
+S9c 250 aliases of __schema{types{fields{type{fields{name}}}}}  t08      422  GRAPHQL_PARSE_FAILED          none   0  0      112     0.000482  no
+S9c __schema and __type in one operation                        t08      200  INTROSPECTION_LIMIT_EXCEEDED  none   0  0      149     0.000394  no
+S9c __schema twice through a fragment bomb at the root          t08      200  INTROSPECTION_LIMIT_EXCEEDED  none   0  0      149     0.000375  no
+S9c 250 aliases of __schema, decided limits (reference)         decided  200  -                             none   0  45500  622902  0.047068  yes
+S9d full introspection query (what GraphiQL sends)              t08      200  -                             0      0  1137   24263   0.001282  yes
+S9d builder read                                                t08      200  -                             84     4  73     1208    0.000525  yes
+S9d list page                                                   t08      200  -                             41     2  42     792     0.000384  yes
+S9d list page + nodes + services                                t08      200  COMPLEXITY_LIMIT_EXCEEDED     1261   0  0      151     0.000450  no
+S9d fragment chain, 2 levels (7a), still costed                 t08      200  COMPLEXITY_LIMIT_EXCEEDED     10201  0  0      152     0.000515  no
