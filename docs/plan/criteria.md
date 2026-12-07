@@ -113,7 +113,7 @@ Alternatives: Vue, Solid, Svelte.
 
 | Criterion | Kind |
 | --- | --- |
-| A maintained library for the workflow builder: nodes, edges, and their settings | Decisive |
+| A maintained library for the form the workflow builder takes: a node-graph editor for a canvas, form tooling for a list of steps or a wizard ([Which form does the workflow builder take?](https://github.com/Holo-Org/Area/issues/15)) | Decisive |
 | Tooling for WCAG AA and for two languages on the whole main flow | Decisive |
 | Ecosystem: routing, state, forms, testing | Supporting |
 | Code shared with the Android client | Supporting |
