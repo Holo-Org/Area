@@ -15,15 +15,15 @@ How to read a proposed verdict:
   before the Final.
 - **Keep, on conditions** means the same, provided the listed work lands by the task or date the case names.
   A condition is often the one thing the strongest alternative does better, adopted without switching.
-- **Open** means an alternative does better on one decisive criterion and worse on another. The
-  [verdict rule](../plan/criteria.md#the-verdict) does not say which wins, so the case lists what would settle
-  it, and the lead decides.
+- **Open** means an alternative does better on one decisive criterion and worse on another, and switching
+  would fit. Under the [verdict rule](../plan/criteria.md#the-verdict) the lead weighs the split and writes
+  down why one side wins; without that, the decision stands. The case lists what the weighing rests on.
 
 ## Stack and architecture
 
 | Case | Ticket | Lead | Ready by | Proposed verdict |
 | --- | --- | --- | --- | --- |
-| [1. API contract](01-api-contract.md) | [#51](https://github.com/Holo-Org/Area/issues/51) | P3 | MVP | **Open** against REST with OpenAPI: REST does better on the measured attacks, GraphQL on the shape of the data and its advisory record |
+| [1. API contract](01-api-contract.md) | [#51](https://github.com/Holo-Org/Area/issues/51) | P3 | MVP | **Keep**: REST reopens more than two decisions, and the bounds decided for T08 close the measured attacks |
 | [2. Web client](02-web-client.md) | [#52](https://github.com/Holo-Org/Area/issues/52) | P3 | MVP | **Keep**, on three conditions |
 | [3. Android client](03-android-client.md) | [#55](https://github.com/Holo-Org/Area/issues/55) | P2 | MVP | **Keep**, on two conditions |
 | [4. Server](04-server.md) | [#53](https://github.com/Holo-Org/Area/issues/53) | P1 | MVP | **Keep**, on two conditions |
@@ -63,7 +63,8 @@ Three questions run across several cases:
 - **Security conditions.** Most Keep verdicts carry one: masking errors (case 4), the role boundary (case 5),
   the host's trust (case 6), the worker's socket (case 7), the CI's reach (case 8), a private channel for
   vulnerability reports (case 12). The cases name the task each belongs to.
-- **The GraphQL endpoint's CPU cost** (case 1) is the one measured weakness with no fix released.
+- **The GraphQL endpoint's CPU cost** (case 1) is the one measured weakness with no fix released upstream.
+  The bounds ADR-0001 now sets for T08 close it in the prototype; it stays open until T08 builds them.
 - **Who pays for the coding agents** (case 18) is the one gate nobody has settled.
 
 ## Evidence

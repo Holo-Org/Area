@@ -6,7 +6,7 @@
 | Lead | P3 |
 | Ready by | Defence: MVP, Mon 14 Dec 2026 |
 | Status | Draft, for the lead's grilling |
-| Proposed verdict | **Open**: REST with OpenAPI does better on the measured attacks, GraphQL on the shape of the data and its advisory record |
+| Proposed verdict | **Keep**: switching to REST with OpenAPI reopens more than two decisions, and the bounds decided for T08 close the gaps it did better on |
 | Evidence taken | 7 December 2026 |
 | Criteria | [1. API contract](../plan/criteria.md#1-api-contract) |
 
@@ -160,7 +160,13 @@ operation deadline may not stop it. Repeated fields cost quadratic time in a val
 specification requires. Introspection is outside the cost count.
 
 A REST endpoint has no equivalent: the request's shape cannot multiply the server's work. On the scenario,
-REST with OpenAPI does better, and the gap is measured; on the advisory record, GraphQL does.
+REST with OpenAPI did better, and the gap was measured; on the advisory record, GraphQL does.
+
+The gap closes once the work is bounded before the cost is counted. The same prototype's scenario 9 runs the
+bounds ADR-0001 now sets for T08, the token limit lowered to 2,000, at most 2,000 fields once fragments are
+expanded, at most one `__schema` or `__type`: the fragment bombs are refused in under 1 ms, 1,995 repeated
+fields take 74 ms and longer ones no longer parse, and the 250 aliases of `__schema` are refused, while
+GraphiQL's introspection query is still answered. This holds only once T08 builds the bounds.
 
 ### Learning cost (decisive)
 
@@ -178,19 +184,27 @@ adds is decisive.
 
 ## Verdict
 
-**Open.** REST with OpenAPI does better on the security scenario, with measured gaps and no fix released: a
-1 KB query that holds the server for 14 to 26 seconds, a 15 KB one that takes a second and 287 MiB,
-introspection that answers 40 times its request size for free. GraphQL does better on the shape of the data,
-and its libraries carry 1 advisory where REST's carry 26. The
-[verdict rule](../plan/criteria.md#the-verdict) does not say which wins. No product code exists yet, so
-switching would fit before the MVP.
+**Keep.** As first measured, REST with OpenAPI did better on the security scenario, with gaps and no fix
+released: a 1 KB query that held the server for 14 to 26 seconds, a 15 KB one that took a second and 287 MiB,
+introspection that answered 40 times its request size for free. GraphQL does better on the shape of the data,
+and its libraries carry 1 advisory where REST's carry 26.
 
-What would keep GraphQL, to decide in a grilling on #75's limits before T08 (the server skeleton) lands:
+Two things settle the split since:
 
-1. Bound the work before validation and costing: a cap on fragment spreads and on selections visited, the
-   approach of gqlgen's open pull request #4479, or that fix once released.
-2. Count introspection in the cost, or cap the aliases of `__schema` and `__type`.
-3. A test, in #75's limit test, for each of the three attacks above, failing above a time budget.
+- **Switching does not fit.** The [verdict rule](../plan/criteria.md#the-verdict) bounds a switch to one hour
+  of documentation and two decisions reopened. REST reopens at least four: ADR-0001 itself, the limits of
+  [#75](https://github.com/Holo-Org/Area/issues/75), the contract test of
+  [#26](https://github.com/Holo-Org/Area/issues/26), and the catalogue as a GraphQL query in
+  [#30](https://github.com/Holo-Org/Area/issues/30), with gqlgen in
+  [#7](https://github.com/Holo-Org/Area/issues/7) going with it.
+- **The gaps are closed, measured.** [ADR-0001](../adr/0001-graphql-instead-of-openapi.md) now bounds the work
+  before the cost is computed, for T08: a token limit of 2,000, at most 2,000 fields once fragments are
+  expanded, and at most one `__schema` or `__type`. In `prototype/graphql-cost`, scenario 9, fragment bombs of
+  24 to 40 levels are refused in under 1 ms, 1,995 repeated fields take 74 ms, a second introspection root is
+  refused, and GraphiQL, the builder read and the list page are answered at unchanged cost.
+
+What T08 still owes: the bounds above and a test for each of the three attacks, failing above 100 ms on a CI
+runner. P3, who leads #51, confirms this verdict.
 
 ## Negative consequences accepted, if GraphQL stays
 
