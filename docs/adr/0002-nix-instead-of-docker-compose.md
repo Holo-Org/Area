@@ -1,10 +1,11 @@
 # ADR-0002: Nix instead of Docker Compose for reproducible builds
 
-- Status: Proposed
-- Date: 2026-11-30
-- Supersedes, in part: [`Bootstrap/decision/CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md),
-  gate item 1, the measurement protocol for *Performance* and *Infra setup
-  cost*, and the mobile criterion *Reproducible APK build in Docker*
+- Status: Accepted, once the teaching staff agreed to the divergence in
+  [Get the teaching staff's written agreement on our divergences from the subject](https://github.com/Holo-Org/Area/issues/20)
+- Date: 2026-11-30, accepted 2026-12-07
+- Argued against its alternatives in its case,
+  [Do we keep Nix instead of Docker Compose to build, run and deploy?](https://github.com/Holo-Org/Area/issues/56),
+  on [the cases' criteria](../plan/criteria.md)
 - Related: [ADR-0001](0001-graphql-instead-of-openapi.md),
   [GraphQL backend research, §7](../../Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
 
@@ -19,12 +20,8 @@ documentation must state the commands and the resulting endpoints and artifacts
 Our infrastructure is built on Nix, so we diverge from the Docker Compose
 requirement. The requirement behind it still stands: anyone must be able to
 build and run the product from a clean checkout, with pinned dependencies and
-documented commands.
-
-[`CRITERIA.md`](../../Bootstrap/decision/CRITERIA.md) is locked and gates every
-candidate on Docker Compose. Its measured criteria are also defined on Docker
-images. This ADR revises them, as the subject allows when the change, its reason
-and its consequences are documented.
+documented commands. The subject allows the divergence when the change, its
+reason and its consequences are documented.
 
 ## Decision
 
@@ -45,7 +42,9 @@ The repository is a Nix flake, and every build and run goes through it:
   and resulting artifacts, as the subject asks for Docker Compose.
 - **Deployment:** a NixOS module declares the server and the worker as
   `systemd.services` (research note §7.2). CI builds each release once and
-  publishes its closures, signed, to a binary cache that outlives the host.
+  publishes its closures, signed, to a binary cache that outlives the host
+  ([#41](https://github.com/Holo-Org/Area/issues/41); its provider is still
+  open in [#79](https://github.com/Holo-Org/Area/issues/79)).
   The host only fetches them, by the store paths the release names, and has
   local builds disabled. When the post-deployment check fails, the host
   switches back to the NixOS system it ran before, by the store path it
@@ -61,8 +60,12 @@ The repository is a Nix flake, and every build and run goes through it:
   and Gradle dependencies are pinned through `gradle.fetchDeps` (research
   note §7.2).
 - **Development:** a `devShells.default` provides every toolchain.
-- **CI:** the flake's `checks` run lint, tests, the build and the schema
-  contract test from [ADR-0001](0001-graphql-instead-of-openapi.md).
+- **CI:** `jj-vet.toml` lists every check, run before each push and in
+  GitHub Actions. Tests and builds are Nix derivations, sandboxed and without
+  network; linters run in the devShell; `nix flake check` builds the same
+  derivations locally. The schema contract test of
+  [ADR-0001](0001-graphql-instead-of-openapi.md) is among them
+  ([#26](https://github.com/Holo-Org/Area/issues/26)).
 
 ## Alternatives considered
 
@@ -94,20 +97,20 @@ The repository is a Nix flake, and every build and run goes through it:
 - Evaluators and new contributors need Nix with flakes enabled, or Docker for
   the secondary Compose path. The README gives the exact install and enable
   steps and the commands to build and run everything, for both.
-- The Compose path must be kept working: CI starts it, so a change that breaks
-  it fails like any other.
+- The Compose path must be kept working, yet no check starts it:
+  [#26](https://github.com/Holo-Org/Area/issues/26)'s gate leaves it out, and
+  T74 builds both forms on Tue 12 Jan. Until a check starts it, a change can
+  break it unnoticed.
 - Every dependency change in an ecosystem that uses a fixed-output hash or a
   generated deps file needs one more step in the same contribution (for
   example Go's `vendorHash`, or Gradle's `deps.json`). CI's `nix build`
   catches a stale hash. How costly this is for each stack is weighed in the
   backend research note.
 - The Android build depends on Gradle running against the Nix-provided SDK, a
-  path nixpkgs documents but does not wrap. It should be proven early, from a
-  clean checkout.
-- In `CRITERIA.md`, gate item 1 reads as *"Reproducible build and run with
-  Nix"*. The measured protocols move from Docker images to Nix outputs: closure
-  size instead of image size, and time to first response after `nix run`. The
-  mobile criterion becomes *Reproducible APK build in Nix*.
+  path nixpkgs documents but does not wrap.
+  [Does the Android APK build through Nix from a clean checkout?](https://github.com/Holo-Org/Area/issues/16)
+  proved it, bit for bit, on `x86_64-linux` and `aarch64-darwin`; it fails
+  on `aarch64-linux`, whose Android build tools nixpkgs ships for x86_64 only.
 - The binary cache's signing key becomes the root of trust of every
   deployment. It is a CI secret, and the host trusts only its public key.
 - Since any earlier release can be put back, migrations follow
