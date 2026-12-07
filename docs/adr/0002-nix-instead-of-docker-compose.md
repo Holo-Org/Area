@@ -104,8 +104,10 @@ The repository is a Nix flake, and every build and run goes through it:
   steps and the commands to build and run everything, for both.
 - The Compose path must be kept working, yet no check starts it:
   [#26](https://github.com/Holo-Org/Area/issues/26)'s gate leaves it out, and
-  T74 builds both forms on Tue 12 Jan. Until a check starts it, a change can
-  break it unnoticed.
+  T74 builds both forms on Tue 12 Jan. Until then a change can break it
+  unnoticed, a gap accepted since only members without Nix use it. From T74 a
+  nightly check builds both forms; it is not required, since an image build is
+  too slow for every pull request, and a break shows within a day.
 - Every dependency change in an ecosystem that uses a fixed-output hash or a
   generated deps file needs one more step in the same contribution (for
   example Go's `vendorHash`, or Gradle's `deps.json`). CI's `nix build`
