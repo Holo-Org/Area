@@ -120,6 +120,15 @@ _Avoid_: Redeploy, revert
 A person putting back an earlier release of their choice, whenever it was made.
 _Avoid_: Rollback, revert
 
+**Defence**:
+One of the three presentations where the jury judges the project: Plan, MVP and Final.
+_Avoid_: Case, which is the written argument for one decision; review, which is a pull request's
+
+**Case**:
+The written argument that a decision the project rests on should stand against its alternatives, backed by
+evidence the team produced. A case may conclude that the decision is overturned.
+_Avoid_: Defence, which is the presentation; justification; ADR, which is the record written from a case
+
 **Feature lead**:
 The member who answers for an additional feature at the defences. Other members may build parts of it.
 _Avoid_: Owner, which is the owner of a workflow; feature owner
