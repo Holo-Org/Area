@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE, throwaway. Not the web client.
+
+  Question: "Which form does the workflow builder take?" (Holo-Org/Area#15)
+  Four structurally different builders over the same in-memory workflow,
+  switchable with ?variant=A|B|C|D or the bar at the bottom (← → keys work too):
+    A  Canvas: nodes on a board, an inspector on the side
+    B  List of steps: cards top to bottom, the branches side by side
+    C  Wizard: trigger, condition, reactions, review, one screen at a time
+    D  Sentence: "When … if … then … otherwise …", each part clickable
+
+  Everything is mocked: catalogue, connections, saving. Nothing is persisted.
+  What every variant must carry, from the closed tickets:
+    - the workflow shape of the subject: an Action, reactions, at most one condition,
+      two branches that never merge;
+    - the rules of #14: key paths to upstream nodes on the same path only, `?` marks an
+      optional reference and is refused on a required parameter, a "maybe" key referenced
+      strictly gets a warning, both branches empty is refused;
+    - the hand-offs of #23: connect a service from inside the builder with the draft kept,
+      one condition, values picked from earlier nodes, saving apart from enabling;
+    - the MVP workflow of #12 and the freelancer's four-reaction workflow of #22.
+  Assumption: the Owner's own values (`owner.github_login`, `owner.discord_mention`)
+  are offered as a source, since the MVP condition compares with the Owner's login.
+  The condition's operators are placeholders: the set is #49's to decide.
+  Open by double-clicking. No build, no network.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · Workflow builder forms</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #1d2330; background: #f4f5f7; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  header.top { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #dde1e7; position: sticky; top: 0; z-index: 5; }
+  header.top input.name { font-size: 16px; font-weight: 600; border: 1px solid transparent; padding: 4px 6px; border-radius: 6px; min-width: 260px; }
+  header.top input.name:hover, header.top input.name:focus { border-color: #c5cbd5; }
+  .spacer { flex: 1; }
+  .status { color: #5b6475; font-size: 13px; }
+  .btn { border: 1px solid #c5cbd5; background: #fff; border-radius: 6px; padding: 5px 12px; }
+  .btn.primary { background: #2f5bd3; border-color: #2f5bd3; color: #fff; }
+  .btn.small { padding: 2px 8px; font-size: 12px; }
+  .btn.ghost { border-color: transparent; background: transparent; color: #2f5bd3; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .switch { display: inline-flex; align-items: center; gap: 6px; }
+  .switch .track { width: 36px; height: 20px; border-radius: 10px; background: #c5cbd5; position: relative; }
+  .switch .track::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .15s; }
+  .switch.on .track { background: #1f9d55; }
+  .switch.on .track::after { left: 18px; }
+  .switch:disabled { opacity: .45; }
+  main { padding: 16px 16px 90px; margin-right: 380px; }
+  body.state-closed main { margin-right: 0; }
+  .field { margin: 8px 0; }
+  .field label { display: flex; justify-content: space-between; font-size: 12px; color: #5b6475; margin-bottom: 2px; }
+  .field .req { color: #b4232c; }
+  .fi { display: flex; gap: 4px; }
+  .fi input, .fi textarea, .fi select { flex: 1; border: 1px solid #c5cbd5; border-radius: 6px; padding: 5px 7px; background: #fff; min-width: 0; }
+  .fi textarea { min-height: 54px; resize: vertical; }
+  .pickbtn { border: 1px solid #c5cbd5; background: #eef2fb; border-radius: 6px; padding: 0 8px; font-family: ui-monospace, monospace; color: #2f5bd3; }
+  .msgs { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; }
+  .msgs li { padding: 2px 6px; border-radius: 4px; margin: 2px 0; }
+  .msgs li.e { background: #fde8e8; color: #8f1d24; }
+  .msgs li.w { background: #fff4d6; color: #7a5300; }
+  .conn { display: flex; gap: 8px; align-items: center; background: #fff4d6; border: 1px solid #f0d48a; padding: 6px 8px; border-radius: 6px; font-size: 13px; margin: 6px 0; }
+  .conn.ok { background: #e6f5ec; border-color: #a9dbbd; }
+  .badge { font-family: ui-monospace, monospace; font-size: 11px; background: #eef0f4; color: #3d4557; padding: 1px 6px; border-radius: 4px; }
+  .svc { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #eef0f4; }
+  .svc.off { background: #fff4d6; color: #7a5300; }
+  .muted { color: #7a8396; }
+  .note { font-size: 12px; color: #7a8396; font-style: italic; }
+  h3 { margin: 0 0 6px; font-size: 14px; }
+
+  /* state drawer */
+  aside.state { position: fixed; right: 0; top: 53px; bottom: 0; width: 380px; background: #1d2330; color: #dfe3ea; overflow: auto; padding: 12px 14px 80px; font-size: 12px; z-index: 4; }
+  body.state-closed aside.state { display: none; }
+  aside.state h4 { margin: 12px 0 4px; color: #9fb3ff; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  aside.state pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 11px; color: #c9d1de; }
+  aside.state .e { color: #ff9b9b; } aside.state .w { color: #ffd27a; } aside.state .ok { color: #8be0a8; }
+  .statetoggle { position: fixed; right: 12px; bottom: 16px; z-index: 6; }
+
+  /* picker, modal, toast */
+  .picker { position: absolute; z-index: 35; background: #fff; border: 1px solid #c5cbd5; border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); width: 340px; max-height: 380px; overflow: auto; padding: 8px; }
+  .picker .src { margin: 6px 0 2px; font-weight: 600; font-size: 12px; }
+  .picker .key { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 3px 6px; border-radius: 4px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .picker .key:hover { background: #eef2fb; }
+  .picker .maybe { font-family: system-ui; font-size: 11px; color: #7a5300; background: #fff4d6; padding: 0 5px; border-radius: 4px; }
+  .modalbg { position: fixed; inset: 0; background: rgba(20,24,33,.45); z-index: 30; display: flex; align-items: center; justify-content: center; }
+  .modal { background: #fff; border-radius: 10px; padding: 18px; width: 520px; max-height: 86vh; overflow: auto; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); top: 64px; background: #1d2330; color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 40; font-size: 13px; }
+
+  /* the prototype switcher: not part of any design */
+  .protobar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 10px; background: #ff3d7f; color: #fff; border-radius: 999px; padding: 6px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.3); font-weight: 600; }
+  .protobar button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 50%; width: 28px; height: 28px; font-size: 15px; }
+
+  /* A canvas */
+  .cv-wrap { display: flex; gap: 0; height: calc(100vh - 140px); border: 1px solid #dde1e7; border-radius: 8px; overflow: hidden; background: #fff; }
+  .cv { position: relative; flex: 1; overflow: auto; background-image: radial-gradient(#d5d9e0 1px, transparent 1px); background-size: 18px 18px; }
+  .cv svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .cnode { position: absolute; width: 200px; background: #fff; border: 1.5px solid #c5cbd5; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.06); user-select: none; }
+  .cnode.sel { border-color: #2f5bd3; box-shadow: 0 0 0 3px rgba(47,91,211,.2); }
+  .cnode.cond { border-style: dashed; background: #fbfaff; }
+  .cnode.err { border-color: #d9534f; }
+  .cnode .drag { cursor: grab; padding: 6px 8px 0; display: flex; justify-content: space-between; align-items: center; }
+  .cnode .body { padding: 2px 8px 8px; font-size: 13px; }
+  .cnode .sum { font-size: 11px; color: #7a8396; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cplus { position: absolute; display: flex; gap: 4px; }
+  .cghost { position: absolute; width: 140px; padding: 8px; border: 1.5px dashed #c5cbd5; border-radius: 10px; color: #7a8396; font-size: 12px; background: rgba(255,255,255,.8); }
+  .lbl { position: absolute; font-size: 11px; font-weight: 600; color: #5b6475; background: #fff; padding: 0 4px; border-radius: 4px; }
+  .insp { width: 360px; border-left: 1px solid #dde1e7; padding: 12px; overflow: auto; }
+
+  /* B steps */
+  .steps { max-width: 980px; margin: 0 auto; }
+  .card { background: #fff; border: 1px solid #dde1e7; border-radius: 10px; margin: 0 auto; max-width: 560px; }
+  .card.err { border-color: #e3a3a1; }
+  .card .hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+  .card .hd .t { flex: 1; }
+  .card .bd { padding: 0 12px 12px; border-top: 1px solid #eef0f4; }
+  .card.cond { border-style: dashed; background: #fbfaff; }
+  .vline { width: 2px; height: 22px; background: #c5cbd5; margin: 0 auto; }
+  .ins { text-align: center; margin: 2px 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 4px; }
+  .col { background: #eef0f4; border-radius: 10px; padding: 10px; }
+  .col > h3 { text-align: center; }
+  .col .card { max-width: none; }
+  .empty { text-align: center; color: #7a8396; padding: 14px; border: 1.5px dashed #c5cbd5; border-radius: 10px; background: #fff; }
+
+  /* C wizard */
+  .wz { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #dde1e7; border-radius: 10px; }
+  .wz nav { display: flex; border-bottom: 1px solid #dde1e7; }
+  .wz nav button { flex: 1; border: 0; background: none; padding: 12px 8px; border-bottom: 3px solid transparent; color: #5b6475; }
+  .wz nav button.cur { border-bottom-color: #2f5bd3; color: #1d2330; font-weight: 600; }
+  .wz nav button .n { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: #eef0f4; margin-right: 6px; font-size: 12px; line-height: 20px; }
+  .wz nav button.bad .n { background: #fde8e8; color: #8f1d24; }
+  .wz .pane { padding: 18px 22px; min-height: 360px; }
+  .wz footer { display: flex; justify-content: space-between; padding: 12px 22px; border-top: 1px solid #dde1e7; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { border: 1px solid #c5cbd5; background: #fff; border-radius: 999px; padding: 4px 12px; }
+  .tabs button.cur { background: #1d2330; color: #fff; border-color: #1d2330; }
+  .rx { border: 1px solid #dde1e7; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+  .rx .rxh { display: flex; justify-content: space-between; align-items: center; }
+
+  /* D sentence */
+  .sent { max-width: 900px; margin: 10px auto; background: #fff; border: 1px solid #dde1e7; border-radius: 12px; padding: 26px 30px; font-size: 19px; line-height: 2.2; }
+  .kw { font-weight: 700; color: #5b6475; text-transform: lowercase; margin-right: 6px; }
+  .pill { display: inline; border: 0; border-bottom: 2px dashed #2f5bd3; background: #eef2fb; color: #1d2330; padding: 2px 8px; border-radius: 6px; font-size: 17px; }
+  .pill.empty { border-bottom-color: #d9534f; background: #fde8e8; color: #8f1d24; }
+  .pill.err { border-bottom-color: #d9534f; }
+  .sent ol { margin: 0 0 0 26px; padding: 0; }
+  .sent .then { margin-left: 0; }
+  .sent .add { font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <strong class="muted">AREA</strong>
+  <input class="name" data-ref="meta" data-param="name" aria-label="Workflow name">
+  <label class="muted" style="font-size:13px">Load
+    <select id="loader">
+      <option value="mvp">Review requested (MVP, #12)</option>
+      <option value="invoice">Invoices filed (freelancer, 4 reactions)</option>
+      <option value="blank">Blank</option>
+    </select>
+  </label>
+  <span class="spacer"></span>
+  <span class="status" id="status"></span>
+  <button class="btn primary" data-act="save">Save</button>
+  <button class="switch" id="enable" data-act="enable" aria-label="Enabled"><span class="track"></span><span id="enlbl">Disabled</span></button>
+</header>
+<main id="app"></main>
+<aside class="state" id="state"></aside>
+<button class="btn small statetoggle" data-act="state">State</button>
+<div id="overlay"></div>
+<div class="protobar" id="protobar"></div>
+
+<script>
+// ---------------------------------------------------------------- catalogue (mock)
+const SERVICES = { github: 'GitHub', google: 'Google', discord: 'Discord', todoist: 'Todoist' };
+const CONNECT_STEPS = {
+  github: 'You leave for github.com, approve AREA, and come back here.',
+  google: 'You leave for accounts.google.com (testing mode: the grant lasts 7 days), approve, and come back here.',
+  discord: 'You sign in with Discord (identify), add the AREA bot to your server, and pick a channel.',
+  todoist: 'You leave for todoist.com, approve AREA, and come back here.',
+};
+const ACTIONS = {
+  gh_review: { service: 'github', label: 'GitHub · Review requested on a pull request',
+    params: [{ id: 'repository', label: 'Repository', required: true }],
+    keys: { pr_title: 'always', pr_url: 'always', pr_author: 'always', requested_reviewer: 'always', pr_description: 'maybe' } },
+  gmail_attach: { service: 'google', label: 'Gmail · New e-mail with an attachment',
+    params: [{ id: 'from', label: 'From contains', required: false }],
+    keys: { subject: 'always', sender: 'always', sender_name: 'maybe', message_id: 'always', attachment_id: 'always', attachment_name: 'always' } },
+};
+const REACTIONS = {
+  discord_post: { service: 'discord', label: 'Discord · Post a channel message',
+    params: [{ id: 'channel', label: 'Channel', required: true }, { id: 'message', label: 'Message', required: true, long: true }],
+    keys: { message_url: 'always' } },
+  todoist_task: { service: 'todoist', label: 'Todoist · Create a task',
+    params: [{ id: 'content', label: 'Task', required: true }, { id: 'description', label: 'Description', required: false, long: true },
+             { id: 'due', label: 'Due date', required: false }, { id: 'project', label: 'Project', required: false }],
+    keys: { task_id: 'always', task_url: 'always' } },
+  drive_upload: { service: 'google', label: 'Google Drive · Upload a file',
+    params: [{ id: 'file', label: 'File', required: true }, { id: 'folder', label: 'Folder', required: true }, { id: 'name', label: 'File name', required: false }],
+    keys: { file_id: 'always', file_url: 'always' } },
+  gmail_label: { service: 'google', label: 'Gmail · Add a label',
+    params: [{ id: 'message', label: 'E-mail', required: true }, { id: 'label', label: 'Label', required: true }],
+    keys: {} },
+};
+const OPS = ['equals', 'contains', 'is present'];
+const OWNER = { id: 'owner', label: 'You, the Owner', keys: { github_login: 'always', discord_mention: 'always' } };
+
+// ---------------------------------------------------------------- state
+let uidc = 0; const uid = () => 'r' + (++uidc);
+const R = (type, params) => ({ uid: uid(), type, params });
+const EXAMPLES = {
+  mvp: () => ({ name: 'Review requested',
+    trigger: { type: 'gh_review', params: { repository: 'Holo-Org/Area' } }, before: [],
+    condition: { left: '{{ trigger.requested_reviewer }}', op: 'equals', right: '{{ owner.github_login }}' },
+    then: [R('discord_post', { channel: '#reviews', message: '{{ owner.discord_mention }} review requested on {{ trigger.pr_title }} by {{ trigger.pr_author }}: {{ trigger.pr_url }}' }),
+           R('todoist_task', { content: 'Review {{ trigger.pr_title }}', description: '{{ trigger.pr_url }}' })],
+    else: [] }),
+  invoice: () => ({ name: 'Invoices filed',
+    trigger: { type: 'gmail_attach', params: {} }, before: [],
+    condition: { left: '{{ trigger.subject }}', op: 'contains', right: 'invoice' },
+    then: [R('drive_upload', { file: '{{ trigger.attachment_id }}', folder: 'Invoices', name: '{{ trigger.attachment_name }}' }),
+           R('todoist_task', { content: 'Pay {{ trigger.sender_name? }} invoice', description: '{{ node_2.file_url }}' }),
+           R('discord_post', { channel: '#admin', message: 'Invoice from {{ trigger.sender_name }} filed: {{ node_2.file_url }}' }),
+           R('gmail_label', { message: '{{ trigger.message_id }}', label: 'filed' })],
+    else: [R('discord_post', { channel: '#admin', message: 'Attachment from {{ trigger.sender }} not filed: {{ trigger.subject }}' })] }),
+  blank: () => ({ name: 'New workflow', trigger: { type: '', params: {} }, before: [], condition: null, then: [], else: [] }),
+};
+const S = {
+  draft: EXAMPLES.mvp(), saved: null, enabled: false,
+  conn: { github: true, google: false, discord: false, todoist: false },
+  layout: {}, caret: {},
+  ui: { sel: 'trigger', open: new Set(['trigger']), step: 0, tab: 'then', picker: null, modal: null, toast: '', stateOpen: true },
+};
+const VARIANTS = [['A', 'Canvas'], ['B', 'List of steps'], ['C', 'Wizard'], ['D', 'Sentence']];
+let variant = new URLSearchParams(location.search).get('variant') || 'A';
+if (!VARIANTS.some(v => v[0] === variant)) variant = 'A';
+
+// ---------------------------------------------------------------- model helpers
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const D = () => S.draft;
+function ids() {
+  const m = {}; let n = 2; const d = D();
+  d.before.forEach(r => m[r.uid] = 'node_' + n++);
+  d.then.forEach((r, i) => m[r.uid] = 'node_' + (n + i));
+  d.else.forEach((r, i) => m[r.uid] = 'node_' + (n + i));
+  return m;
+}
+function find(u) { for (const lane of ['before', 'then', 'else']) { const i = D()[lane].findIndex(r => r.uid === u); if (i >= 0) return { lane, i, node: D()[lane][i] }; } return null; }
+function defOf(ref) {
+  if (ref === 'trigger') return ACTIONS[D().trigger.type];
+  if (ref === 'condition' || ref === 'meta') return null;
+  const f = find(ref); return f && REACTIONS[f.node.type];
+}
+function upstream(ref) {
+  const d = D(), m = ids(), out = [OWNER];
+  if (ref === 'trigger') return out;
+  if (d.trigger.type) out.push({ id: 'trigger', label: 'Trigger · ' + ACTIONS[d.trigger.type].label, keys: ACTIONS[d.trigger.type].keys });
+  const push = r => r.type && out.push({ id: m[r.uid], label: m[r.uid] + ' · ' + REACTIONS[r.type].label, keys: REACTIONS[r.type].keys });
+  if (ref === 'condition') { d.before.forEach(push); return out; }
+  const f = find(ref); if (!f) return out;
+  if (f.lane === 'before') { d.before.slice(0, f.i).forEach(push); return out; }
+  d.before.forEach(push); d[f.lane].slice(0, f.i).forEach(push); return out;
+}
+const TOKEN = /\{\{\s*([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)(\?)?\s*\}\}/g;
+function validate() {
+  const d = D(), m = ids(), E = [], W = [];
+  const allIds = new Set(['owner', 'trigger', ...Object.values(m)]);
+  const where = ref => ref === 'trigger' ? 'trigger' : ref === 'condition' ? 'condition' : m[ref];
+  function refs(ref, text, p) {
+    const avail = Object.fromEntries(upstream(ref).map(s => [s.id, s.keys]));
+    for (const [tok, src, key, opt] of String(text || '').matchAll(TOKEN)) {
+      if (!avail[src]) { E.push([ref, `${where(ref)}: ${tok} — ${allIds.has(src) ? src + ' is not before this node on its path' : 'no node ' + src}`]); continue; }
+      if (!(key in avail[src])) { E.push([ref, `${where(ref)}: ${src} does not publish "${key}"`]); continue; }
+      const whole = String(text).trim() === tok;
+      if (opt && p && p.required && whole) E.push([ref, `${where(ref)}: "${p.label}" is required, so it cannot be optional (?)`]);
+      if (!opt && p && avail[src][key] === 'maybe') W.push([ref, `${where(ref)}: ${src}.${key} may be missing; the run then stops before this node. Add ? to continue without it.`]);
+    }
+  }
+  function params(ref, def, ps) {
+    def.params.forEach(p => { const v = (ps[p.id] || '').trim(); if (p.required && !v) E.push([ref, `${where(ref)}: "${p.label}" is required`]); refs(ref, v, p); });
+  }
+  if (!d.trigger.type) E.push(['trigger', 'trigger: choose the Action that starts the workflow']);
+  else params('trigger', ACTIONS[d.trigger.type], d.trigger.params);
+  const all = [...d.before, ...d.then, ...d.else];
+  if (!all.length) E.push(['workflow', 'the workflow needs at least one reaction']);
+  if (d.condition) {
+    if (!d.condition.left.trim()) E.push(['condition', 'condition: choose the value to test']);
+    refs('condition', d.condition.left, null);
+    if (d.condition.op !== 'is present') refs('condition', d.condition.right, null);
+    if (!d.then.length && !d.else.length) E.push(['condition', 'condition: both branches are empty, so it would decide nothing']);
+  }
+  all.forEach(r => r.type ? params(r.uid, REACTIONS[r.type], r.params) : E.push([r.uid, `${m[r.uid]}: choose a REAction`]));
+  return { E, W };
+}
+function services() {
+  const d = D(), s = new Set();
+  if (d.trigger.type) s.add(ACTIONS[d.trigger.type].service);
+  [...d.before, ...d.then, ...d.else].forEach(r => r.type && s.add(REACTIONS[r.type].service));
+  return [...s];
+}
+const errsOf = ref => validate().E.filter(e => e[0] === ref);
+const dirty = () => JSON.stringify(D()) !== S.saved;
+function enableBlock() {
+  if (S.saved === null) return 'save it first';
+  if (dirty()) return 'unsaved changes';
+  if (validate().E.length) return 'it has errors';
+  const off = services().filter(s => !S.conn[s]); if (off.length) return 'connect ' + off.map(s => SERVICES[s]).join(', ');
+  return '';
+}
+function summary(ref) {
+  const d = D();
+  if (ref === 'trigger') { const a = ACTIONS[d.trigger.type]; return a ? a.label : ''; }
+  if (ref === 'condition') { const c = d.condition; return c ? `${c.left || '…'} ${c.op}${c.op === 'is present' ? '' : ' ' + (c.right || '…')}` : ''; }
+  const f = find(ref); return f && f.node.type ? REACTIONS[f.node.type].label : '';
+}
+function detail(ref) {
+  const def = defOf(ref); if (!def) return '';
+  const ps = ref === 'trigger' ? D().trigger.params : find(ref).node.params;
+  const p = def.params.find(p => ps[p.id]); return p ? `${p.label}: ${ps[p.id]}` : '';
+}
+
+// ---------------------------------------------------------------- mutations
+function sumText(kind, ref) {
+  const d = D();
+  switch (kind) {
+    case 'title': return summary(ref);
+    case 'iftitle': return 'if ' + summary(ref);
+    case 'detail': return detail(ref);
+    case 'B': return ref === 'condition' ? 'Only if ' + summary(ref) : summary(ref);
+    case 'tparam': { const t = ACTIONS[d.trigger.type]; return t && t.params[0] ? d.trigger.params[t.params[0].id] || '' : ''; }
+    case 'pill': return ref === 'trigger' ? summary(ref) : ref === 'condition' ? summary(ref) : rxText(find(ref).node);
+  }
+  return '';
+}
+function refreshSums() {
+  document.querySelectorAll('[data-sum]').forEach(el => {
+    const ref = el.dataset.sref; if (ref !== 'trigger' && ref !== 'condition' && !find(ref)) return;
+    if (ref === 'condition' && !D().condition) return;
+    el.textContent = sumText(el.dataset.sum, ref) || '…';
+  });
+}
+function setParam(ref, p, v) {
+  const d = D();
+  if (ref === 'meta') d.name = v;
+  else if (ref === 'trigger') d.trigger.params[p] = v;
+  else if (ref === 'condition') d.condition[p] = v;
+  else find(ref).node.params[p] = v;
+}
+function setType(ref, t) {
+  if (ref === 'trigger') D().trigger = { type: t, params: {} };
+  else { const f = find(ref); f.node.type = t; f.node.params = {}; }
+}
+function addReaction(lane, at) {
+  const r = { uid: uid(), type: '', params: {} };
+  const arr = D()[lane]; arr.splice(at ?? arr.length, 0, r);
+  S.ui.sel = r.uid; S.ui.open.add(r.uid); return r;
+}
+function removeNode(ref) {
+  if (ref === 'condition') {
+    const d = D(); const dropped = d.else.length;
+    d.before.push(...d.then); d.then = []; d.else = []; d.condition = null;
+    toast('Condition removed: the "if true" reactions now always run' + (dropped ? `, the ${dropped} "otherwise" reaction(s) were dropped` : ''));
+  } else { const f = find(ref); D()[f.lane].splice(f.i, 1); }
+  S.ui.sel = 'trigger';
+}
+function addCondition() {
+  D().condition = { left: '', op: 'equals', right: '' };
+  S.ui.sel = 'condition'; S.ui.open.add('condition');
+}
+function toast(t) { S.ui.toast = t; renderOverlay(); clearTimeout(toast.h); toast.h = setTimeout(() => { S.ui.toast = ''; renderOverlay(); }, 3200); }
+
+// ---------------------------------------------------------------- shared pieces
+function fieldHTML(ref, p, val) {
+  const input = p.long
+    ? `<textarea data-ref="${ref}" data-param="${p.id}">${esc(val)}</textarea>`
+    : `<input data-ref="${ref}" data-param="${p.id}" value="${esc(val)}">`;
+  return `<div class="field"><label>${esc(p.label)} <span class="${p.required ? 'req' : ''}">${p.required ? 'required' : 'optional'}</span></label>
+    <div class="fi">${input}<button class="pickbtn" title="Insert a value from an earlier node" data-act="pick" data-ref="${ref}" data-param="${p.id}">{ }</button></div></div>`;
+}
+function connHTML(ref) {
+  const def = defOf(ref); if (!def) return '';
+  const s = def.service;
+  return S.conn[s] ? `<div class="conn ok">${SERVICES[s]} connected</div>`
+    : `<div class="conn">${SERVICES[s]} is not connected. <button class="btn small" data-act="connect" data-svc="${s}">Connect ${SERVICES[s]}</button><span class="muted">your draft stays</span></div>`;
+}
+function msgsHTML(ref) {
+  const { E, W } = validate();
+  const li = [...E.filter(e => e[0] === ref).map(e => `<li class="e">${esc(e[1])}</li>`), ...W.filter(w => w[0] === ref).map(w => `<li class="w">${esc(w[1])}</li>`)];
+  return li.length ? `<ul class="msgs">${li.join('')}</ul>` : '';
+}
+function editorHTML(ref, opts = {}) {
+  const d = D();
+  if (ref === 'condition') {
+    const c = d.condition;
+    return `${opts.title === false ? '' : '<h3>Condition</h3>'}
+      ${fieldHTML('condition', { id: 'left', label: 'Value to test', required: true }, c.left)}
+      <div class="field"><label>Comparison <span class="note">placeholder set, decided in #49</span></label><div class="fi">
+        <select data-ref="condition" data-param="op" data-rerender="1">${OPS.map(o => `<option ${o === c.op ? 'selected' : ''}>${o}</option>`).join('')}</select></div></div>
+      ${c.op === 'is present' ? '' : fieldHTML('condition', { id: 'right', label: 'Compared with', required: false }, c.right)}
+      <p class="note">A missing value compares as empty text, so the condition never stops a run (#14).</p>
+      ${msgsHTML('condition')}
+      ${opts.remove === false ? '' : '<button class="btn small" data-act="remove" data-ref="condition">Remove condition</button>'}`;
+  }
+  const isT = ref === 'trigger';
+  const cat = isT ? ACTIONS : REACTIONS;
+  const node = isT ? d.trigger : find(ref).node;
+  const def = cat[node.type];
+  const id = isT ? 'trigger' : ids()[ref];
+  return `${opts.title === false ? '' : `<h3>${isT ? 'Trigger' : 'Reaction'} <span class="badge">${id}</span></h3>`}
+    <div class="field"><label>${isT ? 'Action' : 'REAction'}</label><div class="fi">
+      <select data-settype="${ref}"><option value="">Choose…</option>${Object.entries(cat).map(([k, v]) => `<option value="${k}" ${k === node.type ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></div></div>
+    ${def ? connHTML(ref) + def.params.map(p => fieldHTML(ref, p, node.params[p.id] || '')).join('') +
+      `<p class="note">Publishes: ${Object.entries(def.keys).map(([k, v]) => `<span class="badge">${id}.${k}${v === 'maybe' ? ' (may be missing)' : ''}</span>`).join(' ') || 'nothing'}</p>` : ''}
+    ${msgsHTML(ref)}
+    ${!isT && opts.remove !== false ? `<button class="btn small" data-act="remove" data-ref="${ref}">Remove</button>` : ''}`;
+}
+
+// ---------------------------------------------------------------- variant A: canvas
+function variantA() {
+  const d = D(), m = ids(), auto = {}, W = 250, MID = 190;
+  let x = 30; auto.trigger = { x, y: MID }; x += W;
+  d.before.forEach(r => { auto[r.uid] = { x, y: MID }; x += W; });
+  if (d.condition) { auto.condition = { x, y: MID }; x += W;
+    d.then.forEach((r, i) => auto[r.uid] = { x: x + i * W, y: MID - 130 });
+    d.else.forEach((r, i) => auto[r.uid] = { x: x + i * W, y: MID + 130 }); }
+  const pos = k => S.layout[k] || auto[k];
+  const node = (k, cls, badge, title, sub) => {
+    const p = pos(k), bad = errsOf(k).length;
+    const def = defOf(k), off = def && !S.conn[def.service];
+    return `<div class="cnode ${cls} ${S.ui.sel === k ? 'sel' : ''} ${bad ? 'err' : ''}" style="left:${p.x}px;top:${p.y}px" data-act="select" data-ref="${k}">
+      <div class="drag" data-drag="${k}"><span class="badge">${badge}</span>${def ? `<span class="svc ${off ? 'off' : ''}">${SERVICES[def.service]}${off ? ' · not connected' : ''}</span>` : ''}</div>
+      <div class="body"><span data-sum="${k === 'condition' ? 'iftitle' : 'title'}" data-sref="${k}">${esc(title) || '<span class="muted">Choose…</span>'}</span><div class="sum" data-sum="detail" data-sref="${k}">${esc(sub)}</div></div></div>`;
+  };
+  let html = node('trigger', '', 'trigger', summary('trigger'), detail('trigger'));
+  d.before.forEach(r => html += node(r.uid, '', m[r.uid], summary(r.uid), detail(r.uid)));
+  const lastMain = d.before.length ? d.before[d.before.length - 1].uid : 'trigger';
+  const plus = (p, inner) => `<div class="cplus" style="left:${p.x}px;top:${p.y}px">${inner}</div>`;
+  if (!d.condition) {
+    const p = pos(lastMain);
+    html += plus({ x: p.x + 220, y: p.y + 20 }, `<button class="btn small" data-act="add" data-lane="before">+ reaction</button><button class="btn small" data-act="addcond">+ condition</button>`);
+  } else {
+    html += node('condition', 'cond', 'condition', 'if ' + summary('condition'), '');
+    for (const [lane, dy] of [['then', -130], ['else', 130]]) {
+      d[lane].forEach(r => html += node(r.uid, '', m[r.uid], summary(r.uid), detail(r.uid)));
+      const last = d[lane].length ? pos(d[lane][d[lane].length - 1].uid) : null;
+      const c = pos('condition');
+      if (!last) html += `<div class="cghost" style="left:${c.x + W}px;top:${c.y + dy + 10}px">ends here: nothing to do</div>`;
+      const at = last ? { x: last.x + 220, y: last.y + 20 } : { x: c.x + W + 160, y: c.y + dy + 18 };
+      html += plus(at, `<button class="btn small" data-act="add" data-lane="${lane}">+ reaction</button>`);
+    }
+  }
+  const sel = S.ui.sel;
+  const valid = sel === 'trigger' || (sel === 'condition' && d.condition) || find(sel);
+  return `<div class="cv-wrap"><div class="cv" id="cv"><svg id="edges"></svg>${html}</div>
+    <div class="insp">${valid ? editorHTML(sel) : '<p class="muted">Select a node.</p>'}
+    <p class="note" style="margin-top:20px">Node positions are canvas-only data: dragging a node changes the layout, which would have to be saved with the workflow.</p></div></div>`;
+}
+function drawEdges() {
+  const svg = document.getElementById('edges'); if (!svg) return;
+  const d = D(), cv = document.getElementById('cv');
+  const box = k => { const el = cv.querySelector(`.cnode[data-ref="${k}"]`); return el && { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; };
+  const seq = ['trigger', ...d.before.map(r => r.uid)]; if (d.condition) seq.push('condition');
+  const pairs = []; for (let i = 1; i < seq.length; i++) pairs.push([seq[i - 1], seq[i], '']);
+  if (d.condition) for (const [lane, lbl] of [['then', 'if true'], ['else', 'otherwise']]) {
+    let prev = 'condition'; d[lane].forEach((r, i) => { pairs.push([prev, r.uid, i ? '' : lbl]); prev = r.uid; });
+  }
+  let w = 0, h = 0; cv.querySelectorAll('.cnode,.cplus,.cghost').forEach(el => { w = Math.max(w, el.offsetLeft + el.offsetWidth + 60); h = Math.max(h, el.offsetTop + el.offsetHeight + 60); });
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  let out = '', labels = '';
+  for (const [a, b, l] of pairs) {
+    const A = box(a), B = box(b); if (!A || !B) continue;
+    const x1 = A.x + A.w, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2, mx = (x1 + x2) / 2;
+    out += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="#9aa3b2" stroke-width="2"/>`;
+    if (l) labels += `<div class="lbl" style="left:${mx - 20}px;top:${(y1 + y2) / 2 - 9}px">${l}</div>`;
+  }
+  svg.innerHTML = out;
+  cv.querySelectorAll('.lbl').forEach(e => e.remove()); cv.insertAdjacentHTML('beforeend', labels);
+}
+
+// ---------------------------------------------------------------- variant B: list of steps
+function variantB() {
+  const d = D(), m = ids();
+  const card = (ref, cls, badge) => {
+    const open = S.ui.open.has(ref), bad = errsOf(ref).length;
+    const def = defOf(ref), off = def && !S.conn[def.service];
+    return `<div class="card ${cls} ${bad ? 'err' : ''}"><div class="hd" data-act="toggle" data-ref="${ref}">
+        <span class="badge">${badge}</span><span class="t"><span data-sum="B" data-sref="${ref}">${esc(sumText('B', ref)) || '<span class="muted">Choose…</span>'}</span>
+        <div class="muted" style="font-size:12px" data-sum="detail" data-sref="${ref}">${esc(detail(ref))}</div></span>
+        ${off ? `<span class="svc off">${SERVICES[def.service]} not connected</span>` : ''}${bad ? '<span class="svc off">fix me</span>' : ''}<span class="muted">${open ? '▾' : '▸'}</span></div>
+      ${open ? `<div class="bd">${editorHTML(ref, { title: false })}</div>` : ''}</div>`;
+  };
+  const ins = (lane, at) => `<div class="ins"><button class="btn ghost small" data-act="add" data-lane="${lane}" data-at="${at}">+ add a step</button></div>`;
+  let h = `<div class="steps">${card('trigger', '', 'trigger')}<div class="vline"></div>`;
+  d.before.forEach((r, i) => h += ins('before', i) + card(r.uid, '', m[r.uid]) + '<div class="vline"></div>');
+  h += ins('before', d.before.length);
+  if (!d.condition) h += `<div class="ins"><button class="btn ghost small" data-act="addcond">+ add a condition (splits into two branches)</button></div>`;
+  else {
+    h += '<div class="vline"></div>' + card('condition', 'cond', 'condition');
+    h += '<div class="cols">' + [['then', 'If true'], ['else', 'Otherwise']].map(([lane, t]) =>
+      `<div class="col"><h3>${t}</h3>${d[lane].length ? d[lane].map((r, i) => ins(lane, i) + card(r.uid, '', m[r.uid])).join('<div class="vline"></div>') : '<div class="empty">Nothing happens. The run ends here and succeeds.</div>'}${ins(lane, d[lane].length)}</div>`).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
+// ---------------------------------------------------------------- variant C: wizard
+function variantC() {
+  const d = D(), st = S.ui.step, steps = ['Trigger', 'Condition', 'Reactions', 'Review and save'];
+  const { E } = validate();
+  const badStep = i => i === 0 ? E.some(e => e[0] === 'trigger') : i === 1 ? E.some(e => e[0] === 'condition') : i === 2 ? E.some(e => !['trigger', 'condition'].includes(e[0])) : false;
+  let pane = '';
+  if (st === 0) pane = `<p class="muted">What starts this workflow?</p>${editorHTML('trigger', { title: false })}`;
+  if (st === 1) pane = d.condition
+    ? `<p class="muted">Only some occurrences should do something? A condition sends each run into one of two branches. You get at most one.</p>${editorHTML('condition', { title: false })}`
+    : `<p class="muted">Should every occurrence run the same reactions, or should the workflow choose between two branches?</p>
+       <p><button class="btn" data-act="addcond">Add a condition</button> <button class="btn ghost" data-act="step" data-to="2">No condition, every occurrence runs the same →</button></p>`;
+  if (st === 2) {
+    const m = ids();
+    const list = lane => d[lane].map(r => `<div class="rx"><div class="rxh"><span class="badge">${m[r.uid]}</span></div>${editorHTML(r.uid, { title: false })}</div>`).join('')
+      + (d[lane].length ? '' : `<div class="empty">${lane === 'else' || lane === 'then' ? 'Nothing happens on this branch.' : 'No reaction yet.'}</div>`)
+      + `<p><button class="btn" data-act="add" data-lane="${lane}">+ add a reaction</button></p>`;
+    pane = d.condition
+      ? `<div class="tabs">${[['then', 'If true'], ['else', 'Otherwise']].map(([l, t]) => `<button class="${S.ui.tab === l ? 'cur' : ''}" data-act="tab" data-tab="${l}">${t} (${d[l].length})</button>`).join('')}</div>${list(S.ui.tab)}`
+      : `<p class="muted">What happens, in order?</p>${list('before')}`;
+  }
+  if (st === 3) {
+    const { W } = validate(), block = enableBlock();
+    pane = `<h3>${esc(d.name)}</h3><div style="font-size:16px">${sentenceHTML(false)}</div>
+      <h3 style="margin-top:16px">Checks</h3>${E.length || W.length ? `<ul class="msgs">${E.map(e => `<li class="e">${esc(e[1])}</li>`).join('')}${W.map(w => `<li class="w">${esc(w[1])}</li>`).join('')}</ul>` : '<p class="ok">Ready to save.</p>'}
+      <h3 style="margin-top:16px">Services</h3>${services().map(s => S.conn[s] ? `<div class="conn ok">${SERVICES[s]} connected</div>` : `<div class="conn">${SERVICES[s]} is not connected. <button class="btn small" data-act="connect" data-svc="${s}">Connect</button></div>`).join('')}
+      <p style="margin-top:16px"><button class="btn primary" data-act="save">Save</button> <span class="muted">${block ? 'Enabling: ' + block : 'Saved. You can enable it from the top bar.'}</span></p>`;
+  }
+  return `<div class="wz"><nav>${steps.map((s, i) => `<button class="${i === st ? 'cur' : ''} ${badStep(i) ? 'bad' : ''}" data-act="step" data-to="${i}"><span class="n">${i + 1}</span>${s}</button>`).join('')}</nav>
+    <div class="pane">${pane}</div>
+    <footer><button class="btn" data-act="step" data-to="${st - 1}" ${st === 0 ? 'disabled' : ''}>← Back</button>
+    ${st < 3 ? `<button class="btn primary" data-act="step" data-to="${st + 1}">Next →</button>` : ''}</footer></div>`;
+}
+
+// ---------------------------------------------------------------- variant D: sentence
+function pill(ref, text, kind = 'pill') {
+  const bad = errsOf(ref).length;
+  return `<button class="pill ${text ? '' : 'empty'} ${bad ? 'err' : ''}" data-act="edit" data-ref="${ref}" data-sum="${kind}" data-sref="${ref}">${esc(text) || 'choose…'}</button>`;
+}
+function rxText(r) {
+  if (!r.type) return '';
+  const def = REACTIONS[r.type], p = def.params.find(p => r.params[p.id]);
+  return def.label + (p ? ` — ${p.label.toLowerCase()} ${r.params[p.id]}` : '');
+}
+function sentenceHTML(interactive) {
+  const d = D(), m = ids();
+  const P = interactive ? pill : (ref, t) => `<strong>${esc(t) || '…'}</strong>`;
+  const list = lane => d[lane].length
+    ? `<ol>${d[lane].map(r => `<li>${P(r.uid, rxText(r))} ${interactive ? `<span class="badge">${m[r.uid]}</span>` : ''}</li>`).join('')}</ol>`
+    : ` <em class="muted">nothing</em>`;
+  const add = lane => interactive ? `<div class="add"><button class="btn ghost small" data-act="addedit" data-lane="${lane}">+ and then…</button></div>` : '';
+  const t = ACTIONS[d.trigger.type], tp = t && t.params[0];
+  let h = `<span class="kw">When</span>${P('trigger', t ? t.label : '')}${tp && d.trigger.params[tp.id] ? ` <span class="muted">${esc(tp.label.toLowerCase())}</span> ${P('trigger', d.trigger.params[tp.id], 'tparam')}` : ''}<br>`;
+  if (d.before.length || !d.condition) h += `<span class="kw">${d.condition ? 'first' : 'then'}</span>${list('before')}${add('before')}`;
+  if (d.condition) {
+    h += `<span class="kw">if</span>${P('condition', summary('condition'))}<br><span class="kw">then</span>${list('then')}${add('then')}<span class="kw">otherwise</span>${list('else')}${add('else')}`;
+  } else if (interactive) h += `<div class="add"><button class="btn ghost small" data-act="addcondedit">+ only if…</button></div>`;
+  return h;
+}
+function variantD() {
+  return `<div class="sent">${sentenceHTML(true)}</div>
+    <p class="note" style="text-align:center">Each underlined part opens its settings. The sentence is the whole workflow; there is nothing else on the page.</p>`;
+}
+
+// ---------------------------------------------------------------- rendering
+const RENDER = { A: variantA, B: variantB, C: variantC, D: variantD };
+function render() {
+  document.querySelector('input.name').value = D().name;
+  document.getElementById('app').innerHTML = RENDER[variant]();
+  if (variant === 'A') drawEdges();
+  renderSide(); renderOverlay(); renderBar();
+}
+function renderSide() {
+  const { E, W } = validate(), block = enableBlock();
+  if (S.enabled && block && block !== 'unsaved changes') S.enabled = false;
+  document.getElementById('status').textContent = S.saved === null ? 'Never saved' : dirty() ? 'Unsaved changes' : 'Saved';
+  const en = document.getElementById('enable');
+  en.classList.toggle('on', S.enabled); en.disabled = !S.enabled && !!block;
+  en.title = block ? 'Cannot enable: ' + block : '';
+  document.getElementById('enlbl').textContent = S.enabled ? 'Enabled' : block ? `Disabled (${block})` : 'Disabled';
+  document.body.classList.toggle('state-closed', !S.ui.stateOpen);
+  const m = ids();
+  document.getElementById('state').innerHTML = `
+    <h4>Variant</h4><pre>${variant} · ${VARIANTS.find(v => v[0] === variant)[1]}</pre>
+    <h4>Save-time checks</h4><pre>${E.length ? E.map(e => `<span class="e">✗ ${esc(e[1])}</span>`).join('\n') : '<span class="ok">✓ no error</span>'}${W.length ? '\n' + W.map(w => `<span class="w">! ${esc(w[1])}</span>`).join('\n') : ''}</pre>
+    <h4>Saving and enabling</h4><pre>saved: ${S.saved === null ? 'never' : dirty() ? 'yes, with unsaved changes' : 'yes'}\nenabled: ${S.enabled}${block ? '\ncannot enable: ' + esc(block) : ''}</pre>
+    <h4>Connections</h4><pre>${Object.entries(S.conn).map(([k, v]) => `${SERVICES[k]}: ${v ? '<span class="ok">connected</span>' : 'not connected'}${services().includes(k) ? ' (used)' : ''}`).join('\n')}</pre>
+    <h4>Node ids</h4><pre>${['trigger', ...Object.entries(m).map(([u, id]) => `${id} (${find(u).lane})`)].join('\n')}</pre>
+    ${Object.keys(S.layout).length ? `<h4>Canvas layout (extra data to persist)</h4><pre>${esc(JSON.stringify(S.layout))}</pre>` : ''}
+    <h4>Draft</h4><pre>${esc(JSON.stringify(D(), null, 1))}</pre>`;
+}
+function renderOverlay() {
+  let h = S.ui.toast ? `<div class="toast">${esc(S.ui.toast)}</div>` : '';
+  const pk = S.ui.picker;
+  if (pk) {
+    const srcs = upstream(pk.ref);
+    h += `<div class="picker" style="left:${pk.x}px;top:${pk.y}px">
+      <label style="font-size:12px"><input type="checkbox" id="optchk" ${pk.opt ? 'checked' : ''}> Optional (?): if the value is missing, put nothing and keep going</label>
+      ${srcs.map(s => `<div class="src">${esc(s.label)}</div>${Object.entries(s.keys).map(([k, v]) => `<button class="key" data-act="insert" data-tok="${s.id}.${k}">{{ ${s.id}.${k} }}${v === 'maybe' ? '<span class="maybe">may be missing</span>' : ''}</button>`).join('') || '<div class="muted" style="font-size:12px;padding-left:6px">publishes nothing</div>'}`).join('')}
+      <p class="note">Only nodes before this one on its path are offered.</p></div>`;
+  }
+  const md = S.ui.modal;
+  if (md && md.kind === 'connect') h += `<div class="modalbg"><div class="modal"><h3>Connect ${SERVICES[md.svc]}</h3>
+      <p>${CONNECT_STEPS[md.svc]}</p><p class="muted">Your draft is kept and you come back to this same place in the builder.</p>
+      <p><button class="btn primary" data-act="approve" data-svc="${md.svc}">Simulate: approve</button> <button class="btn" data-act="close">Cancel</button></p></div></div>`;
+  if (md && md.kind === 'edit') {
+    const ok = md.ref === 'trigger' || (md.ref === 'condition' && D().condition) || find(md.ref);
+    h += `<div class="modalbg"><div class="modal">${ok ? editorHTML(md.ref) : ''}<p style="text-align:right"><button class="btn primary" data-act="close">Done</button></p></div></div>`;
+  }
+  document.getElementById('overlay').innerHTML = h;
+}
+function renderBar() {
+  const v = VARIANTS.find(v => v[0] === variant);
+  document.getElementById('protobar').innerHTML = `<button data-act="cycle" data-d="-1" aria-label="Previous variant">←</button><span>${v[0]} (${v[1]})</span><button data-act="cycle" data-d="1" aria-label="Next variant">→</button>`;
+}
+function setVariant(v) {
+  variant = v; const u = new URL(location.href); u.searchParams.set('variant', v); history.replaceState(null, '', u);
+  S.ui.picker = null; S.ui.modal = null; render();
+}
+
+// ---------------------------------------------------------------- events
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) { if (S.ui.picker && !e.target.closest('.picker')) { S.ui.picker = null; renderOverlay(); } return; }
+  const a = t.dataset.act, ref = t.dataset.ref;
+  if (a !== 'insert' && a !== 'pick' && S.ui.picker && !e.target.closest('.picker')) S.ui.picker = null;
+  switch (a) {
+    case 'select': S.ui.sel = ref; render(); break;
+    case 'toggle': S.ui.open.has(ref) ? S.ui.open.delete(ref) : S.ui.open.add(ref); render(); break;
+    case 'add': addReaction(t.dataset.lane, t.dataset.at === undefined ? undefined : +t.dataset.at); render(); break;
+    case 'addedit': { const r = addReaction(t.dataset.lane); S.ui.modal = { kind: 'edit', ref: r.uid }; render(); break; }
+    case 'addcond': addCondition(); if (variant === 'C') S.ui.step = 1; render(); break;
+    case 'addcondedit': addCondition(); S.ui.modal = { kind: 'edit', ref: 'condition' }; render(); break;
+    case 'remove': removeNode(ref); S.ui.modal = null; render(); break;
+    case 'edit': S.ui.modal = { kind: 'edit', ref }; renderOverlay(); break;
+    case 'close': S.ui.modal = null; render(); break;
+    case 'step': { const to = +t.dataset.to; if (to >= 0 && to <= 3) { S.ui.step = to; render(); } break; }
+    case 'tab': S.ui.tab = t.dataset.tab; render(); break;
+    case 'connect': S.ui.modal = { kind: 'connect', svc: t.dataset.svc, back: S.ui.modal }; renderOverlay(); break;
+    case 'approve': { const svc = t.dataset.svc; S.conn[svc] = true; S.ui.modal = S.ui.modal.back || null; toast(`${SERVICES[svc]} connected. Your draft was kept.`); render(); break; }
+    case 'pick': {
+      const r = t.getBoundingClientRect();
+      S.ui.picker = { ref, param: t.dataset.param, x: Math.max(8, Math.min(r.left + scrollX - 300, innerWidth - 360)), y: r.bottom + scrollY + 4, opt: false };
+      renderOverlay(); break;
+    }
+    case 'insert': {
+      const pk = S.ui.picker, opt = document.getElementById('optchk').checked;
+      const tok = `{{ ${t.dataset.tok}${opt ? '?' : ''} }}`;
+      const cur = getParam(pk.ref, pk.param), at = S.caret[pk.ref + '|' + pk.param] ?? cur.length;
+      setParam(pk.ref, pk.param, cur.slice(0, at) + tok + cur.slice(at));
+      S.caret[pk.ref + '|' + pk.param] = at + tok.length;
+      S.ui.picker = null; render(); break;
+    }
+    case 'save': {
+      const { E } = validate();
+      if (E.length) { S.ui.stateOpen = true; toast(`Not saved: ${E.length} error(s). See the checks.`); renderSide(); break; }
+      S.saved = JSON.stringify(D()); toast(S.enabled ? 'Saved. Still enabled.' : 'Saved. Not enabled yet: enabling is a separate step.'); render(); break;
+    }
+    case 'enable': { const b = enableBlock(); if (S.enabled) S.enabled = false; else if (!b) S.enabled = true; else toast('Cannot enable: ' + b); renderSide(); break; }
+    case 'state': S.ui.stateOpen = !S.ui.stateOpen; render(); break;
+    case 'cycle': { const i = VARIANTS.findIndex(v => v[0] === variant); setVariant(VARIANTS[(i + +t.dataset.d + VARIANTS.length) % VARIANTS.length][0]); break; }
+  }
+});
+function getParam(ref, p) {
+  const d = D();
+  if (ref === 'trigger') return d.trigger.params[p] || '';
+  if (ref === 'condition') return d.condition[p] || '';
+  return find(ref).node.params[p] || '';
+}
+const keyOf = el => el.dataset.ref + '|' + el.dataset.param;
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'optchk') { S.ui.picker.opt = el.checked; return; }
+  if (el.dataset.ref && el.dataset.param !== undefined) {
+    setParam(el.dataset.ref, el.dataset.param, el.value);
+    S.caret[keyOf(el)] = el.selectionStart;
+    if (el.dataset.rerender) render(); else { renderSide(); refreshSums(); }
+  }
+});
+['keyup', 'click', 'focusout'].forEach(ev => document.addEventListener(ev, e => {
+  const el = e.target; if (el.dataset && el.dataset.param !== undefined && 'selectionStart' in el) S.caret[keyOf(el)] = el.selectionStart;
+}, true));
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.settype) { setType(el.dataset.settype, el.value); render(); }
+  else if (el.dataset.rerender) { setParam(el.dataset.ref, el.dataset.param, el.value); render(); }
+  else if (el.id === 'loader') { S.draft = EXAMPLES[el.value](); S.saved = null; S.enabled = false; S.layout = {}; S.ui.sel = 'trigger'; S.ui.step = 0; S.ui.open = new Set(['trigger']); render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (e.key === 'Escape') { S.ui.picker = null; S.ui.modal = null; render(); return; }
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const i = VARIANTS.findIndex(v => v[0] === variant);
+  setVariant(VARIANTS[(i + (e.key === 'ArrowRight' ? 1 : -1) + VARIANTS.length) % VARIANTS.length][0]);
+});
+// canvas dragging
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h) return;
+  const el = h.closest('.cnode'); drag = { key: h.dataset.drag, el, sx: e.clientX, sy: e.clientY, ox: el.offsetLeft, oy: el.offsetTop, moved: false };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const x = Math.max(0, drag.ox + e.clientX - drag.sx), y = Math.max(0, drag.oy + e.clientY - drag.sy);
+  if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) drag.moved = true;
+  drag.el.style.left = x + 'px'; drag.el.style.top = y + 'px'; S.layout[drag.key] = { x, y }; drawEdges();
+});
+document.addEventListener('pointerup', () => { if (drag && drag.moved) { S.ui.sel = drag.key; render(); } drag = null; });
+
+render();
+</script>
+</body>
+</html>
