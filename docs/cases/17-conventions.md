@@ -162,9 +162,11 @@ Where the conditions stand, as P4, who leads #68, decided on 7 December 2026:
 1. Done: since [Holo-Org/.github#43](https://github.com/Holo-Org/.github/pull/43), the lint and `/merge`
    refuse a description that names a second issue, anywhere in it.
 2. Unchanged: once T20 adds the tests and the build, they join the `review` ruleset's required checks.
-3. On hold: the shared workflows call their own actions at `@main`, so calling a workflow by commit would
-   fix its YAML but not the code it runs. `Holo-Org/.github` refuses deleting or force-pushing `main` and
-   moving a `v*` tag, and only P4 can push to it.
+3. Set aside: the shared workflows call their own actions at `@main`, so calling a workflow by commit would
+   fix its YAML but not the code it runs. Pinning both would take a release step that points the internal
+   calls at the coming tag, and would leave `main` broken between the merge and the tag. Area keeps calling
+   `@main`; what protects it instead is that only P4 can push to `Holo-Org/.github`, whose `main` refuses
+   deletion and force-pushes, and whose `v*` tags cannot move.
 
 ## Negative consequences accepted
 

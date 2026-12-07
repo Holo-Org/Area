@@ -119,11 +119,11 @@ Where the conditions stand, as P4, the organisation's owner, decided on 7 Decemb
 1. The release key does not exist yet; it goes into an environment of its own when T68 creates it. The
    merge app's key is in Area's `merge` environment, which only `main` may use, and the shared merge job
    reads it there ([Holo-Org/.github#46](https://github.com/Holo-Org/.github/issues/46)). Area is out of the
-   app's organisation variables; leaving the organisation secret takes its value, which only P4 holds. Since
+   app's organisation secret and variables. Since
    [Holo-Org/Area#82](https://github.com/Holo-Org/Area/pull/82), each workflow grants only what it needs,
-   the default token is read-only, and Actions cannot approve pull requests. Calling the reusable
-   workflows by commit is on hold (case 17). The planning and mirror keys stay organisation-wide, a risk
-   accepted before these cases.
+   the default token is read-only, and Actions cannot approve pull requests. The reusable workflows stay
+   called at `@main` (case 17). The mirror key reaches only the three repositories that mirror, Area among
+   them; the planning key stays organisation-wide, a risk accepted before these cases.
 2. Set aside: without a `CODEOWNERS` file the ruleset's code-owner review does nothing, which P4 judges
    harmless for now.
 
