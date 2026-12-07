@@ -49,6 +49,11 @@ Everything is tracked on GitHub, with the conventions shared across the organisa
 | Merging | A `/merge` comment squash-merges a pull request that closes exactly one issue |
 | Conventions | Branch, commit and pull request formats, linted in CI |
 | Build, run, deploy | Nix ([ADR-0002](../adr/0002-nix-instead-of-docker-compose.md)), with a Docker Compose path |
+| Team chat | Discord. A secret pasted anywhere but the secret store is rotated first, then deleted; an organisation-level key goes to P4 the same day |
+| Version control | Git, hosted on GitHub; Jujutsu works on top of it for whoever prefers it |
+| Checks | jj-vet: one `jj-vet.toml` declares every check, run before each push and in CI, one required status per check |
+| Versioning | Semantic Versioning over the [public API](../public-api.md), bumped by one `release:` label per pull request. 0.y.z until the Final, then 1.0.0; a `release/0.N` branch per minor version; a GitHub Release with the APK for every tag |
+| Coding agents | Allowed, each on a member's own subscription and under that member's responsibility. An agent may open a pull request for an `acting: agent` ticket; it never merges, answers a decision ticket or holds a secret |
 
 The planning model, the fields and the statuses are described in the organisation's
 [planning guide](https://github.com/Holo-Org/.github/blob/main/docs/planning.md).
