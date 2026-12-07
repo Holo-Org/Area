@@ -16,8 +16,9 @@ to finish before we start.
 | Pull requests *In Review* | **3 for the team** | Reviews happen before anyone opens a fourth |
 
 **Exception to the limits:** a critical or high Dependabot alert that has a fix is started the day it is
-known, by whoever is free, outside the limit of 2 issues per person. Every other alert waits for the Monday
-planning ([amendment to #71](https://github.com/Holo-Org/Area/issues/71#issuecomment-7496948543)).
+known, by whoever is free, outside the limit of 2 issues per person. Its pull request is reviewed the day it
+opens, outside the limit of 3 in review. Every other alert waits for the Monday planning
+([amendment to #71](https://github.com/Holo-Org/Area/issues/71#issuecomment-7496948543)).
 
 **Service level expectation:** 85% of issues close within 2 working days of reaching *In Progress*. This is
 a best guess for half-day tasks; once the board has history, it becomes the 85th percentile of cycle time.
