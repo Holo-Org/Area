@@ -198,7 +198,10 @@ Alternatives: one codebase run as two processes, one process, separate services.
 | One store and one schema, shared by both | Supporting |
 | Number of units to build, deploy and watch | Supporting |
 
-Security scenario: only the worker uses the delegated credentials, and it listens on no network address.
+Security scenario: a request from the network reaches the API but never the worker, which listens on no
+address. The split does not keep the delegated credentials from the API:
+[How are delegated credentials stored, refreshed and revoked?](https://github.com/Holo-Org/Area/issues/29)
+gives their key to every server instance and to the worker, and the server refreshes tokens too.
 
 ### 8. Repository layout
 
