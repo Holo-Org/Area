@@ -9,9 +9,9 @@ alternatives, the evidence, the decision, the trade-offs and the observed result
 **Question.** How does the server detect events in third-party services reliably, with no duplicate and no
 loss, including across a restart and without a public URL?
 
-**Evidence so far.** P1's prototype (`hooks-poc`, to be committed: task T03 in the
-[task breakdown](task-breakdown.md)) compares polling, webhooks and a hybrid on a simulated service, in
-three experiments:
+**Evidence so far.** P1's prototype (`hooks-poc`, committed unchanged under
+[`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store/hooks-poc))
+compares polling, webhooks and a hybrid on a simulated service, in three experiments:
 
 - **A, latency and cost:** webhooks detect in milliseconds at no API cost; polling trades latency for API
   calls, made even when nothing happens.
@@ -42,10 +42,14 @@ login security or delivery speed?
 **Evidence so far.** The mobile decision record: a webapp spike and a second Flutter spike on the same
 machine, up to a login with PKCE. See [selection-frontend.md](selection-frontend.md).
 
-**Where it stands.** Decided: the webapp. Open follow-ups are tickets:
+**Where it stands.** Decided: the webapp. Its follow-ups are decided too:
 [How does the Android app talk to the server: CapacitorHttp or fetch with CORS?](https://github.com/Holo-Org/Area/issues/17)
-and
+(`CapacitorHttp` behind one `apiFetch` adapter, no CORS),
 [Which Keystore-backed plugin stores the mobile session token?](https://github.com/Holo-Org/Area/issues/18)
+(`@capgo/capacitor-native-biometric`), and
+[How does the OIDC sign-in return to the Android app when the user configures the server address?](https://github.com/Holo-Org/Area/issues/35)
+(a fixed HTTPS relay page, the code redeemed only with the app's PKCE verifier). The case is
+[Do we keep the Vue webapp, packaged with Capacitor, as the Android client?](https://github.com/Holo-Org/Area/issues/55)
 
 ## P3 · The API: can a GraphQL schema replace OpenAPI as the enforced contract?
 
@@ -57,8 +61,13 @@ fails on mismatch?
 [GraphQL research note](../../Bootstrap/docs/backend/GraphQL.research.md), and the same three snippets
 run in five stacks ([`Bootstrap/spikes/backend-graphql/`](../../Bootstrap/spikes/backend-graphql/)).
 
-**Where it stands.** The API style is decided; the framework that implements it is a ticket:
-[Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7)
+**Where it stands.** Decided: the API style by ADR-0001, the framework (Go with gqlgen) by
+[Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7), the
+proofs that the schema matches the code by
+[What does the test strategy cover, and which checks gate a contribution?](https://github.com/Holo-Org/Area/issues/26),
+and the endpoint's limits by
+[Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75). The
+case is [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51)
 
 **Observed result planned for the Final.** A CI run where the schema test fails after a deliberate
 mismatch.
@@ -82,8 +91,12 @@ container image pulls in production with native Nix fetches, while staying on Ku
 Slow, So We Replaced It: Nix in Production"). Our images will not reach its 25 GB problem, so this is
 context, not our reason.
 
-**Where it stands.** The riskiest part is unproven, and it is a ticket:
+**Where it stands.** The riskiest parts are proven by prototypes:
 [Does the Android APK build through Nix from a clean checkout?](https://github.com/Holo-Org/Area/issues/16)
+(yes, bit-for-bit, on `x86_64-linux` and `aarch64-darwin`) and
+[Does a failed post-deployment check bring back the previous NixOS generation without human action?](https://github.com/Holo-Org/Area/issues/42)
+(yes, by the store path recorded before switching). The case is
+[Do we keep Nix instead of Docker Compose to build, run and deploy?](https://github.com/Holo-Org/Area/issues/56)
 
 **Observed result planned for the Final.** The evaluator builds and runs the product from a fresh clone
 with Nix, then with Docker only, and kills a server instance while it keeps answering.
