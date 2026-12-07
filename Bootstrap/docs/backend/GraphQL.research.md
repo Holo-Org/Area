@@ -2,6 +2,18 @@
 
 *Research date: 2026-11-30. All versions and dates were read from the package registries on that day (npm, PyPI, Maven Central, NuGet, proxy.golang.org, Hex, crates.io, Packagist, RubyGems) and from the nixpkgs-unstable channel. Every factual claim links to its source (the links are reference-style, defined in [§11 Sources](#11-sources)). Opinions are kept apart under **Assessment (judgement)** headings. Side-by-side code for the finalists is in [§8](#8-parallel-code-snippets). The runnable scratch projects are in [`Bootstrap/spikes/backend-graphql/`](../../spikes/backend-graphql/).*
 
+> **Corrected since the research date.** Three statements below no longer hold; the text is kept as it
+> was read on 2026-11-30.
+>
+> - *gqlgen mismatches "become compile errors"* (§1): regeneration writes `panic("not implemented")`
+>   stubs that compile, so a build alone proves no match. CI also checks that regeneration leaves no diff
+>   and no stub ([#26](https://github.com/Holo-Org/Area/issues/26)).
+> - *Apollo Kotlin for Android* (§6.1, §6.2): the Android client is the Vue web client packaged with
+>   Capacitor, so both clients use GraphQL Code Generator
+>   ([selection-frontend.md](../../../docs/plan/selection-frontend.md)).
+> - *GraphiQL "in development"* (§6.1): introspection and GraphiQL stay on in production, bounded by the
+>   endpoint's limits ([#75](https://github.com/Holo-Org/Area/issues/75)).
+
 ---
 
 ## 1. TL;DR: one pick per situation
