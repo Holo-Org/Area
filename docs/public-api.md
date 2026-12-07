@@ -38,8 +38,24 @@ registering again with every provider, for every installation.
 
 ## Before 1.0.0
 
-SemVer's rule 4 says anything may change in a 0.y.z version. Until 1.0.0, these rules still decide the label,
-but the number promises nothing.
+SemVer's rule 4 says anything may change in a 0.y.z version, so until 1.0.0 the number promises nothing. The
+labels keep their meaning all the same, so that a breaking change is always marked `release: major` and the
+reviewer's question never changes; only the number they move does:
+
+| Label | Before 1.0.0 | From 1.0.0 |
+| --- | --- | --- |
+| `release: major` | 0.**y**.0 | **x**.0.0 |
+| `release: minor` | 0.y.**z** | x.**y**.0 |
+| `release: patch` | 0.y.**z** | x.y.**z** |
+
+The MVP is 0.1.0. Each candidate for the Final is tagged 1.0.0-rc.N, and the version the evaluators install
+at the Final is 1.0.0: the first one whose number makes a promise.
+
+## Branches and releases
+
+Every tag gets a GitHub Release with the Android APK attached. The first tag of a minor version, 0.N.0, also
+creates the branch `release/0.N`. A fix for a released version lands on `main` first, then on that branch,
+where it is tagged 0.N.1, 0.N.2 and so on. `main` stays the development line.
 
 ## How it is checked
 

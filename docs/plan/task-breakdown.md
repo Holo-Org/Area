@@ -184,7 +184,7 @@ work fills or exceeds the time P4 has in this phase.
 | T62 · Mobile parity: every listing, toggle and history screen | 2d | T47 | Clients | anyone | Wed 16 Dec |
 | T71 · SYS-HEALTH complete: identity providers, hook runner | 4h | T28, T56 | Features | anyone | Wed 16 Dec |
 | T72 · SYS-SECRETS complete: history scan, fresh-clone test | 4h | T27 | Features | anyone | Wed 16 Dec |
-| T68 · SYS-RELEASE, Nix variant, with the host's two conditions in [case 6](../cases/06-build-and-deployment.md#verdict) | 2d | T16, T20 | Nix | P4 | Mon 4 Jan |
+| T68 · SYS-RELEASE, Nix variant, with the host's two conditions in [case 6](../cases/06-build-and-deployment.md#verdict); the release workflow tags by the [public API](../public-api.md)'s rules, attaches the APK to a GitHub Release, and opens `release/0.N` | 2d | T16, T20 | Nix | P4 | Mon 4 Jan |
 | T63 · French translation of the whole main flow, both clients | 1d | T62 | Clients | anyone | Mon 4 Jan |
 | T58 · Connectors for services 3 and 4 | 2d | T57, T55 | Integrations | anyone | Tue 5 Jan |
 | T59 · Connector for service 5 | 1d | T57, T55 | Integrations | anyone | Mon 4 Jan |
