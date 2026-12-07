@@ -1,0 +1,62 @@
+# go-gqlgen / masked
+# date: 2026-12-07T18:46:25Z
+# cwd: go-gqlgen
+# command: $WORK/go-masked
+# NODE_ENV: (unset)
+
+## case: leak
+> POST /graphql  {"query":"{ workflow(id: \"leak\") { id name } }"}
+< HTTP/1.1 200 OK
+< Content-Type: application/json
+< body: {"errors":[{"message":"internal system error","path":["workflow"]}],"data":{"workflow":null}}
+## server log while handling it
+2026/12/07 19:46:27 masked error at workflow: input:1:3: workflow pq: password authentication failed for user "area_app" (10.0.0.5:5432)
+
+## case: crash
+> POST /graphql  {"query":"{ workflow(id: \"crash\") { id name } }"}
+< HTTP/1.1 200 OK
+< Content-Type: application/json
+< body: {"errors":[{"message":"internal system error","path":["workflow"]}],"data":{"workflow":null}}
+## server log while handling it
+runtime error: invalid memory address or nil pointer dereference
+
+goroutine 7 [running]:
+runtime/debug.Stack()
+	/nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4/share/go/src/runtime/debug/stack.go:26 +0x64
+runtime/debug.PrintStack()
+	/nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4/share/go/src/runtime/debug/stack.go:18 +0x1c
+github.com/99designs/gqlgen/graphql.DefaultRecover({0x100280a20?, 0x38bb49584b40?}, {0x100816cc8?, 0x1008a4260?})
+	$HOME/go/pkg/mod/github.com/99designs/gqlgen@v0.17.98/graphql/recovery.go:17 +0x68
+github.com/99designs/gqlgen/graphql.(*OperationContext).Recover(0x38bb49506898?, {0x10085da90, 0x38bb49716120}, {0x100816cc8?, 0x1008a4260?})
+	$HOME/go/pkg/mod/github.com/99designs/gqlgen@v0.17.98/graphql/context_operation.go:203 +0x44
+github.com/99designs/gqlgen/graphql.resolveField[...].func1()
+	$HOME/go/pkg/mod/github.com/99designs/gqlgen@v0.17.98/graphql/resolve_field.go:159 +0x5c
+panic({0x100816cc8?, 0x1008a4260?})
+	/nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4/share/go/src/runtime/panic.go:859 +0x120
+area/errormasking/graph.(*queryResolver).Workflow(0x38bb495821b8?, {0x10080e3c8?, 0x1004f5527?}, {0x38bb494ea460, 0x5})
+	$REPO/Bootstrap/spikes/backend-graphql/error-masking/go-gqlgen/graph/schema.resolvers.go:23 +0xe0
+area/errormasking/graph.(*executionContext)._Query_workflow.func2({0x10085da90, 0x38bb49716120})
+	$REPO/Bootstrap/spikes/backend-graphql/error-masking/go-gqlgen/graph/generated.go:425 +0xcc
+github.com/99designs/gqlgen/graphql.resolveField[...].func2()
+	$HOME/go/pkg/mod/github.com/99designs/gqlgen@v0.17.98/graphql/resolve_field.go:167 +0x4c
+github.com/99designs/gqlgen/graphql/executor.processExtensions.func4({0x10085da90?, 0x38bb49716120?}, 0x38bb49564900?)
+	$HOME/go/pkg/mod/github.com/99designs/gqlgen@v0.17.98/graphql/executor/extensions.go:83 +0x2c
+github.com/99designs/gqlgen/graphql.resolveField[...]({0x10085da90, 0x38bb49716000}, 0x38bb494d0c80, {0x38bb49564630, {0x38bb495546c0, 0x2, 0x2}, 0x1, {0x0, 0x0, ...}}, ...)
+(... 41 more lines of 65)
+
+## case: missing
+> POST /graphql  {"query":"{ workflow(id: \"missing\") { id name } }"}
+< HTTP/1.1 200 OK
+< Content-Type: application/json
+< body: {"errors":[{"message":"workflow not found","path":["workflow"],"locations":[{"line":1,"column":3}],"extensions":{"code":"NOT_FOUND"}}],"data":{"workflow":null}}
+## server log while handling it
+(nothing)
+
+## case: invalid (collateral: a client mistake, not one of the three)
+> POST /graphql  {"query":"{ workflow(id: \"x\") { nope } }"}
+< HTTP/1.1 422 Unprocessable Entity
+< Content-Type: application/json
+< body: {"errors":[{"message":"Cannot query field \"nope\" on type \"Workflow\". Did you mean \"name\"?","locations":[{"line":1,"column":23}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}
+## server log while handling it
+(nothing)
+

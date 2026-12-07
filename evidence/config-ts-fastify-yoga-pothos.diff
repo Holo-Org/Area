@@ -1,0 +1,12 @@
+--- ts-fastify-yoga-pothos/default.ts	2026-12-07 19:40:41
++++ ts-fastify-yoga-pothos/masked.ts	2026-12-07 19:43:56
+@@ -2,7 +2,8 @@
+ import { createYoga } from 'graphql-yoga'
+ import { schema } from './schema.ts'
+ 
+-const yoga = createYoga<{ req: FastifyRequest; reply: FastifyReply }>({ schema })
++// maskedErrors is already on; isDev: false stops NODE_ENV=development from adding the original error.
++const yoga = createYoga<{ req: FastifyRequest; reply: FastifyReply }>({ schema, maskedErrors: { isDev: false } })
+ const app = Fastify()
+ app.route({
+   url: yoga.graphqlEndpoint,

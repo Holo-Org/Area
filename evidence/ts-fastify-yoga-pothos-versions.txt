@@ -1,0 +1,23 @@
+$ node --version
+v22.23.5
+$ npm --version
+10.9.9
+$ cd $REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos && npm ls --all 2>&1 | grep -E ' (graphql-yoga|@envelop/core|@graphql-tools/utils|@pothos/core|graphql|fastify|tsx|typescript)@'
++-- @pothos/core@4.18.1
+| `-- graphql@17.1.0 deduped
++-- fastify@5.12.8
++-- graphql-yoga@6.1.1
+| +-- @envelop/core@6.0.1
+| | +-- @graphql-tools/utils@13.2.3 deduped
+| | | `-- graphql@17.1.0 deduped
+| | +-- graphql@17.1.0 deduped
+| | | +-- @graphql-tools/utils@13.2.3 deduped
+| | | +-- graphql@17.1.0 deduped
+| | +-- @graphql-tools/utils@13.2.3 deduped
+| | +-- graphql@17.1.0 deduped
+| +-- @graphql-tools/utils@13.2.3
+| | +-- graphql@17.1.0 deduped
+| +-- graphql@17.1.0 deduped
++-- graphql@17.1.0
++-- tsx@4.23.15
+`-- typescript@7.0.2

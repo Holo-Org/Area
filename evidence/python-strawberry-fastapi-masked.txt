@@ -1,0 +1,115 @@
+# python-strawberry-fastapi / masked
+# date: 2026-12-07T18:47:09Z
+# cwd: python-strawberry-fastapi
+# command: $WORK/venv-py/bin/uvicorn app_masked:app --port 4103
+# NODE_ENV: (unset)
+
+## case: leak
+> POST /graphql  {"query":"{ workflow(id: \"leak\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json
+< body: {"data":{"workflow":null},"errors":[{"message":"Unexpected error.","locations":[{"line":1,"column":3}],"path":["workflow"]}]}
+## server log while handling it
+pq: password authentication failed for user "area_app" (10.0.0.5:5432)
+
+GraphQL request:1:3
+1 | { workflow(id: "leak") { id name } }
+  |   ^
+Traceback (most recent call last):
+  File "$WORK/venv-py/lib/python3.14/site-packages/graphql/execution/executor.py", line 982, in execute_field
+    result = resolve_fn(source, info, **args)
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1292, in _resolver
+    return _get_result_with_extensions(
+        _source,
+        strawberry_info,
+        **kwargs,
+    )
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1278, in extension_resolver
+    return reduce(
+           ~~~~~~~
+    ...<2 lines>...
+        wrapped_get_result,
+        ~~~~~~~~~~~~~~~~~~~
+    )(_source, info, **field_kwargs)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1270, in wrapped_get_result
+    return _get_result(
+(... 21 more lines of 45)
+
+## case: crash
+> POST /graphql  {"query":"{ workflow(id: \"crash\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json
+< body: {"data":{"workflow":null},"errors":[{"message":"Unexpected error.","locations":[{"line":1,"column":3}],"path":["workflow"]}]}
+## server log while handling it
+'NoneType' object has no attribute 'id'
+
+GraphQL request:1:3
+1 | { workflow(id: "crash") { id name } }
+  |   ^
+Traceback (most recent call last):
+  File "$WORK/venv-py/lib/python3.14/site-packages/graphql/execution/executor.py", line 982, in execute_field
+    result = resolve_fn(source, info, **args)
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1292, in _resolver
+    return _get_result_with_extensions(
+        _source,
+        strawberry_info,
+        **kwargs,
+    )
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1278, in extension_resolver
+    return reduce(
+           ~~~~~~~
+    ...<2 lines>...
+        wrapped_get_result,
+        ~~~~~~~~~~~~~~~~~~~
+    )(_source, info, **field_kwargs)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1270, in wrapped_get_result
+    return _get_result(
+(... 22 more lines of 46)
+
+## case: missing
+> POST /graphql  {"query":"{ workflow(id: \"missing\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json
+< body: {"data":{"workflow":null},"errors":[{"message":"workflow not found","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"code":"NOT_FOUND"}}]}
+## server log while handling it
+workflow not found
+
+GraphQL request:1:3
+1 | { workflow(id: "missing") { id name } }
+  |   ^
+Traceback (most recent call last):
+  File "$WORK/venv-py/lib/python3.14/site-packages/graphql/execution/executor.py", line 982, in execute_field
+    result = resolve_fn(source, info, **args)
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1292, in _resolver
+    return _get_result_with_extensions(
+        _source,
+        strawberry_info,
+        **kwargs,
+    )
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1278, in extension_resolver
+    return reduce(
+           ~~~~~~~
+    ...<2 lines>...
+        wrapped_get_result,
+        ~~~~~~~~~~~~~~~~~~~
+    )(_source, info, **field_kwargs)
+    ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$WORK/venv-py/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1270, in wrapped_get_result
+    return _get_result(
+(... 21 more lines of 45)
+
+## case: invalid (collateral: a client mistake, not one of the three)
+> POST /graphql  {"query":"{ workflow(id: \"x\") { nope } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json
+< body: {"data":null,"errors":[{"message":"Cannot query field 'nope' on type 'Workflow'. Did you mean 'name'?","locations":[{"line":1,"column":23}]}]}
+## server log while handling it
+Cannot query field 'nope' on type 'Workflow'. Did you mean 'name'?
+
+GraphQL request:1:23
+1 | { workflow(id: "x") { nope } }
+  |                       ^
+INFO:     127.0.0.1:51721 - "POST /graphql HTTP/1.1" 200 OK
+

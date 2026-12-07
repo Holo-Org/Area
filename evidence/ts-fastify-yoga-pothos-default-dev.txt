@@ -1,0 +1,94 @@
+# ts-fastify-yoga-pothos / default-dev
+# date: 2026-12-07T18:46:35Z
+# cwd: ts-fastify-yoga-pothos
+# command: node --import tsx default.ts
+# NODE_ENV: development
+
+## case: leak
+> POST /graphql  {"query":"{ workflow(id: \"leak\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json; charset=utf-8
+< body: {"errors":[{"message":"Unexpected error.","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"code":"INTERNAL_SERVER_ERROR","originalError":{"message":"pq: password authentication failed for user \"area_app\" (10.0.0.5:5432)","stack":"Error: pq: password authentication failed for user \"area_app\" (10.0.0.5:5432)\n    at resolve ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/schema.ts:27:19)\n    at executeField ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:1067:22)\n    at executeFields ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:895:28)\n    at executeOperation ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:753:22)\n    at $REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:415:60\n    at handleMaybePromise ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@whatwg-node/promise-helpers/cjs/index.js:42:17)\n    at executeImpl ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:415:53)\n    at execute ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:400:12)\n    at $REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/normalizedExecutor.js:16:85\n    at handleMaybePromise ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@whatwg-node/promise-helpers/cjs/index.js:42:17)"}}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T18:46:37.475Z ERR 
+  requestId: "req-2"
+  err: {
+    message: "pq: password authentication failed for user \"area_app\" (10.0.0.5:5432)"
+    locations: [
+      {
+        line: 1
+        column: 3
+      }
+    ]
+    path: [
+      "workflow"
+    ]
+  }
+2026-12-07T18:46:37.475Z INF Request processed 
+  requestId: "req-2"
+  method: "POST"
+  path: "/graphql"
+  operationType: "query"
+  status: 200
+  errorCount: 1
+  durationMs: 3
+
+## case: crash
+> POST /graphql  {"query":"{ workflow(id: \"crash\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json; charset=utf-8
+< body: {"errors":[{"message":"Unexpected error.","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"code":"INTERNAL_SERVER_ERROR","originalError":{"message":"Cannot read properties of undefined (reading 'id')","stack":"TypeError: Cannot read properties of undefined (reading 'id')\n    at resolve ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/schema.ts:31:28)\n    at executeField ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:1067:22)\n    at executeFields ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:895:28)\n    at executeOperation ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:753:22)\n    at $REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:415:60\n    at handleMaybePromise ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@whatwg-node/promise-helpers/cjs/index.js:42:17)\n    at executeImpl ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:415:53)\n    at execute ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/execute.js:400:12)\n    at $REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@graphql-tools/executor/cjs/execution/normalizedExecutor.js:16:85\n    at handleMaybePromise ($REPO/Bootstrap/spikes/backend-graphql/error-masking/ts-fastify-yoga-pothos/node_modules/@whatwg-node/promise-helpers/cjs/index.js:42:17)"}}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T18:46:38.008Z ERR 
+  requestId: "req-3"
+  err: {
+    message: "Cannot read properties of undefined (reading 'id')"
+    locations: [
+      {
+        line: 1
+        column: 3
+      }
+    ]
+    path: [
+      "workflow"
+    ]
+  }
+2026-12-07T18:46:38.008Z INF Request processed 
+  requestId: "req-3"
+  method: "POST"
+  path: "/graphql"
+  operationType: "query"
+  status: 200
+  errorCount: 1
+  durationMs: 2
+
+## case: missing
+> POST /graphql  {"query":"{ workflow(id: \"missing\") { id name } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json; charset=utf-8
+< body: {"errors":[{"message":"workflow not found","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"code":"NOT_FOUND"}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T18:46:38.549Z INF Request processed 
+  requestId: "req-4"
+  method: "POST"
+  path: "/graphql"
+  operationType: "query"
+  status: 200
+  errorCount: 1
+  durationMs: 1
+
+## case: invalid (collateral: a client mistake, not one of the three)
+> POST /graphql  {"query":"{ workflow(id: \"x\") { nope } }"}
+< HTTP/1.1 200 OK
+< content-type: application/json; charset=utf-8
+< body: {"errors":[{"message":"Cannot query field \"nope\" on type \"Workflow\". Did you mean \"name\"?","locations":[{"line":1,"column":23}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}
+## server log while handling it
+2026-12-07T18:46:39.081Z INF Request processed 
+  requestId: "req-5"
+  method: "POST"
+  path: "/graphql"
+  operationType: "query"
+  status: 200
+  errorCount: 1
+  durationMs: 1
+

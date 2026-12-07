@@ -1,0 +1,5 @@
+$ go version
+go version go1.27.4 darwin/arm64
+$ cd $REPO/Bootstrap/spikes/backend-graphql/error-masking/go-gqlgen && go list -m github.com/99designs/gqlgen github.com/vektah/gqlparser/v2
+github.com/99designs/gqlgen v0.17.98
+github.com/vektah/gqlparser/v2 v2.5.64

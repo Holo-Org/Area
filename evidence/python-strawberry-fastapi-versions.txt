@@ -1,0 +1,8 @@
+$ python3 --version
+Python 3.14.10
+$ $WORK/venv-py/bin/pip freeze | grep -iE '^(strawberry-graphql|fastapi|starlette|uvicorn|graphql-core)=='
+fastapi==0.165.0
+graphql-core==3.3.2
+starlette==1.10.0
+strawberry-graphql==0.341.3
+uvicorn==0.55.0

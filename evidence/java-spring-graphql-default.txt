@@ -1,0 +1,110 @@
+# java-spring-graphql / default
+# date: 2026-12-07T18:46:48Z
+# cwd: java-spring-graphql
+# command: java -jar target/error-masking-0.0.1.jar
+# NODE_ENV: (unset)
+
+## case: leak
+> POST /graphql  {"query":"{ workflow(id: \"leak\") { id name } }"}
+< HTTP/1.1 200 
+< Content-Type: application/json
+< body: {"errors":[{"message":"INTERNAL_ERROR for 07c4c7d0-1688-a90f-e84c-11cddbe000fa","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"classification":"INTERNAL_ERROR"}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T19:46:51.465+01:00 ERROR 11876 --- [nio-4104-exec-2] s.g.e.ExceptionResolversExceptionHandler : Unresolved RuntimeException for executionId 07c4c7d0-1688-a90f-e84c-11cddbe000fa
+
+java.lang.RuntimeException: pq: password authentication failed for user "area_app" (10.0.0.5:5432)
+	at area.WorkflowController.workflow(App.java:32) ~[!/:0.0.1]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.graphql.data.method.InvocableHandlerMethodSupport.doInvoke(InvocableHandlerMethodSupport.java:108) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.validateAndInvoke(DataFetcherHandlerMethod.java:126) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:110) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:89) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.AnnotatedControllerConfigurer$SchemaMappingDataFetcher.get(AnnotatedControllerConfigurer.java:522) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.lambda$get$0(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at io.micrometer.context.ContextSnapshot.lambda$wrap$1(ContextSnapshot.java:106) ~[context-propagation-1.2.1.jar!/:1.2.1]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.get(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at graphql.execution.ExecutionStrategy.invokeDataFetcher(ExecutionStrategy.java:528) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:477) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:415) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.resolveFieldWithInfo(ExecutionStrategy.java:371) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.getAsyncFieldValueInfo(ExecutionStrategy.java:327) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.AsyncExecutionStrategy.execute(AsyncExecutionStrategy.java:60) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.executeOperation(Execution.java:232) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.execute(Execution.java:151) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.execute(GraphQL.java:637) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.lambda$parseValidateAndExecute$1(GraphQL.java:553) ~[graphql-java-26.1.jar!/:na]
+(... 55 more lines of 79)
+
+## case: crash
+> POST /graphql  {"query":"{ workflow(id: \"crash\") { id name } }"}
+< HTTP/1.1 200 
+< Content-Type: application/json
+< body: {"errors":[{"message":"INTERNAL_ERROR for f134d7a4-5bff-d239-5cd6-a139beab6f59","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"classification":"INTERNAL_ERROR"}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T19:46:52.031+01:00 ERROR 11876 --- [nio-4104-exec-4] s.g.e.ExceptionResolversExceptionHandler : Unresolved NullPointerException for executionId f134d7a4-5bff-d239-5cd6-a139beab6f59
+
+java.lang.NullPointerException: Cannot invoke "area.Workflow.id()" because "w" is null
+	at area.WorkflowController.workflow(App.java:36) ~[!/:0.0.1]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.graphql.data.method.InvocableHandlerMethodSupport.doInvoke(InvocableHandlerMethodSupport.java:108) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.validateAndInvoke(DataFetcherHandlerMethod.java:126) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:110) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:89) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.AnnotatedControllerConfigurer$SchemaMappingDataFetcher.get(AnnotatedControllerConfigurer.java:522) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.lambda$get$0(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at io.micrometer.context.ContextSnapshot.lambda$wrap$1(ContextSnapshot.java:106) ~[context-propagation-1.2.1.jar!/:1.2.1]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.get(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at graphql.execution.ExecutionStrategy.invokeDataFetcher(ExecutionStrategy.java:528) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:477) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:415) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.resolveFieldWithInfo(ExecutionStrategy.java:371) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.getAsyncFieldValueInfo(ExecutionStrategy.java:327) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.AsyncExecutionStrategy.execute(AsyncExecutionStrategy.java:60) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.executeOperation(Execution.java:232) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.execute(Execution.java:151) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.execute(GraphQL.java:637) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.lambda$parseValidateAndExecute$1(GraphQL.java:553) ~[graphql-java-26.1.jar!/:na]
+(... 55 more lines of 79)
+
+## case: missing
+> POST /graphql  {"query":"{ workflow(id: \"missing\") { id name } }"}
+< HTTP/1.1 200 
+< Content-Type: application/json
+< body: {"errors":[{"message":"INTERNAL_ERROR for 71eb7f9b-ec3e-3079-139f-e3783486d9e1","locations":[{"line":1,"column":3}],"path":["workflow"],"extensions":{"classification":"INTERNAL_ERROR"}}],"data":{"workflow":null}}
+## server log while handling it
+2026-12-07T19:46:52.593+01:00 ERROR 11876 --- [nio-4104-exec-6] s.g.e.ExceptionResolversExceptionHandler : Unresolved NotFoundException for executionId 71eb7f9b-ec3e-3079-139f-e3783486d9e1
+
+area.NotFoundException: workflow not found
+	at area.WorkflowController.workflow(App.java:39) ~[!/:0.0.1]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.graphql.data.method.InvocableHandlerMethodSupport.doInvoke(InvocableHandlerMethodSupport.java:108) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.validateAndInvoke(DataFetcherHandlerMethod.java:126) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:110) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.DataFetcherHandlerMethod.invoke(DataFetcherHandlerMethod.java:89) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.data.method.annotation.support.AnnotatedControllerConfigurer$SchemaMappingDataFetcher.get(AnnotatedControllerConfigurer.java:522) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.lambda$get$0(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at io.micrometer.context.ContextSnapshot.lambda$wrap$1(ContextSnapshot.java:106) ~[context-propagation-1.2.1.jar!/:1.2.1]
+	at org.springframework.graphql.execution.ContextDataFetcherDecorator.get(ContextDataFetcherDecorator.java:92) ~[spring-graphql-2.1.0.jar!/:2.1.0]
+	at graphql.execution.ExecutionStrategy.invokeDataFetcher(ExecutionStrategy.java:528) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:477) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.fetchField(ExecutionStrategy.java:415) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.resolveFieldWithInfo(ExecutionStrategy.java:371) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.ExecutionStrategy.getAsyncFieldValueInfo(ExecutionStrategy.java:327) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.AsyncExecutionStrategy.execute(AsyncExecutionStrategy.java:60) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.executeOperation(Execution.java:232) ~[graphql-java-26.1.jar!/:na]
+	at graphql.execution.Execution.execute(Execution.java:151) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.execute(GraphQL.java:637) ~[graphql-java-26.1.jar!/:na]
+	at graphql.GraphQL.lambda$parseValidateAndExecute$1(GraphQL.java:553) ~[graphql-java-26.1.jar!/:na]
+(... 55 more lines of 79)
+
+## case: invalid (collateral: a client mistake, not one of the three)
+> POST /graphql  {"query":"{ workflow(id: \"x\") { nope } }"}
+< HTTP/1.1 200 
+< Content-Type: application/json
+< body: {"errors":[{"message":"Validation error (FieldUndefined@[workflow/nope]) : Field 'nope' in type 'Workflow' is undefined","locations":[{"line":1,"column":23}],"extensions":{"classification":"ValidationError"}}]}
+## server log while handling it
+(nothing)
+

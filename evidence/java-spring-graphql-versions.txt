@@ -1,0 +1,15 @@
+$ java -version
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Zulu21.54+201-CA (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Zulu21.54+201-CA (build 21.0.13.1+2-LTS, mixed mode, sharing)
+$ mvn -version | head -1
+Apache Maven 3.10.2 (61b8bc355f4c4325463c22aa9afe4e7811a290f8)
+$ cd $REPO/Bootstrap/spikes/backend-graphql/error-masking/java-spring-graphql && mvn -q -B -Dmaven.repo.local=$MVN_REPO dependency:tree -Dincludes=org.springframework.graphql,com.graphql-java,org.springframework.boot:spring-boot -DoutputFile=/dev/stdout
+area:error-masking:jar:0.0.1
+\- org.springframework.boot:spring-boot-starter-graphql:jar:4.2.0:compile
+   +- org.springframework.boot:spring-boot-reactor:jar:4.2.0:compile
+   |  \- org.springframework.boot:spring-boot:jar:4.2.0:compile
+   \- org.springframework.boot:spring-boot-graphql:jar:4.2.0:compile
+      \- org.springframework.graphql:spring-graphql:jar:2.1.0:compile
+         \- com.graphql-java:graphql-java:jar:26.1:compile
+            \- com.graphql-java:java-dataloader:jar:6.0.0:compile
