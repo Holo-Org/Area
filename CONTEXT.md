@@ -138,3 +138,17 @@ _Avoid_: Thread, kept for concurrency in the product
 A task only one named member does: the work behind the architectural decision they defend, or a change to
 the Nix files, which only P4 touches. Any other task goes to whoever is free.
 _Avoid_: Assigned task, which any task becomes once someone takes it
+
+**Unit test**:
+A test of one server package or one client module on its own, with no database and no network.
+_Avoid_: Integration test, since integrations are the services AREA connects to
+
+**Store test**:
+A test of the data-access layer against a real PostgreSQL started for the test alone, such as two workers
+recording the same occurrence at once.
+_Avoid_: Integration test, for the same reason; database test, which suggests testing PostgreSQL itself
+
+**Functional test**:
+A test of the running server through its GraphQL API and its plain HTTP routes, on a real PostgreSQL, with
+every outside service replaced by a fake.
+_Avoid_: End-to-end test, which suggests the clients and real services too; API test
