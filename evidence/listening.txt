@@ -1,0 +1,53 @@
+== two-process mode, worker catching up (cursor sum 13824)
+
+-- api pid=33887: procsplit api -hooks 16 -per-hook 1000000 -rounds 3480 -worker-concurrency 16
+$ lsof -nP -iTCP -sTCP:LISTEN -a -p 33887
+COMMAND     PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+procsplit 33887 user          6u  IPv4 0x3f1d7f0c966081fa      0t0  TCP 127.0.0.1:47311 (LISTEN)
+$ lsof -nP -i -a -p 33887          # every Internet socket, listening or not, TCP or UDP
+COMMAND     PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+procsplit 33887 user          6u  IPv4 0x3f1d7f0c966081fa      0t0  TCP 127.0.0.1:47311 (LISTEN)
+$ lsof -nP -U -a -p 33887          # Unix-domain sockets
+COMMAND     PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+procsplit 33887 user          7u  unix 0xb63ee9643752834c      0t0      ->0x897f10d154d9dca0
+procsplit 33887 user          8u  unix 0x72e6ea6d280a718d      0t0      ->0xbacbdb2fae51fb11
+procsplit 33887 user          9u  unix 0x8a337457c1b359ac      0t0      ->0x53c88e2dc1ceaed8
+procsplit 33887 user         10u  unix 0xef725c6a6741fa4c      0t0      ->0xb60f8bc3ab505689
+procsplit 33887 user         11u  unix 0x735bdc0ce0afa4d8      0t0      ->0xa26887c8d9904dd6
+procsplit 33887 user         12u  unix 0x3811360443e3244d      0t0      ->0xf9b1db6ef6d5f50c
+procsplit 33887 user         13u  unix 0x32c70cde2dfada88      0t0      ->0xc8a1184674ae39bc
+procsplit 33887 user         14u  unix 0xa887a3d4e1badafa      0t0      ->0x53beb51823550b68
+procsplit 33887 user         15u  unix 0xde6c0af756b72601      0t0      ->0xba0e6e73b95f9e3a
+procsplit 33887 user         16u  unix 0x6e295b1f052d8088      0t0      ->0xd4c8b8dad9a074b6
+
+-- worker pid=33888: procsplit worker -hooks 16 -per-hook 1000000 -rounds 3480 -worker-concurrency 16
+$ lsof -nP -iTCP -sTCP:LISTEN -a -p 33888
+(no output, lsof exit status 1: nothing listening on TCP)
+$ lsof -nP -i -a -p 33888          # every Internet socket, listening or not, TCP or UDP
+(no output, lsof exit status 1: no Internet socket at all)
+$ lsof -nP -U -a -p 33888          # Unix-domain sockets
+COMMAND     PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+procsplit 33888 user          6u  unix 0xa54ef3dbf7326870      0t0      ->0xdbca046ff906ebf1
+procsplit 33888 user          7u  unix 0x9f367a82fd84c0bb      0t0      ->0x9d4c7f12b9244654
+procsplit 33888 user          8u  unix 0x5b54a433031b54e9      0t0      ->0x6966838a785d4c20
+procsplit 33888 user          9u  unix 0xd28fba5bf8dd9aae      0t0      ->0xcea39791fc727c69
+procsplit 33888 user         10u  unix 0x680cc65b31a80755      0t0      ->0xa69c92c46f24dd5a
+procsplit 33888 user         11u  unix  0x701d86fcdda17f4      0t0      ->0x270a11c8f7847d50
+procsplit 33888 user         12u  unix  0x6f4110e33ee798d      0t0      ->0xbcaeaf66844308c1
+procsplit 33888 user         13u  unix 0xb3ad823a63a7afd1      0t0      ->0x4e8e4dd5133086cc
+procsplit 33888 user         14u  unix 0xaef42edf26c426c7      0t0      ->0xea156365a493fbc1
+procsplit 33888 user         15u  unix 0x743832ce173f048d      0t0      ->0x9d027aa1e08835c
+procsplit 33888 user         16u  unix 0x9c2c7ef88f345f7d      0t0      ->0x4abfb83cf326e4e7
+procsplit 33888 user         17u  unix 0x7f7ab1566314f190      0t0      ->0xf75e3d5fdfd31e97
+procsplit 33888 user         18u  unix 0xb4bbd4bf940b216b      0t0      ->0xb903d55024b6be4
+procsplit 33888 user         19u  unix 0x8608fdba1b510f50      0t0      ->0xcb38e654fc783331
+procsplit 33888 user         20u  unix 0xa365037f59ae00a7      0t0      ->0xd24ad9724c0cc4e1
+procsplit 33888 user         21u  unix 0xe79628380b6b011a      0t0      ->0x3678181c92250abc
+procsplit 33888 user         22u  unix 0x8f28ca2c158c696f      0t0      ->0xc69e16b7886783fd
+procsplit 33888 user         23u  unix 0x17429fabfae696c0      0t0      ->0xc011b34c4c6a59f8
+
+== mode all, backlog running
+-- all pid=33966
+$ lsof -nP -iTCP -sTCP:LISTEN -a -p 33966
+COMMAND     PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+procsplit 33966 user          6u  IPv4 0x3f1d7f0c966081fa      0t0  TCP 127.0.0.1:47311 (LISTEN)

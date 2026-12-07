@@ -1,0 +1,25 @@
+date:        2026-12-07T19:22:47Z
+machine:     Mac17,4, Apple M5
+cores:       hw.ncpu=10 (performance 4, efficiency 6)
+memory:      32 GiB
+os:          macOS 26.5.2 (25F84), arm64
+go:          go version go1.27.4 darwin/arm64
+postgres:    postgres (PostgreSQL) 18.7
+pgx:         github.com/jackc/pgx/v5 v5.13.0
+nix:         nix (Lix, like Nix) 2.95.4
+nixpkgs:     system flake:nixpkgs path:/nix/store/zf7wvqrsjjlkzc4xxmbf14g315mnsbc4-source  (no revision: a path input, see go and postgres store paths)
+store paths: /nix/store/qrmxnhas12vyy551rv07zcwi6w91jykx-go-1.27.4/share/go, /nix/store/1d3mwn5jnzxp5bljcfih0bk34a8dzwzk-postgresql-18.7
+lsof:        4.91
+load:        50 req/s open loop, 3 s unmeasured + 30 s measured (repetitions: REPS=3)
+backlog:     16 hooks x 1000000 occurrences (window runs); 8 x 2500 = 20000 (restart runs)
+PostgreSQL settings (defaults of initdb; only listen_addresses and the socket directory are set):
+fsync = on
+listen_addresses = 
+max_connections = 100
+max_wal_size = 1GB
+shared_buffers = 128MB
+synchronous_commit = on
+unix_socket_directories = $WORK/sock
+wal_sync_method = open_datasync
+CALIBRATE parse_only_us=2.9 per_round_ns=296.5 rounds=3363 measured_us=1001.2 payload_bytes=802
+rounds=3363

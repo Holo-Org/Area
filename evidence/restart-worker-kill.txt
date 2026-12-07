@@ -1,0 +1,117 @@
+### restart-worker-kill.1: 20000 occurrences (8 hooks x 2500), worker concurrency 2, API load 50 req/s
+kill -9 at +4s, restart at +8s after the load started; the cursor sum at the kill was 6790
+
+ t_s  cursor_sum      ok failed  event
+   0       1684      50      0  
+   1       2974      50      0  
+   2       5084      50      0  
+   3       6790      50      0  
+   4       6790      50      0  <- kill -9 worker pid=34524 
+   5       6790      50      0  
+   6       6790      50      0  
+   7       6790      50      0  
+   8       7956      50      0  <- restarted (cursor sum at kill+: 6790) 
+   9       9610      50      0  
+  10      11293      50      0  
+  11      12472      50      0  
+  12      14356      50      0  
+  13      15623      50      0  
+  14      16992      50      0  
+  15      18612      50      0  
+  16      20000      50      0  <- cursor sum reached 20000 
+  17      20000      50      0  
+  18      20000      50      0  
+  19      20000      50      0  
+  20      20000      50      0  
+  21      20000      50      0  
+  22      20000      50      0  
+  23      20000      50      0  
+  24      20000      50      0  
+  25      20000      50      0  
+  26      20000      50      0  
+  27      20000      50      0  
+  28      20000      50      0  
+  29      20000      50      0  
+
+VERIFY expected=20000 rows=20000 distinct=20000 cursor_sum=20000 hooks_with_gap_or_mismatch=0 hooks_short=0 => PASS
+unique-key violations seen by the worker(s) in their logs: 0
+rows in occurrences: 20000; rows in executions (API writes): 1501
+
+### restart-worker-kill.2: 20000 occurrences (8 hooks x 2500), worker concurrency 2, API load 50 req/s
+kill -9 at +4s, restart at +8s after the load started; the cursor sum at the kill was 6768
+
+ t_s  cursor_sum      ok failed  event
+   0       1266      50      0  
+   1       3361      50      0  
+   2       4642      50      0  
+   3       6766      50      0  
+   4       6768      50      0  <- kill -9 worker pid=36148 
+   5       6768      50      0  
+   6       6768      50      0  
+   7       6768      50      0  
+   8       7917      50      0  <- restarted (cursor sum at kill+: 6768) 
+   9       9921      50      0  
+  10      11493      50      0  
+  11      13077      50      0  
+  12      14254      50      0  
+  13      16297      50      0  
+  14      17561      50      0  
+  15      19682      50      0  
+  16      20000      50      0  <- cursor sum reached 20000 
+  17      20000      50      0  
+  18      20000      50      0  
+  19      20000      50      0  
+  20      20000      50      0  
+  21      20000      50      0  
+  22      20000      50      0  
+  23      20000      50      0  
+  24      20000      50      0  
+  25      20000      50      0  
+  26      20000      50      0  
+  27      20000      50      0  
+  28      20000      50      0  
+  29      20000      50      0  
+
+VERIFY expected=20000 rows=20000 distinct=20000 cursor_sum=20000 hooks_with_gap_or_mismatch=0 hooks_short=0 => PASS
+unique-key violations seen by the worker(s) in their logs: 0
+rows in occurrences: 20000; rows in executions (API writes): 1501
+
+### restart-worker-kill.3: 20000 occurrences (8 hooks x 2500), worker concurrency 2, API load 50 req/s
+kill -9 at +4s, restart at +8s after the load started; the cursor sum at the kill was 6568
+
+ t_s  cursor_sum      ok failed  event
+   0       1254      50      0  
+   1       2958      50      0  
+   2       4625      50      0  
+   3       6179      50      0  <- kill -9 worker pid=37742 
+   4       6568      50      0  
+   5       6568      50      0  
+   6       6568      50      0  
+   7       6568      50      0  
+   8       7760      50      0  <- restarted (cursor sum at kill+: 6568) 
+   9       9851      50      0  
+  10      11098      50      0  
+  11      13175      50      0  
+  12      14758      50      0  
+  13      15999      50      0  
+  14      17961      50      0  
+  15      19148      50      0  
+  16      20000      50      0  <- cursor sum reached 20000 
+  17      20000      50      0  
+  18      20000      50      0  
+  19      20000      50      0  
+  20      20000      50      0  
+  21      20000      50      0  
+  22      20000      50      0  
+  23      20000      50      0  
+  24      20000      50      0  
+  25      20000      50      0  
+  26      20000      50      0  
+  27      20000      50      0  
+  28      20000      50      0  
+  29      20000      50      0  
+
+VERIFY expected=20000 rows=20000 distinct=20000 cursor_sum=20000 hooks_with_gap_or_mismatch=0 hooks_short=0 => PASS
+unique-key violations seen by the worker(s) in their logs: 0
+rows in occurrences: 20000; rows in executions (API writes): 1501
+
