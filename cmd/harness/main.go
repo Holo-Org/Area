@@ -2,7 +2,7 @@
 // on a throwaway PostgreSQL it starts itself, and writes RESULTS.md.
 //
 //	go run ./cmd/harness              all candidates
-//	go run ./cmd/harness run sqlc     one candidate
+//	go run ./cmd/harness run sqlc     one candidate, or graphql for gqlgen over sqlc
 //	go run ./cmd/harness ent-diff X   write ent's next migration, named X
 package main
 
@@ -147,6 +147,23 @@ func runAll(ctx context.Context, only []string) error {
 		fmt.Fprintf(&b, "What reached the driver for the first hostile event's insert:\n\n```sql\n%s\n```\n\nBind parameters: %s\n\n", truncate(inj.example.SQL, 600), argsText(inj.example.Args))
 		fmt.Fprintf(&b, "The statements of one page read:\n\n```sql\n%s\n```\n\n", strings.Join(rd.statements, ";\n\n"))
 	}
+
+	if len(only) == 0 || slices.Contains(only, "graphql") {
+		log.Printf("graphql")
+		g, err := graphqlReads(ctx, cl)
+		if err != nil {
+			return fmt.Errorf("graphql: %w", err)
+		}
+		fmt.Fprintf(&b, "## gqlgen over sqlc\n\nThe same read as a GraphQL query, `workflows(after, first: 10) { … nodes { … } }`, through gqlgen's handler.\n\n| Nodes resolved by | Result |\n| --- | --- |\n")
+		for _, r := range []struct {
+			name string
+			res  readResult
+		}{{"one query per workflow", g.naive}, {"a dataloader (dataloadgen)", g.loaded}} {
+			fmt.Fprintf(&b, "| %s | %s; %d pages; statements per page: %v |\n", r.name,
+				okText(r.res.ok, fmt.Sprintf("%d workflows, in order, nodes in position order, none of the other owner's", r.res.workflows)), r.res.pages, r.res.queries)
+		}
+		fmt.Fprintf(&b, "\nThe statements of one page read with the dataloader:\n\n```sql\n%s\n```\n", strings.Join(g.loaded.statements, ";\n\n"))
+	}
 	return os.WriteFile("RESULTS.md", []byte(b.String()), 0o644)
 }
 
@@ -200,7 +217,7 @@ func moduleVersions() string {
 	if !ok {
 		return "module versions unknown"
 	}
-	want := []string{"github.com/jackc/pgx/v5", "entgo.io/ent", "github.com/uptrace/bun", "github.com/uptrace/bun/dialect/pgdialect", "github.com/pressly/goose/v3", "ariga.io/atlas"}
+	want := []string{"github.com/jackc/pgx/v5", "entgo.io/ent", "github.com/uptrace/bun", "github.com/uptrace/bun/dialect/pgdialect", "github.com/pressly/goose/v3", "ariga.io/atlas", "github.com/99designs/gqlgen", "github.com/vikstrous/dataloadgen"}
 	var parts []string
 	for _, d := range info.Deps {
 		if slices.Contains(want, d.Path) {

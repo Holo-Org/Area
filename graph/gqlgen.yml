@@ -1,0 +1,27 @@
+schema:
+  - schema.graphqls
+
+exec:
+  filename: generated.go
+  package: graph
+
+resolver:
+  layout: single-file
+  filename: resolver.go
+  type: Resolver
+  preserve_resolver: true
+
+models:
+  ID:
+    model:
+      - area/dataaccess/graph.Int64ID
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int32
+  Workflow:
+    model: area/dataaccess/sqlcstore/db.Workflow
+    fields:
+      nodes:
+        resolver: true
+  Node:
+    model: area/dataaccess/sqlcstore/db.Node

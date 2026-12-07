@@ -5,8 +5,8 @@ builder?](https://github.com/Holo-Org/Area/issues/10), on the [map of the decisi
 on](https://github.com/Holo-Org/Area/issues/6). Versions were read from proxy.golang.org, the
 libraries' repositories and nixpkgs-unstable on 2026-12-06. Side-by-side code is in
 [§4](#4-parallel-code-snippets). The runnable proof of concept is in
-[`Bootstrap/spikes/backend-data-access/`](../../spikes/backend-data-access/), and its measured output
-in [`RESULTS.md`](../../spikes/backend-data-access/RESULTS.md).*
+[this directory](./), and its measured output
+in [`RESULTS.md`](RESULTS.md).*
 
 ---
 
@@ -32,6 +32,11 @@ GORM was not run; its own security page settles the question it raises ([§7](#7
 
 The three candidates do not differ on correctness: all three passed every scenario. They differ on
 what a mistake costs and on what reaches the database.
+
+The one read where sqlc needs more hand-written code than the others, a workflow with its nodes, is
+not how gqlgen resolves it anyway: gqlgen calls a resolver per workflow for `nodes`, and its
+documentation batches those calls with a dataloader. Over sqlc, that loader is the same `= ANY($1)`
+query, and a page costs 2 statements instead of 11 ([Snippet 4](#snippet-4-the-same-read-through-gqlgen-with-a-dataloader)).
 
 ## 2. Scope
 
@@ -65,14 +70,14 @@ backend choice.
 ## 3. Results
 
 Every candidate ran the same harness through one interface,
-[`store.Store`](../../spikes/backend-data-access/store/store.go), on PostgreSQL 18.7 with default
+[`store.Store`](store/store.go), on PostgreSQL 18.7 with default
 settings. A pgx tracer on the connection recorded every statement as it reached the driver, so the
-three are observed at the same point. Full output: [`RESULTS.md`](../../spikes/backend-data-access/RESULTS.md).
+three are observed at the same point. Full output: [`RESULTS.md`](RESULTS.md).
 
 | Scenario | sqlc | ent | Bun |
 | --- | --- | --- | --- |
 | Migrations: all up, all down (no table left), up again | ✅ 2 hand-written files | ✅ 1 generated file | ✅ the same 2 files as sqlc |
-| Race: 1000 events, each ingested by 8 connections at once, 5 runs | ✅ one workflow per event, 5 of 5; 0.27 to 0.28 s a run | ✅ 5 of 5; 0.31 to 0.36 s | ✅ 5 of 5; 0.30 to 0.31 s |
+| Race: 1000 events, each ingested by 8 connections at once, 5 runs | ✅ one workflow per event, 5 of 5; 0.27 to 0.30 s a run | ✅ 5 of 5; 0.31 to 0.32 s | ✅ 5 of 5; 0.30 to 0.31 s |
 | Crash (a): engine killed by SIGKILL mid-ingestion of 20,000 events, 5 runs | ✅ stopped mid-stream 5 of 5; cursor, events and executions agreed 5 of 5; all 20,000 once after resuming | ✅ same | ✅ same |
 | Crash (b): `pg_ctl -m immediate` mid-ingestion, 5 runs | ✅ same | ✅ same | ✅ same |
 | Injection probe: 9 hostile event ids, a hostile hook id and channel | ✅ stored byte for byte, nothing dropped; **45 of 45 statements bound the values** | ✅ same; **45 of 45 bound** | ✅ stored byte for byte, nothing dropped; **0 of 45 bound: all 45 inlined the values, escaped** |
@@ -89,7 +94,8 @@ the candidates; it is reported only to show none is pathological.
 
 All snippets implement the same thing on the same AREA domain. **Snippet 1**: the hooks tables.
 **Snippet 2**: `Ingest`, the hooks store's transaction. **Snippet 3**: an owner's workflows with their
-nodes, paged by keyset. Each is the code that ran; imports are cut.
+nodes, paged by keyset. **Snippet 4**: the same read as a GraphQL query through gqlgen, over sqlc only.
+Each is the code that ran; imports are cut.
 
 ### Snippet 1: the hooks tables
 
@@ -418,7 +424,135 @@ err := s.db.NewSelect().
 ```
 
 The read is where sqlc costs the most code: it has no relation loading, so stitching the nodes to
-their workflows is hand-written (15 lines). ent and Bun do it in one call.
+their workflows is hand-written (15 lines). ent and Bun do it in one call. Snippet 4 shows where that
+stitching goes once the read is served by gqlgen.
+
+### Snippet 4: the same read through gqlgen, with a dataloader
+
+gqlgen does not ask the data layer for "workflows with their nodes". It resolves `workflows`, then
+calls the `nodes` resolver once per workflow in the response, and only if the client asked for
+`nodes`. Its documentation batches those calls with a dataloader, `vikstrous/dataloadgen`
+([gqlgen dataloaders][gqlgen-dl]). So the eager loading ent and Bun offer in Snippet 3 has no caller
+in a plain gqlgen resolver, and the stitching sqlc needed becomes the loader's batch function.
+
+#### sqlc + gqlgen + dataloadgen
+✅ executed: gqlgen v0.17.98 (`go tool gqlgen generate`), dataloadgen v0.0.10, the sqlc queries of
+Snippet 3 unchanged, gqlgen's handler called in-process. The same 25 workflows came back in both
+runs below, nodes in position order, none of the other owner's.
+
+| Nodes resolved by | Statements per page of 10 |
+| --- | --- |
+| One `NodesOfWorkflows` call per workflow | 11, 11, 6, then 1 for the empty last page |
+| The dataloader | 2, 2, 2, then 1 |
+
+`graph/schema.graphqls`
+```graphql
+type Query {
+  "The signed-in owner's workflows, in id order, after the given id."
+  workflows(after: ID, first: Int!): [Workflow!]!
+}
+
+type Workflow { id: ID! name: String! enabled: Boolean! nodes: [Node!]! }
+
+type Node { id: ID! position: Int! kind: String! }
+```
+
+`graph/gqlgen.yml` (excerpt): the GraphQL types bind straight to sqlc's generated structs, with no
+model layer in between.
+```yaml
+models:
+  ID:
+    model:
+      - area/dataaccess/graph.Int64ID
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int32
+  Workflow:
+    model: area/dataaccess/sqlcstore/db.Workflow
+    fields:
+      nodes:
+        resolver: true
+  Node:
+    model: area/dataaccess/sqlcstore/db.Node
+```
+
+`graph/resolver.go` (stubs generated, bodies hand-written)
+```go
+func (r *queryResolver) Workflows(ctx context.Context, after *int64, first int32) ([]*db.Workflow, error) {
+	var from int64
+	if after != nil {
+		from = *after
+	}
+	rows, err := r.Q.WorkflowsPage(ctx, db.WorkflowsPageParams{OwnerID: OwnerFrom(ctx), After: from, PageSize: first})
+	if err != nil {
+		return nil, err
+	}
+	page := make([]*db.Workflow, len(rows))
+	for i := range rows {
+		page[i] = &rows[i]
+	}
+	return page, nil
+}
+
+func (r *workflowResolver) Nodes(ctx context.Context, obj *db.Workflow) ([]*db.Node, error) {
+	return LoadersFrom(ctx).Nodes.Load(ctx, obj.ID)
+}
+```
+
+`graph/loaders.go` (excerpt)
+```go
+type Loaders struct {
+	Nodes *dataloadgen.Loader[int64, []*db.Node]
+}
+
+func NewLoaders(q *db.Queries) *Loaders {
+	return &Loaders{Nodes: dataloadgen.NewLoader(nodesOfWorkflows(q), dataloadgen.WithWait(time.Millisecond))}
+}
+
+// nodesOfWorkflows answers in the order of workflowIDs, as dataloadgen
+// matches results to keys by position; a workflow with no node gets an empty
+// list, not a missing entry.
+func nodesOfWorkflows(q *db.Queries) func(ctx context.Context, workflowIDs []int64) ([][]*db.Node, []error) {
+	return func(ctx context.Context, workflowIDs []int64) ([][]*db.Node, []error) {
+		rows, err := q.NodesOfWorkflows(ctx, workflowIDs)
+		if err != nil {
+			errs := make([]error, len(workflowIDs))
+			for i := range errs {
+				errs[i] = err
+			}
+			return nil, errs
+		}
+		byWorkflow := make(map[int64][]*db.Node, len(workflowIDs))
+		for i := range rows {
+			byWorkflow[rows[i].WorkflowID] = append(byWorkflow[rows[i].WorkflowID], &rows[i])
+		}
+		nodes := make([][]*db.Node, len(workflowIDs))
+		for i, id := range workflowIDs {
+			nodes[i] = byWorkflow[id]
+			if nodes[i] == nil {
+				nodes[i] = []*db.Node{}
+			}
+		}
+		return nodes, nil
+	}
+}
+
+// Middleware gives every request its own loaders, so that nothing is cached
+// across requests, nor across owners.
+func Middleware(q *db.Queries, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), loadersKey, NewLoaders(q))
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+```
+
+What reached the driver for one page: the two sqlc queries of Snippet 3, unchanged.
+
+The batch function is written once per relation and does not depend on the page or the caller, so
+sqlc's extra code does not grow with the number of reads. Bun would need the same loader here: its
+eager loading does not fit a resolver that sees one workflow at a time. ent's GraphQL extension,
+entgql, may avoid the loader by loading what the query selects; this proof of concept did not try it.
 
 ## 5. Things that only showed up by running the snippets
 
@@ -448,6 +582,15 @@ their workflows is hand-written (15 lines). ent and Bun do it in one call.
 - **sqlc's numbered and named parameters mix badly.** `$1` and `sqlc.arg(after)` in one query numbered
   the named one `$3`, after `LIMIT $2`; generation accepted it, but the SQL became harder to read. All
   named, as in the final query, reads in order.
+- **gqlgen writes an `int64` ID as a JSON number.** Mapping GraphQL's `ID` to sqlc's `int64` with
+  gqlgen's `graphql.Int64` serialises it as `42`, where the GraphQL spec serialises an ID as a string.
+  gqlgen's string form, `IntID`, exists only for Go's `int`. A small `Int64ID` marshaller
+  (`graph/id.go`) writes `"42"`, and accepts a string or an integer on input, as the spec allows.
+- **dataloadgen matches results to keys by position.** The batch function must answer in the order
+  of the keys, and give a workflow with no node an empty list: its map-based variant,
+  `NewMappedLoader`, returns `ErrNotFound` for a missing key instead.
+- **The loaders live for one request.** gqlgen's documentation creates them in an HTTP middleware;
+  a loader shared across requests would cache one owner's nodes for the next.
 - **`go tool` registers ent's generator in `go.mod`.** Go 1.24 and later keeps `go generate` on the
   pinned ent version without a `tools.go`, but its dependencies enter `go.sum`, and so the Nix
   `vendorHash`.
@@ -514,18 +657,21 @@ file for ent.
 - The injection probe proves what reached the driver for these statements; it says nothing about raw
   APIs the snippets do not use (§6).
 - entgql was not tried with our hand-written `schema.graphql`.
+- Snippet 4 calls gqlgen's handler in-process, without the server's authentication: the owner is put
+  in the request's context by the harness, standing in for the session.
 - The proof of concept is not the server's code. If sqlc is approved, the server's own store still
   passes these scenarios before it is merged (T12).
 
 ## 10. Sources
 
-- PoC: [`Bootstrap/spikes/backend-data-access/`](../../spikes/backend-data-access/), run with
-  `nix-shell --run 'go run ./cmd/harness'`; [`RESULTS.md`](../../spikes/backend-data-access/RESULTS.md).
+- PoC: [this directory](./), run with
+  `nix-shell --run 'go run ./cmd/harness'`; [`RESULTS.md`](RESULTS.md).
 - [sqlc query annotations][sqlc-ann], [sqlc DDL and migration tools][sqlc-ddl], [sqlc 1.31.1 in nixpkgs][nix-sqlc].
 - [ent upsert template][ent-upsert], [ent feature flags][ent-flags], [ent migrations][ent-migrate].
 - [Bun placeholders][bun-ph], [Bun on PostgreSQL][bun-pg], [GO-2025-3765][bun-vuln].
 - [pgx `QueryExecMode`][pgx-conn], [pgx advisories][pgx-adv], [GO-2026-5004][pgx-vuln].
 - [GORM security][gorm-sec], [GORM postgres driver][gorm-pg].
+- [gqlgen dataloaders][gqlgen-dl], [dataloadgen][dataloadgen], [GraphQL spec, ID][gql-id].
 - [goose][goose], [Atlas community edition][atlas-ce], [Atlas features][atlas-features].
 - [PostgreSQL 18 `INSERT`][pg-insert]: the command tag counts inserted rows, so a skipped conflict is 0.
 
@@ -543,6 +689,9 @@ file for ent.
 [pgx-vuln]: https://pkg.go.dev/vuln/GO-2026-5004
 [gorm-sec]: https://gorm.io/docs/security.html
 [gorm-pg]: https://github.com/go-gorm/postgres/blob/master/go.mod
+[gqlgen-dl]: https://gqlgen.com/reference/dataloaders/
+[dataloadgen]: https://github.com/vikstrous/dataloadgen
+[gql-id]: https://spec.graphql.org/October2021/#sec-ID
 [goose]: https://github.com/pressly/goose
 [atlas-ce]: https://atlasgo.io/community-edition
 [atlas-features]: https://atlasgo.io/features
