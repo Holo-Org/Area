@@ -14,4 +14,7 @@ The decisions behind the plan are in [`docs/adr/`](../adr/). The decisions still
 wayfinder map [Map: decisions the MVP depends on](https://github.com/Holo-Org/Area/issues/6). Each task
 that waits on one of them names it as a predecessor.
 
+Every stack and architecture decision is argued against its alternatives in a case, and the criteria every
+case argues against are in [Criteria for the stack cases](criteria.md).
+
 P1 to P4 are the four members of the team.
