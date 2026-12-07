@@ -88,6 +88,13 @@ A decision stands unless an alternative does better on a decisive criterion **an
 before the Final. Where an alternative is better on any criterion, the case says so plainly, and says why
 switching does not pay.
 
+Switching fits when it takes at most one hour of documentation changes and reopens at most two decisions
+already made. Anything larger does not fit the time left, and the decision stands.
+
+When the decisive criteria split, the alternative doing better on one and worse on another, the lead weighs
+them and writes down why one side wins, the security cost always among what is weighed. Without that written
+weighing in the alternative's favour, the decision stands.
+
 ## The criteria of each stack case
 
 ### 1. API contract
