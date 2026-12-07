@@ -1,0 +1,117 @@
+
+----------------------------------------------------------------
+6. INTROSPECTION (on for everyone)
+----------------------------------------------------------------
+
+== S6 full introspection query (graphql-js default, as GraphiQL sends it)   [decided]
+query (1717 chars): # graphql-js 16.x.x getIntrospectionQuery() with its defaults (typeDepth 9),
+# https://github.com/graphql/graphql-js/blob/16.x.x/src/utilities/getIntrospectionQuery.ts
+# The query GraphiQL sends to lo ...       kind
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+HTTP 200 | response 24263 bytes | 0.001356 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=1137 | Go allocations=1.1 MiB
+response has 20 types; the types AREA declares: Node NodeKind Query Run Service User Workflow
+
+== S6 full introspection query (no limits, reference)   [none]
+query (1717 chars): # graphql-js 16.x.x getIntrospectionQuery() with its defaults (typeDepth 9),
+# https://github.com/graphql/graphql-js/blob/16.x.x/src/utilities/getIntrospectionQuery.ts
+# The query GraphiQL sends to lo ...       kind
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+HTTP 200 | response 24263 bytes | 0.000849 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=1137 | Go allocations=1.1 MiB
+
+== S6 { __schema { queryType { name } } }   [decided]
+query: { __schema { queryType { name } } }
+HTTP 200 | response 52 bytes | 0.000424 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=3 | Go allocations=0 MiB
+
+== { __type(name: "Workflow") { name fields { name } } }   [decided]
+query: { __type(name: "Workflow") { name fields { name } } }
+HTTP 200 | response 190 bytes | 0.000408 s | accepted and executed: yes
+server: cost=4 | resolver calls=0 | fields executed=11 | Go allocations=0 MiB
+
+== S6 { __typename }   [decided]
+query: { __typename }
+HTTP 200 | response 31 bytes | 0.000364 s | accepted and executed: yes
+server: cost=1 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+Nested list fields of __Type, the walk the MaxIntrospectionDepth rule limits (3 levels of fields/interfaces/possibleTypes/inputFields):
+
+== S6 __type fields{type{fields{type{fields{name}}}}}   [decided]
+query: { __type(name: "Query") { fields { type { fields { type { fields { name } } } } } } }
+HTTP 422 | response 161 bytes | 0.000382 s | accepted and executed: no
+error: code=GRAPHQL_VALIDATION_FAILED message="Maximum introspection depth exceeded"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S6 __type fields{type{fields{name}}} (two levels)   [decided]
+query: { __type(name: "Query") { fields { type { fields { name } } } } }
+HTTP 200 | response 217 bytes | 0.000357 s | accepted and executed: yes
+server: cost=5 | resolver calls=0 | fields executed=14 | Go allocations=0 MiB
+
+Is the `__schema` subtree really free? N aliases of the same sub-walk (types{fields{type{fields{name}}}}), 19 tokens each:
+
+== S6 1 aliases of __schema{types{fields{type{fields{name}}}}}   [decided]
+query: { a1: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 2500 bytes | 0.000698 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=182 | Go allocations=0.4 MiB
+
+== S6 10 aliases of __schema{types{fields{type{fields{name}}}}}   [decided]
+query (634 chars): { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } a3: __schema { types { fields { type { fields { name } } } } } a4: __sch ... hema { types { fields { type { fields { name } } } } } a10: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 24911 bytes | 0.002766 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=1820 | Go allocations=3.7 MiB
+
+== S6 100 aliases of __schema{types{fields{type{fields{name}}}}}   [decided]
+query (6395 chars): { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } a3: __schema { types { fields { type { fields { name } } } } } a4: __sch ... ema { types { fields { type { fields { name } } } } } a100: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 249102 bytes | 0.020385 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=18200 | Go allocations=37.2 MiB
+
+== S6 250 aliases of __schema{types{fields{type{fields{name}}}}}   [decided]
+query (16145 chars): { a1: __schema { types { fields { type { fields { name } } } } } a2: __schema { types { fields { type { fields { name } } } } } a3: __schema { types { fields { type { fields { name } } } } } a4: __sch ... ema { types { fields { type { fields { name } } } } } a250: __schema { types { fields { type { fields { name } } } } } }
+HTTP 200 | response 622902 bytes | 0.046138 s | accepted and executed: yes
+server: cost=0 | resolver calls=0 | fields executed=45500 | Go allocations=94 MiB
+
+The same with __type(name: ...), which IS counted:
+
+== S6 10 aliases of __type(name:"Query"){fields{type{fields{name}}}}   [decided]
+query (664 chars): { a1: __type(name: "Query") { fields { type { fields { name } } } } a2: __type(name: "Query") { fields { type { fields { name } } } } a3: __type(name: "Query") { fields { type { fields { name } } } }  ... e: "Query") { fields { type { fields { name } } } } a10: __type(name: "Query") { fields { type { fields { name } } } } }
+HTTP 200 | response 2041 bytes | 0.000666 s | accepted and executed: yes
+server: cost=50 | resolver calls=0 | fields executed=140 | Go allocations=0.3 MiB
+
+== S6 100 aliases of __type(name:"Query"){fields{type{fields{name}}}}   [decided]
+query (6695 chars): { a1: __type(name: "Query") { fields { type { fields { name } } } } a2: __type(name: "Query") { fields { type { fields { name } } } } a3: __type(name: "Query") { fields { type { fields { name } } } }  ... : "Query") { fields { type { fields { name } } } } a100: __type(name: "Query") { fields { type { fields { name } } } } }
+HTTP 200 | response 20402 bytes | 0.003102 s | accepted and executed: yes
+server: cost=500 | resolver calls=0 | fields executed=1400 | Go allocations=3.3 MiB
+
+== S6 200 aliases of __type(name:"Query"){fields{type{fields{name}}}}   [decided]
+query (13495 chars): { a1: __type(name: "Query") { fields { type { fields { name } } } } a2: __type(name: "Query") { fields { type { fields { name } } } } a3: __type(name: "Query") { fields { type { fields { name } } } }  ... : "Query") { fields { type { fields { name } } } } a200: __type(name: "Query") { fields { type { fields { name } } } } }
+HTTP 200 | response 40902 bytes | 0.005825 s | accepted and executed: yes
+server: cost=1000 | resolver calls=0 | fields executed=2800 | Go allocations=6.7 MiB
+
+----------------------------------------------------------------
+6b. GRAPHIQL AND THE TRANSPORTS (POST only; GraphiQL is the GET page of the snippet)
+----------------------------------------------------------------
+GET /graphql -> HTTP 200 text/html; charset=UTF-8 3751; has jsdelivr script: 4 lines; has "data": 0
+GET /graphql?query=%7Bme%7Bid%7D%7D -> HTTP 200 text/html; charset=UTF-8 3751; has jsdelivr script: 4 lines; has "data": 0
+PUT /graphql -> HTTP 405 text/plain; charset=utf-8 19; has jsdelivr script: 0 lines; has "data": 0
+DELETE /graphql -> HTTP 405 text/plain; charset=utf-8 19; has jsdelivr script: 0 lines; has "data": 0
+OPTIONS /graphql -> HTTP 405 text/plain; charset=utf-8 19; has jsdelivr script: 0 lines; has "data": 0
+POST a JSON array (batching) -> HTTP 400: {"errors":[{"message":"json request body could not be decoded: json: cannot unmarshal array into Go value of type graphql.RawParams body:[{\"query\":\"{ me { id } }\"},{\"query\":\"{ me { id } }\"}]"}
+POST Content-Type application/graphql -> HTTP 400: {"errors":[{"message":"transport not supported"}],"data":null}

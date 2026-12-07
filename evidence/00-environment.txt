@@ -1,0 +1,10 @@
+date:        2026-12-07T18:49:45Z
+platform:    Darwin arm64
+go:          go version go1.27.4 darwin/arm64
+nixpkgs:     NixOS/nixpkgs 9166c1c574e359658c018c4a8a852ded7e553a18
+gqlgen:      github.com/99designs/gqlgen v0.17.98
+gqlparser:   github.com/vektah/gqlparser/v2 v2.5.64
+curl:        curl 8.23.0 (aarch64-apple-darwin25.6.0) libcurl/8.23.0 OpenSSL/3.5.9 zlib/1.4 brotli/1.2.1 zstd/1.5.7 libidn2/2.3.8 libpsl/0.23.3 libssh2/1.11.1 nghttp2/1.70.0 ngtcp2/1.26.0 nghttp3/1.19.0 mit-krb5/1.22.3
+jq:          jq-1.8.2
+seed data:   1 user, 50 workflows x (20 nodes, 100 runs, 3 services)
+limits:      none=:43101  decided=:43102 (64 KiB body, 5000 tokens, cost 1000)

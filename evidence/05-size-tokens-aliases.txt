@@ -1,0 +1,237 @@
+
+----------------------------------------------------------------
+5a. REQUEST SIZE (a valid request padded with trailing spaces)
+----------------------------------------------------------------
+
+== S5a 66560 bytes, Content-Length sent   [decided]
+HTTP 413 | response 23 bytes | 0.000362 s | accepted and executed: no
+error: code=- message="request body too large "
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S5a 66560 bytes, chunked (no Content-Length)   [decided]
+HTTP 413 | response 23 bytes | 0.000285 s | accepted and executed: no
+error: code=- message="request body too large "
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.1 MiB
+
+== S5a 65536 bytes, Content-Length sent   [decided]
+HTTP 200 | response 27 bytes | 0.000399 s | accepted and executed: yes
+server: cost=2 | resolver calls=1 | fields executed=2 | Go allocations=0.2 MiB
+        by resolver: {"Query.me":1}
+
+== S5a 65536 bytes, chunked (no Content-Length)   [decided]
+HTTP 200 | response 27 bytes | 0.000602 s | accepted and executed: yes
+server: cost=2 | resolver calls=1 | fields executed=2 | Go allocations=0.2 MiB
+        by resolver: {"Query.me":1}
+
+== S5a 65537 bytes, Content-Length sent   [decided]
+HTTP 413 | response 23 bytes | 0.000371 s | accepted and executed: no
+error: code=- message="request body too large "
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S5a 65537 bytes, chunked (no Content-Length)   [decided]
+HTTP 413 | response 23 bytes | 0.000339 s | accepted and executed: no
+error: code=- message="request body too large "
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.1 MiB
+
+== S5a 66560 bytes, no limits   [none]
+HTTP 200 | response 27 bytes | 0.000377 s | accepted and executed: yes
+server: cost=2 | resolver calls=1 | fields executed=2 | Go allocations=0.1 MiB
+        by resolver: {"Query.me":1}
+
+----------------------------------------------------------------
+5b. TOKEN LIMIT. { me { id id id ... } } with N times id: N+5 tokens before the end of input (to be checked below)
+----------------------------------------------------------------
+
+== S5b N=4990   [decided]
+query (14980 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.467611 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4991, which exceeds the limit of 1000"
+server: cost=4991 | resolver calls=0 | fields executed=0 | Go allocations=286.8 MiB
+
+== S5b N=4994   [decided]
+query (14992 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.475710 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4995, which exceeds the limit of 1000"
+server: cost=4995 | resolver calls=0 | fields executed=0 | Go allocations=287.3 MiB
+
+== S5b N=4995   [decided]
+query (14995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.477937 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4996, which exceeds the limit of 1000"
+server: cost=4996 | resolver calls=0 | fields executed=0 | Go allocations=287.4 MiB
+
+== S5b N=4996   [decided]
+query (14998 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.001032 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 5000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+== S5b N=4997   [decided]
+query (15001 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.001105 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 5000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+== S5b N=5000   [decided]
+query (15010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.002860 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 5000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+== S5b N=5001   [decided]
+query (15013 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.001033 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 5000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+== S5b N=5400   [decided]
+query (16210 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 422 | response 112 bytes | 0.001115 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded token limit of 5000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+The same query without any limit, N=5400:
+
+== S5b N=5400   [none]
+query (16210 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 27 bytes | 0.554358 s | accepted and executed: yes
+server: cost=5401 | resolver calls=1 | fields executed=2 | Go allocations=335.9 MiB
+        by resolver: {"Query.me":1}
+
+A long comment and a long string are one token each (research claim):
+
+== S5b 20,000-char comment   [decided]
+query (20016 chars): # xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ... xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+{ me { id } }
+HTTP 200 | response 27 bytes | 0.000626 s | accepted and executed: yes
+server: cost=2 | resolver calls=1 | fields executed=2 | Go allocations=0.2 MiB
+        by resolver: {"Query.me":1}
+
+== S5b 20,000-char string argument   [decided]
+query (20027 chars): { workflow(id: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ... xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") { id } }
+HTTP 200 | response 26 bytes | 0.000411 s | accepted and executed: yes
+server: cost=2 | resolver calls=1 | fields executed=1 | Go allocations=0.2 MiB
+        by resolver: {"Query.workflow":1}
+
+----------------------------------------------------------------
+5c. MANY ALIASES OF A CHEAP FIELD within 5,000 tokens (3 tokens per alias: name, colon, field)
+----------------------------------------------------------------
+
+== S5c 997 aliases of id   [decided]
+query (8875 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... a985: id a986: id a987: id a988: id a989: id a990: id a991: id a992: id a993: id a994: id a995: id a996: id a997: id } }
+HTTP 200 | response 11873 bytes | 0.003066 s | accepted and executed: yes
+server: cost=998 | resolver calls=1 | fields executed=998 | Go allocations=1.3 MiB
+        by resolver: {"Query.me":1}
+
+== S5c 998 aliases of id   [decided]
+query (8884 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... a986: id a987: id a988: id a989: id a990: id a991: id a992: id a993: id a994: id a995: id a996: id a997: id a998: id } }
+HTTP 200 | response 11885 bytes | 0.002968 s | accepted and executed: yes
+server: cost=999 | resolver calls=1 | fields executed=999 | Go allocations=1.3 MiB
+        by resolver: {"Query.me":1}
+
+== S5c 1000 aliases of id   [decided]
+query (8903 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... 988: id a989: id a990: id a991: id a992: id a993: id a994: id a995: id a996: id a997: id a998: id a999: id a1000: id } }
+HTTP 200 | response 151 bytes | 0.000867 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1001, which exceeds the limit of 1000"
+server: cost=1001 | resolver calls=0 | fields executed=0 | Go allocations=0.6 MiB
+
+== S5c 1600 aliases of id   [decided]
+query (14903 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... 89: id a1590: id a1591: id a1592: id a1593: id a1594: id a1595: id a1596: id a1597: id a1598: id a1599: id a1600: id } }
+HTTP 200 | response 151 bytes | 0.000893 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1601, which exceeds the limit of 1000"
+server: cost=1601 | resolver calls=0 | fields executed=0 | Go allocations=0.9 MiB
+
+== S5c 1600 aliases of id (no limit)   [none]
+query (14903 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... 89: id a1590: id a1591: id a1592: id a1593: id a1594: id a1595: id a1596: id a1597: id a1598: id a1599: id a1600: id } }
+HTTP 200 | response 19710 bytes | 0.004740 s | accepted and executed: yes
+server: cost=1601 | resolver calls=1 | fields executed=1601 | Go allocations=1.9 MiB
+        by resolver: {"Query.me":1}
+
+== S5c 1600 aliases of __typename   [decided]
+query (27703 chars): { me { a1: __typename a2: __typename a3: __typename a4: __typename a5: __typename a6: __typename a7: __typename a8: __typename a9: __typename a10: __typename a11: __typename a12: __typename a13: __typ ... typename a1595: __typename a1596: __typename a1597: __typename a1598: __typename a1599: __typename a1600: __typename } }
+HTTP 200 | response 151 bytes | 0.001236 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1601, which exceeds the limit of 1000"
+server: cost=1601 | resolver calls=0 | fields executed=0 | Go allocations=1.3 MiB
+
+Aliases of a list field, the bound on which is the cost: workflows(first: 100){id} costs 100 each.
+
+== S5c 5 aliases of workflows(first:100){id}   [decided]
+query: { me { a1: workflows(first: 100) { id } a2: workflows(first: 100) { id } a3: workflows(first: 100) { id } a4: workflows(first: 100) { id } a5: workflows(first: 100) { id } } }
+HTTP 200 | response 3257 bytes | 0.000681 s | accepted and executed: yes
+server: cost=501 | resolver calls=6 | fields executed=256 | Go allocations=0.4 MiB
+        by resolver: {"Query.me":1,"User.workflows":5}
+
+== S5c 9 aliases of workflows(first:100){id}   [decided]
+query: { me { a1: workflows(first: 100) { id } a2: workflows(first: 100) { id } a3: workflows(first: 100) { id } a4: workflows(first: 100) { id } a5: workflows(first: 100) { id } a6: workflows(first: 100) { id } a7: workflows(first: 100) { id } a8: workflows(first: 100) { id } a9: workflows(first: 100) { id } } }
+HTTP 200 | response 5849 bytes | 0.000795 s | accepted and executed: yes
+server: cost=901 | resolver calls=10 | fields executed=460 | Go allocations=0.8 MiB
+        by resolver: {"Query.me":1,"User.workflows":9}
+
+== S5c 10 aliases of workflows(first:100){id}   [decided]
+query: { me { a1: workflows(first: 100) { id } a2: workflows(first: 100) { id } a3: workflows(first: 100) { id } a4: workflows(first: 100) { id } a5: workflows(first: 100) { id } a6: workflows(first: 100) { id } a7: workflows(first: 100) { id } a8: workflows(first: 100) { id } a9: workflows(first: 100) { id } a10: workflows(first: 100) { id } } }
+HTTP 200 | response 151 bytes | 0.000409 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1001, which exceeds the limit of 1000"
+server: cost=1001 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S5c 11 aliases of workflows(first:100){id}   [decided]
+query: { me { a1: workflows(first: 100) { id } a2: workflows(first: 100) { id } a3: workflows(first: 100) { id } a4: workflows(first: 100) { id } a5: workflows(first: 100) { id } a6: workflows(first: 100) { id } a7: workflows(first: 100) { id } a8: workflows(first: 100) { id } a9: workflows(first: 100) { id } a10: workflows(first: 100) { id } a11: workflows(first: 100) { id } } }
+HTTP 200 | response 151 bytes | 0.000427 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1101, which exceeds the limit of 1000"
+server: cost=1101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+----------------------------------------------------------------
+5d. WHAT A 5,000-TOKEN REQUEST COSTS BEFORE THE COST LIMIT RUNS: the same field repeated N times
+----------------------------------------------------------------
+(Servers :43103 and :43104 have no cost probe, so the times are the stock server's. :43104 lacks the validation rule OverlappingFieldsCanBeMerged.)
+
+== S5d id x 500   [decided]
+query (1510 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 27 bytes | 0.006830 s | accepted and executed: yes
+server: cost=none | resolver calls=1 | fields executed=2 | Go allocations=3.1 MiB
+        by resolver: {"Query.me":1}
+
+== S5d id x 1000   [decided]
+query (3010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.019440 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1001, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=11.8 MiB
+
+== S5d id x 2000   [decided]
+query (6010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.075310 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 2001, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=46.4 MiB
+
+== S5d id x 4000   [decided]
+query (12010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.305294 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4001, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=184.5 MiB
+
+== S5d id x 4995   [decided]
+query (14995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.467569 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4996, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=287.2 MiB
+
+== S5d 1600 DISTINCT aliases of id (for comparison)   [decided]
+query (14903 chars): { me { a1: id a2: id a3: id a4: id a5: id a6: id a7: id a8: id a9: id a10: id a11: id a12: id a13: id a14: id a15: id a16: id a17: id a18: id a19: id a20: id a21: id a22: id a23: id a24: id a25: id a2 ... 89: id a1590: id a1591: id a1592: id a1593: id a1594: id a1595: id a1596: id a1597: id a1598: id a1599: id a1600: id } }
+HTTP 200 | response 151 bytes | 0.001134 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1601, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.9 MiB
+
+== S5d id x 2000, rule OverlappingFieldsCanBeMerged removed   [decided]
+query (6010 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.000770 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 2001, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.6 MiB
+
+== S5d id x 4995, rule OverlappingFieldsCanBeMerged removed   [decided]
+query (14995 chars): { me { id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id i ... id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id id } }
+HTTP 200 | response 151 bytes | 0.001543 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 4996, which exceeds the limit of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=1.6 MiB
+
+10 concurrent requests of id x 4995 on :43103 (this machine has 10 cores):
+each (HTTP status, seconds): 200 1.164347;200 1.205907;200 1.196146;200 1.195696;200 1.180787;200 1.176622;200 1.206010;200 1.188386;200 1.175320;200 1.222487;
+wall time for the 10: 1.241785 s

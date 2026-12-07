@@ -1,0 +1,26 @@
+
+----------------------------------------------------------------
+1. NO LIMITS: a deep cyclic query. K = number of runs levels (workflow -> runs -> workflow -> runs ...), first: 100
+----------------------------------------------------------------
+(Server :43101. Data: 50 workflows x 100 runs, so K=1 touches 5,000 runs, K=2 500,000, K=3 50,000,000.)
+
+== S1 K=1 workflows(first:100) runs(first:100)   [none]
+query: { me { workflows(first: 100) { id runs(first: 100) { id } } } }
+HTTP 200 | response 84822 bytes | 0.004759 s | accepted and executed: yes
+server: cost=10101 | resolver calls=52 | fields executed=5102 | Go allocations=9.2 MiB
+hand formula for the cost: 10101  (the probe computed 10101)
+
+== S1 K=2 workflows(first:100) runs(first:100)   [none]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } }
+HTTP 200 | response 8618922 bytes | 0.326320 s | accepted and executed: yes
+server: cost=1030101 | resolver calls=10052 | fields executed=520102 | Go allocations=906.7 MiB
+hand formula for the cost: 1030101  (the probe computed 1030101)
+
+== S1 K=3 workflows(first:1) runs(first:100)   [none]
+query: { me { workflows(first: 1) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } }
+HTTP 200 | response 16404044 bytes | 0.715841 s | accepted and executed: yes
+server: cost=1030302 | resolver calls=20203 | fields executed=1040404 | Go allocations=2039.9 MiB
+hand formula for the cost: 1030302  (the probe computed 1030302)
+
+NOT RUN: K=3 with workflows(first: 100): 50 x 100 x 100 x 100 = 50,000,000 run objects, 50 times the 1,000,000 of the
+K=3/first:1 run above (16 MB of JSON, 2 GiB of Go allocations): about 800 MB of JSON, 100 GiB of allocations. Cost it would be charged: 103030101.

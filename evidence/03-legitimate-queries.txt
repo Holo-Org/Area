@@ -1,0 +1,58 @@
+
+----------------------------------------------------------------
+3. THE BUILDER'S MAIN READ AND THE LIST PAGE, with the decided limits (cost limit 1,000)
+----------------------------------------------------------------
+
+== S3 builder: one workflow, its 20 nodes, latest 10 runs, its services   [decided]
+query: query Builder($id: ID!) { workflow(id: $id) { id name enabled nodes { id kind } runs(first: 10) { id status } services { id name } } }
+HTTP 200 | response 1208 bytes | 0.000402 s | accepted and executed: yes
+server: cost=84 | resolver calls=4 | fields executed=73 | Go allocations=0.1 MiB
+        by resolver: {"Query.workflow":1,"Workflow.nodes":1,"Workflow.runs":1,"Workflow.services":1}
+by hand: workflow 1 + 3 scalars + nodes 20 x 2 + runs 10 x 2 + services 10 x 2 = 84
+
+== S3 list page: first 20 workflows, name and enabled   [decided]
+query: { me { workflows(first: 20) { name enabled } } }
+HTTP 200 | response 792 bytes | 0.000457 s | accepted and executed: yes
+server: cost=41 | resolver calls=2 | fields executed=42 | Go allocations=0 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+by hand: me 1 + workflows 20 x 2 = 41
+
+== S3 builder, for reference   [none]
+query: query Builder($id: ID!) { workflow(id: $id) { id name enabled nodes { id kind } runs(first: 10) { id status } services { id name } } }
+HTTP 200 | response 1208 bytes | 0.000441 s | accepted and executed: yes
+server: cost=84 | resolver calls=4 | fields executed=73 | Go allocations=0.1 MiB
+        by resolver: {"Query.workflow":1,"Workflow.nodes":1,"Workflow.runs":1,"Workflow.services":1}
+
+----------------------------------------------------------------
+3b. HEADROOM: what a richer screen would cost (not required by the case; the real schema's fields are not known yet)
+----------------------------------------------------------------
+
+== S3b list page + each workflow's nodes{id kind}   [decided]
+query: { me { workflows(first: 20) { id name enabled nodes { id kind } } } }
+HTTP 200 | response 14863 bytes | 0.001213 s | accepted and executed: yes
+server: cost=861 | resolver calls=22 | fields executed=882 | Go allocations=1 MiB
+
+== S3b list page + nodes + services{id name}   [decided]
+query: { me { workflows(first: 20) { id name enabled nodes { id kind } services { id name } } } }
+HTTP 200 | response 151 bytes | 0.000357 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1261, which exceeds the limit of 1000"
+server: cost=1261 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+== S3b list page + latestRun{status}   [decided]
+query: { me { workflows(first: 20) { id name enabled latestRun { status } } } }
+HTTP 200 | response 1643 bytes | 0.000443 s | accepted and executed: yes
+server: cost=101 | resolver calls=22 | fields executed=102 | Go allocations=0.1 MiB
+
+== S3b list page, first: 100 (the cap) + latestRun{status}   [decided]
+query: { me { workflows(first: 100) { id name enabled latestRun { status } } } }
+HTTP 200 | response 4088 bytes | 0.000501 s | accepted and executed: yes
+server: cost=501 | resolver calls=52 | fields executed=252 | Go allocations=0.2 MiB
+
+== S3b list page + 10 runs per workflow   [decided]
+query: { me { workflows(first: 20) { id name runs(first: 10) { id status } } } }
+HTTP 200 | response 7843 bytes | 0.000914 s | accepted and executed: yes
+server: cost=441 | resolver calls=22 | fields executed=462 | Go allocations=0.5 MiB
+
+Extra scalar fields on a node in the builder's read (cost +20 each, since nodes x 20):
+largest number of extra scalars per node accepted: 45 (cost 982); 46 is refused (cost 1002).
+Equivalent: the builder has room for 47 scalar fields per node in total, with 20 nodes.

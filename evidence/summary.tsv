@@ -1,0 +1,103 @@
+S1 K=1 workflows(first:100) runs(first:100)	none	200	-	10101	52	5102	84822	0.004759	yes
+S1 K=2 workflows(first:100) runs(first:100)	none	200	-	1030101	10052	520102	8618922	0.326320	yes
+S1 K=3 workflows(first:1) runs(first:100)	none	200	-	1030302	20203	1040404	16404044	0.715841	yes
+S2 K=1 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	10101	0	0	152	0.000936	no
+S2 K=2 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1030101	0	0	154	0.000360	no
+S2 K=3 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	103030101	0	0	156	0.000398	no
+S2 K=4 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	10303030101	0	0	158	0.000398	no
+S2 K=5 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1030303030101	0	0	160	0.000432	no
+S2 K=6 workflows(first:100) runs(first:100)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	103030303030101	0	0	162	0.000525	no
+S2 K=3 workflows(first:1) runs(first:100)  (the one that ran unlimited)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1030302	0	0	154	0.000422	no
+S2c workflows	decided	200	-	21	2	22	282	0.000432	yes
+S2c workflows(first: 0)	decided	200	-	3	2	2	32	0.000428	yes
+S2c workflows(first: -1)	decided	200	-	3	2	2	127	0.000357	no
+S2c workflows(first: 100000)	decided	200	-	101	2	52	672	0.000420	yes
+S2c workflows(first: 100)	decided	200	-	101	2	52	672	0.000424	yes
+S2c workflows(first: $n) with n=100	decided	200	-	101	2	52	672	0.000415	yes
+S2c nested workflows(first: $n) runs(first: $n) with n=100	decided	200	COMPLEXITY_LIMIT_EXCEEDED	10001	0	0	152	0.000350	no
+S3 builder: one workflow, its 20 nodes, latest 10 runs, its services	decided	200	-	84	4	73	1208	0.000402	yes
+S3 list page: first 20 workflows, name and enabled	decided	200	-	41	2	42	792	0.000457	yes
+S3 builder, for reference	none	200	-	84	4	73	1208	0.000441	yes
+S3b list page + each workflow's nodes{id kind}	decided	200	-	861	22	882	14863	0.001213	yes
+S3b list page + nodes + services{id name}	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1261	0	0	151	0.000357	no
+S3b list page + latestRun{status}	decided	200	-	101	22	102	1643	0.000443	yes
+S3b list page, first: 100 (the cap) + latestRun{status}	decided	200	-	501	52	252	4088	0.000501	yes
+S3b list page + 10 runs per workflow	decided	200	-	441	22	462	7843	0.000914	yes
+S4 hops=30	none	200	-	32	31	32	438	0.000516	yes
+S4 hops=30	decided	200	-	32	31	32	438	0.000433	yes
+S4 hops=50	none	200	-	52	51	52	708	0.000499	yes
+S4 hops=50	decided	200	-	52	51	52	708	0.000523	yes
+S4 hops=100	none	200	-	102	101	102	1383	0.000650	yes
+S4 hops=100	decided	200	-	102	101	102	1383	0.001014	yes
+S4 hops=300	none	200	-	302	301	302	4083	0.001827	yes
+S4 hops=300	decided	200	-	302	301	302	4083	0.002319	yes
+S4 hops=998 (deepest accepted)	decided	200	-	1000	999	1000	13506	0.012557	yes
+S4 hops=999 (first refused)	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	162	0.000795	no
+S4 hops=1100	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	162	0.000847	no
+S4 hops=1100 (no limit)	none	422	GRAPHQL_PARSE_FAILED	none	0	0	162	0.000848	no
+S4 hops=5000 (no limit)	none	422	GRAPHQL_PARSE_FAILED	none	0	0	162	0.000779	no
+S5a 66560 bytes, Content-Length sent	decided	413	-	none	0	0	23	0.000362	no
+S5a 66560 bytes, chunked (no Content-Length)	decided	413	-	none	0	0	23	0.000285	no
+S5a 65536 bytes, Content-Length sent	decided	200	-	2	1	2	27	0.000399	yes
+S5a 65536 bytes, chunked (no Content-Length)	decided	200	-	2	1	2	27	0.000602	yes
+S5a 65537 bytes, Content-Length sent	decided	413	-	none	0	0	23	0.000371	no
+S5a 65537 bytes, chunked (no Content-Length)	decided	413	-	none	0	0	23	0.000339	no
+S5a 66560 bytes, no limits	none	200	-	2	1	2	27	0.000377	yes
+S5b N=4990	decided	200	COMPLEXITY_LIMIT_EXCEEDED	4991	0	0	151	0.467611	no
+S5b N=4994	decided	200	COMPLEXITY_LIMIT_EXCEEDED	4995	0	0	151	0.475710	no
+S5b N=4995	decided	200	COMPLEXITY_LIMIT_EXCEEDED	4996	0	0	151	0.477937	no
+S5b N=4996	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.001032	no
+S5b N=4997	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.001105	no
+S5b N=5000	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.002860	no
+S5b N=5001	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.001033	no
+S5b N=5400	decided	422	GRAPHQL_PARSE_FAILED	none	0	0	112	0.001115	no
+S5b N=5400	none	200	-	5401	1	2	27	0.554358	yes
+S5b 20,000-char comment	decided	200	-	2	1	2	27	0.000626	yes
+S5b 20,000-char string argument	decided	200	-	2	1	1	26	0.000411	yes
+S5c 997 aliases of id	decided	200	-	998	1	998	11873	0.003066	yes
+S5c 998 aliases of id	decided	200	-	999	1	999	11885	0.002968	yes
+S5c 1000 aliases of id	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1001	0	0	151	0.000867	no
+S5c 1600 aliases of id	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1601	0	0	151	0.000893	no
+S5c 1600 aliases of id (no limit)	none	200	-	1601	1	1601	19710	0.004740	yes
+S5c 1600 aliases of __typename	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1601	0	0	151	0.001236	no
+S5c 5 aliases of workflows(first:100){id}	decided	200	-	501	6	256	3257	0.000681	yes
+S5c 9 aliases of workflows(first:100){id}	decided	200	-	901	10	460	5849	0.000795	yes
+S5c 10 aliases of workflows(first:100){id}	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1001	0	0	151	0.000409	no
+S5c 11 aliases of workflows(first:100){id}	decided	200	COMPLEXITY_LIMIT_EXCEEDED	1101	0	0	151	0.000427	no
+S5d id x 500	decided	200	-	none	1	2	27	0.006830	yes
+S5d id x 1000	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.019440	no
+S5d id x 2000	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.075310	no
+S5d id x 4000	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.305294	no
+S5d id x 4995	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.467569	no
+S5d 1600 DISTINCT aliases of id (for comparison)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.001134	no
+S5d id x 2000, rule OverlappingFieldsCanBeMerged removed	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.000770	no
+S5d id x 4995, rule OverlappingFieldsCanBeMerged removed	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.001543	no
+S6 full introspection query (graphql-js default, as GraphiQL sends it)	decided	200	-	0	0	1137	24263	0.001356	yes
+S6 full introspection query (no limits, reference)	none	200	-	0	0	1137	24263	0.000849	yes
+S6 { __schema { queryType { name } } }	decided	200	-	0	0	3	52	0.000424	yes
+{ __type(name: "Workflow") { name fields { name } } }	decided	200	-	4	0	11	190	0.000408	yes
+S6 { __typename }	decided	200	-	1	0	0	31	0.000364	yes
+S6 __type fields{type{fields{type{fields{name}}}}}	decided	422	GRAPHQL_VALIDATION_FAILED	none	0	0	161	0.000382	no
+S6 __type fields{type{fields{name}}} (two levels)	decided	200	-	5	0	14	217	0.000357	yes
+S6 1 aliases of __schema{types{fields{type{fields{name}}}}}	decided	200	-	0	0	182	2500	0.000698	yes
+S6 10 aliases of __schema{types{fields{type{fields{name}}}}}	decided	200	-	0	0	1820	24911	0.002766	yes
+S6 100 aliases of __schema{types{fields{type{fields{name}}}}}	decided	200	-	0	0	18200	249102	0.020385	yes
+S6 250 aliases of __schema{types{fields{type{fields{name}}}}}	decided	200	-	0	0	45500	622902	0.046138	yes
+S6 10 aliases of __type(name:"Query"){fields{type{fields{name}}}}	decided	200	-	50	0	140	2041	0.000666	yes
+S6 100 aliases of __type(name:"Query"){fields{type{fields{name}}}}	decided	200	-	500	0	1400	20402	0.003102	yes
+S6 200 aliases of __type(name:"Query"){fields{type{fields{name}}}}	decided	200	-	1000	0	2800	40902	0.005825	yes
+S7a fragment chain, 1 levels, first: 100	decided	200	-	101	2	102	1624	0.000526	yes
+S7a fragment chain, 2 levels, first: 100	decided	200	COMPLEXITY_LIMIT_EXCEEDED	10201	0	0	152	0.000393	no
+S7a fragment chain, 4 levels, first: 100	decided	200	COMPLEXITY_LIMIT_EXCEEDED	102020201	0	0	156	0.000329	no
+S7b fragment bomb, 8 levels (2^8 spreads)	decided	200	-	none	1	2	33	0.000446	yes
+S7b fragment bomb, 12 levels (2^12 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	151	0.000629	no
+S7b fragment bomb, 16 levels (2^16 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	152	0.003928	no
+S7b fragment bomb, 20 levels (2^20 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	154	0.055599	no
+S7b fragment bomb, 22 levels (2^22 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	154	0.218809	no
+S7b fragment bomb, 24 levels (2^24 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	155	0.855709	no
+S7b fragment bomb, 26 levels (2^26 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	155	3.388526	no
+S7b fragment bomb, 28 levels (2^28 spreads)	decided	200	COMPLEXITY_LIMIT_EXCEEDED	none	0	0	156	13.566153	no
+S7c fragment bomb, 20 levels (2^20 spreads), no limit	none	200	-	none	1	2	33	0.000519	yes
+S7c fragment bomb, 24 levels (2^24 spreads), no limit	none	200	-	none	1	2	33	0.000509	yes
+S7c fragment bomb, 28 levels (2^28 spreads), no limit	none	200	-	none	1	2	33	0.000580	yes
+S7c fragment bomb, 40 levels (2^40 spreads), no limit	none	200	-	none	1	2	33	0.000699	yes

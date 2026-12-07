@@ -1,0 +1,36 @@
+enum NodeKind { TRIGGER REACTION CONDITION }
+
+type Service { id: ID! name: String! }
+
+type Node { id: ID! kind: NodeKind! }
+
+type Run {
+  id: ID!
+  status: String!
+  workflow: Workflow!
+}
+
+type Workflow {
+  id: ID!
+  name: String!
+  enabled: Boolean!
+  owner: User!
+  nodes: [Node!]!
+  runs(first: Int): [Run!]!
+  services: [Service!]!
+  # Not in the task's slice: a single-object edge, added for scenario 4
+  # (a chain of single objects with no list: latestRun.workflow.latestRun...).
+  latestRun: Run
+}
+
+type User {
+  id: ID!
+  email: String!
+  workflows(first: Int): [Workflow!]!
+}
+
+type Query {
+  me: User!
+  # Not in the task's slice: the builder's entry point (scenario 3).
+  workflow(id: ID!): Workflow
+}

@@ -1,0 +1,112 @@
+
+----------------------------------------------------------------
+2. DECIDED LIMITS: the same queries
+----------------------------------------------------------------
+
+== S2 K=1 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id } } } }
+HTTP 200 | response 152 bytes | 0.000936 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 10101, which exceeds the limit of 1000"
+server: cost=10101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 10101 | probe: 10101 | hand formula: 10101
+
+== S2 K=2 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } }
+HTTP 200 | response 154 bytes | 0.000360 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1030101, which exceeds the limit of 1000"
+server: cost=1030101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 1030101 | probe: 1030101 | hand formula: 1030101
+
+== S2 K=3 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } }
+HTTP 200 | response 156 bytes | 0.000398 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 103030101, which exceeds the limit of 1000"
+server: cost=103030101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 103030101 | probe: 103030101 | hand formula: 103030101
+
+== S2 K=4 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } } } }
+HTTP 200 | response 158 bytes | 0.000398 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 10303030101, which exceeds the limit of 1000"
+server: cost=10303030101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 10303030101 | probe: 10303030101 | hand formula: 10303030101
+
+== S2 K=5 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } } } } } }
+HTTP 200 | response 160 bytes | 0.000432 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1030303030101, which exceeds the limit of 1000"
+server: cost=1030303030101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 1030303030101 | probe: 1030303030101 | hand formula: 1030303030101
+
+== S2 K=6 workflows(first:100) runs(first:100)   [decided]
+query: { me { workflows(first: 100) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } } } } } } } }
+HTTP 200 | response 162 bytes | 0.000525 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 103030303030101, which exceeds the limit of 1000"
+server: cost=103030303030101 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+stock extension's number: 103030303030101 | probe: 103030303030101 | hand formula: 103030303030101
+
+== S2 K=3 workflows(first:1) runs(first:100)  (the one that ran unlimited)   [decided]
+query: { me { workflows(first: 1) { id runs(first: 100) { id workflow { id runs(first: 100) { id workflow { id runs(first: 100) { id } } } } } } } }
+HTTP 200 | response 154 bytes | 0.000422 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 1030302, which exceeds the limit of 1000"
+server: cost=1030302 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB
+
+----------------------------------------------------------------
+2b. HOW DEEP CAN A QUERY GO UNDER THE COST LIMIT? Same first at every level (N), largest K accepted
+----------------------------------------------------------------
+(K runs levels = 2K list/object hops below workflows. Bisection between K=1 and K=400.)
+
+N    max K accepted | cost at max K | fields executed | next K: code, message
+1    K=333 | cost 999 | 1333 fields | K=334: COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 1002, which exceeds the limit of 1000
+2    K=6 | cost 503 | 630 fields | K=7: COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 1015, which exceeds the limit of 1000
+3    K=4 | cost 598 | 719 fields | K=5: COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 1813, which exceeds the limit of 1000
+5    K=2 | cost 206 | 237 fields | K=3: COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 1081, which exceeds the limit of 1000
+10   K=1 | cost 111 | 122 fields | K=2: COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 1311, which exceeds the limit of 1000
+100  none: even K=1 is refused (cost 10101): COMPLEXITY_LIMIT_EXCEEDED: operation has complexity 10101, which exceeds the limit of 1000
+
+----------------------------------------------------------------
+2c. EDGE CASES OF `first` (the cap, omission, zero, negative, variables)
+----------------------------------------------------------------
+
+== S2c workflows   [decided]
+query: { me { workflows { id } } }
+HTTP 200 | response 282 bytes | 0.000432 s | accepted and executed: yes
+server: cost=21 | resolver calls=2 | fields executed=22 | Go allocations=0 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c workflows(first: 0)   [decided]
+query: { me { workflows(first: 0) { id } } }
+HTTP 200 | response 32 bytes | 0.000428 s | accepted and executed: yes
+server: cost=3 | resolver calls=2 | fields executed=2 | Go allocations=0 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c workflows(first: -1)   [decided]
+query: { me { workflows(first: -1) { id } } }
+HTTP 200 | response 127 bytes | 0.000357 s | accepted and executed: no
+error: code=- message="first must not be negative"
+server: cost=3 | resolver calls=2 | fields executed=2 | Go allocations=0 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c workflows(first: 100000)   [decided]
+query: { me { workflows(first: 100000) { id } } }
+HTTP 200 | response 672 bytes | 0.000420 s | accepted and executed: yes
+server: cost=101 | resolver calls=2 | fields executed=52 | Go allocations=0.1 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c workflows(first: 100)   [decided]
+query: { me { workflows(first: 100) { id } } }
+HTTP 200 | response 672 bytes | 0.000424 s | accepted and executed: yes
+server: cost=101 | resolver calls=2 | fields executed=52 | Go allocations=0.1 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c workflows(first: $n) with n=100   [decided]
+query: query($n: Int) { me { workflows(first: $n) { id } } }
+HTTP 200 | response 672 bytes | 0.000415 s | accepted and executed: yes
+server: cost=101 | resolver calls=2 | fields executed=52 | Go allocations=0.1 MiB
+        by resolver: {"Query.me":1,"User.workflows":1}
+
+== S2c nested workflows(first: $n) runs(first: $n) with n=100   [decided]
+query: query($n: Int) { me { workflows(first: $n) { runs(first: $n) { id } } } }
+HTTP 200 | response 152 bytes | 0.000350 s | accepted and executed: no
+error: code=COMPLEXITY_LIMIT_EXCEEDED message="operation has complexity 10001, which exceeds the limit of 1000"
+server: cost=10001 | resolver calls=0 | fields executed=0 | Go allocations=0 MiB

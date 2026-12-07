@@ -1,0 +1,75 @@
+
+----------------------------------------------------------------
+4. A CHAIN OF SINGLE OBJECTS, NO LIST: workflow -> latestRun -> workflow -> latestRun ... (latestRun is added to the slice for this)
+----------------------------------------------------------------
+
+== S4 hops=30   [none]
+query (434 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ... kflow { latestRun { workflow { latestRun { workflow { id } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 438 bytes | 0.000516 s | accepted and executed: yes
+server: cost=32 | resolver calls=31 | fields executed=32 | Go allocations=0.1 MiB
+
+== S4 hops=30   [decided]
+query (434 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ... kflow { latestRun { workflow { latestRun { workflow { id } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 438 bytes | 0.000433 s | accepted and executed: yes
+server: cost=32 | resolver calls=31 | fields executed=32 | Go allocations=0.1 MiB
+
+== S4 hops=50   [none]
+query (704 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  { workflow { id } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 708 bytes | 0.000499 s | accepted and executed: yes
+server: cost=52 | resolver calls=51 | fields executed=52 | Go allocations=0.2 MiB
+
+== S4 hops=50   [decided]
+query (704 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  { workflow { id } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 708 bytes | 0.000523 s | accepted and executed: yes
+server: cost=52 | resolver calls=51 | fields executed=52 | Go allocations=0.2 MiB
+
+== S4 hops=100   [none]
+query (1379 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 1383 bytes | 0.000650 s | accepted and executed: yes
+server: cost=102 | resolver calls=101 | fields executed=102 | Go allocations=0.5 MiB
+
+== S4 hops=100   [decided]
+query (1379 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 1383 bytes | 0.001014 s | accepted and executed: yes
+server: cost=102 | resolver calls=101 | fields executed=102 | Go allocations=0.5 MiB
+
+== S4 hops=300   [none]
+query (4079 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 4083 bytes | 0.001827 s | accepted and executed: yes
+server: cost=302 | resolver calls=301 | fields executed=302 | Go allocations=3.2 MiB
+
+== S4 hops=300   [decided]
+query (4079 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 4083 bytes | 0.002319 s | accepted and executed: yes
+server: cost=302 | resolver calls=301 | fields executed=302 | Go allocations=3.2 MiB
+
+Boundary on the decided server (bisection between 300 and 2,000 hops):
+
+== S4 hops=998 (deepest accepted)   [decided]
+query (13502 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 200 | response 13506 bytes | 0.012557 s | accepted and executed: yes
+server: cost=1000 | resolver calls=999 | fields executed=1000 | Go allocations=30.8 MiB
+
+== S4 hops=999 (first refused)   [decided]
+query (13516 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 422 | response 162 bytes | 0.000795 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded maximum nesting depth of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.3 MiB
+
+== S4 hops=1100   [decided]
+query (14879 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 422 | response 162 bytes | 0.000847 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded maximum nesting depth of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.3 MiB
+
+== S4 hops=1100 (no limit)   [none]
+query (14879 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 422 | response 162 bytes | 0.000848 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded maximum nesting depth of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.3 MiB
+
+== S4 hops=5000 (no limit)   [none]
+query (67529 chars): { workflow(id: "w1") { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { workflow { latestRun { work ...  } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } }
+HTTP 422 | response 162 bytes | 0.000779 s | accepted and executed: no
+error: code=GRAPHQL_PARSE_FAILED message="exceeded maximum nesting depth of 1000"
+server: cost=none | resolver calls=0 | fields executed=0 | Go allocations=0.7 MiB
