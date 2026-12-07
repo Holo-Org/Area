@@ -1,0 +1,124 @@
+==== versions
+3.54.0 2026-10-09 15:46:58 be8d059e9a49089ab2dce5ed26dd87aaf598fdc5fbe0b107c0dd758464bcalt1 (64-bit)
+Python 3.14.10
+host: Darwin arm64
+python 3.14.10, sqlite library 3.54.0
+
+==== 1. no mitigation: the process that can write the file
+  -- DML as the application
+  ALLOWED  INSERT INTO users (email) VALUES ('b@example.org')
+  ALLOWED  UPDATE users SET email = 'b2@example.org' WHERE email = 'b@example.org'
+  ALLOWED  DELETE FROM users WHERE email = 'b2@example.org'
+  ALLOWED  SELECT count(*) FROM users -> 1
+  -- the schema statements, same connection, same file, no credentials
+  ALLOWED  CREATE TABLE evil (id INTEGER)
+  ALLOWED  ALTER TABLE users ADD COLUMN evil INTEGER
+  ALLOWED  ALTER TABLE users RENAME TO users_old
+  ALLOWED  ALTER TABLE users_old RENAME TO users
+  ALLOWED  CREATE INDEX evil_idx ON users (created_at)
+  ALLOWED  DROP INDEX evil_idx
+  ALLOWED  CREATE VIEW evil_v AS SELECT 1
+  ALLOWED  CREATE TRIGGER evil_t BEFORE INSERT ON users BEGIN SELECT 1; END
+  ALLOWED  DROP TABLE workflows
+  ALLOWED  DELETE FROM users  (TRUNCATE has no separate right)
+  tables and indexes now: ['evil', 'users']
+  -- a second process, no Python, only the file path
+  sqlite3 area.db 'DROP TABLE users' -> exit 0, stderr=''
+  sqlite3 area.db .tables -> 'workflows'
+  -- there is no GRANT, no role, no user in the SQL language
+  REFUSED  GRANT SELECT, INSERT ON users TO area_app
+           sqlite3.OperationalError: near "GRANT": syntax error
+  REFUSED  CREATE ROLE area_app
+           sqlite3.OperationalError: near "ROLE": syntax error
+  REFUSED  CREATE USER area_app
+           sqlite3.OperationalError: near "USER": syntax error
+  -- the one real boundary is the file's permission bits: whoever can write the file can do all of the above
+  REFUSED  INSERT INTO users (email) VALUES ('c@example.org')
+           sqlite3.OperationalError: attempt to write a readonly database
+  REFUSED  DROP TABLE users
+           sqlite3.OperationalError: attempt to write a readonly database
+
+==== 2. PRAGMA query_only=ON
+  ALLOWED  PRAGMA query_only=ON
+  REFUSED  INSERT INTO users (email) VALUES ('b@example.org')
+           sqlite3.OperationalError: attempt to write a readonly database
+  REFUSED  UPDATE users SET email = 'x@example.org'
+           sqlite3.OperationalError: attempt to write a readonly database
+  REFUSED  CREATE TABLE evil (id INTEGER)
+           sqlite3.OperationalError: attempt to write a readonly database
+  REFUSED  DROP TABLE workflows
+           sqlite3.OperationalError: attempt to write a readonly database
+  ALLOWED  SELECT count(*) FROM users
+  -- and the same connection takes it off again:
+  ALLOWED  PRAGMA query_only=OFF
+  ALLOWED  DROP TABLE workflows
+  tables and indexes now: ['users']
+
+==== 3. SQLITE_DBCONFIG_DEFENSIVE (Connection.setconfig, Python 3.12+)
+  getconfig(DEFENSIVE) by default: False
+  -- before: the 'drop a table without DROP TABLE' trick works
+  ALLOWED  PRAGMA writable_schema=ON
+  ALLOWED  DELETE FROM sqlite_schema WHERE name = 'workflows'  (a DROP that DDL hooks never see)
+  after reopening the file, tables: <cannot read the schema: DatabaseError: malformed database schema (sqlite_autoindex_workflows_1) - orphan index>
+  integrity_check: malformed database schema (sqlite_autoindex_workflows_1) - orphan index
+  getconfig(DEFENSIVE) after setconfig(True): True
+  -- after: the file-corruption routes are closed
+  ALLOWED  PRAGMA writable_schema=ON
+  REFUSED  DELETE FROM sqlite_schema WHERE name = 'workflows'
+           sqlite3.OperationalError: table sqlite_master may not be modified
+  REFUSED  UPDATE sqlite_schema SET sql = ...
+           sqlite3.OperationalError: table sqlite_master may not be modified
+  -- but ordinary DDL is not what DEFENSIVE is about:
+  ALLOWED  CREATE TABLE evil (id INTEGER)
+  ALLOWED  ALTER TABLE users ADD COLUMN evil INTEGER
+  ALLOWED  DROP TABLE workflows
+  tables and indexes now: ['evil', 'users']
+  -- the connection can turn the flag off again:
+  getconfig(DEFENSIVE) after setconfig(False): False
+  -- the flag belongs to one connection; another connection to the same file is not defensive:
+  c1 defensive=True, c2 defensive=False
+  ALLOWED  c2: PRAGMA writable_schema=ON
+
+==== 4. Connection.set_authorizer: allow DML only
+  -- DML as the application, authorizer installed
+  ALLOWED  INSERT INTO users (email) VALUES ('b@example.org')
+  ALLOWED  UPDATE users SET email = 'b2@example.org' WHERE email = 'b@example.org'
+  ALLOWED  DELETE FROM users WHERE email = 'b2@example.org'
+  ALLOWED  SELECT count(*) FROM users -> 1
+  -- DDL
+  REFUSED  CREATE TABLE evil (id INTEGER)
+           sqlite3.DatabaseError: not authorized
+  REFUSED  ALTER TABLE users ADD COLUMN evil INTEGER
+           sqlite3.DatabaseError: not authorized
+  REFUSED  ALTER TABLE users RENAME TO users_old
+           sqlite3.DatabaseError: not authorized
+  REFUSED  CREATE INDEX evil_idx ON users (created_at)
+           sqlite3.DatabaseError: not authorized
+  REFUSED  CREATE VIEW evil_v AS SELECT 1
+           sqlite3.DatabaseError: not authorized
+  REFUSED  CREATE TRIGGER evil_t BEFORE INSERT ON users BEGIN SELECT 1; END
+           sqlite3.DatabaseError: not authorized
+  REFUSED  DROP TABLE workflows
+           sqlite3.DatabaseError: not authorized
+  what the callback was asked for DROP TABLE: [('SQLITE_DELETE', 'sqlite_master', None), ('SQLITE_DROP_TABLE', 'workflows', None)]
+  -- the other routes to the schema
+  REFUSED  PRAGMA writable_schema=ON
+           sqlite3.DatabaseError: not authorized
+  REFUSED  ATTACH DATABASE ':memory:' AS other
+           sqlite3.DatabaseError: not authorized
+  REFUSED  VACUUM
+           sqlite3.DatabaseError: authorization denied
+  REFUSED  REINDEX
+           sqlite3.DatabaseError: not authorized
+  tables and indexes now: ['users', 'workflows']
+  -- the same process, bypassing its own authorizer:
+  REFUSED  (authorizer still on) DROP TABLE workflows
+           sqlite3.DatabaseError: not authorized
+  c.set_authorizer(None)
+  ALLOWED  DROP TABLE workflows
+  tables and indexes now: ['users']
+  -- a second connection opened by the same process has no authorizer:
+  ALLOWED  sqlite3.connect(DB) -> DROP TABLE workflows
+  -- a second process has none either:
+  sqlite3 area.db 'DROP TABLE users' -> exit 0, stderr=''
+  sqlite3 area.db .tables -> 'workflows'

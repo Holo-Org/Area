@@ -1,0 +1,328 @@
+
+==== versions
+db version v8.3.17
+    "gitVersion": "0e98d1f48d12e4364176246ea81ff9583c48739b",
+mongosh 2.14.3
+host: Darwin arm64
+
+==== access control is on: an unauthenticated client can do nothing
+Unauthorized: not authorized on area to execute command { listCollections: 1, filter: {}, cursor: {}, nameOnly: true, authorizedCollections: false, lsid: { id: UUID("5fe8f871-021d-4d65-a6b7-99f536ceaf05") }, $db: "area" }
+
+==== first user, through the localhost exception
+created admin (root)
+
+==== ...and the exception is spent: a second unauthenticated createUser
+Unauthorized: Command createUser requires authentication
+
+==== mongosh -u admin (authenticationDatabase admin) --file 10-roles.js
+built-in readWrite on area, actions for the whole database (collection ""):
+[
+  'changeStream',
+  'cleanupStructuredEncryptionData',
+  'collStats',
+  'compactStructuredEncryptionData',
+  'convertToCapped',
+  'createCollection',
+  'createIndex',
+  'createSearchIndexes',
+  'dbHash',
+  'dbStats',
+  'dropCollection',
+  'dropIndex',
+  'dropSearchIndex',
+  'find',
+  'insert',
+  'killCursors',
+  'listCollections',
+  'listIndexes',
+  'listSearchIndexes',
+  'performRawDataOperations',
+  'planCacheRead',
+  'remove',
+  'renameCollectionSameDB',
+  'update',
+  'updateSearchIndex'
+]
+users:
+[
+  {
+    user: 'area_app_dml',
+    roles: [
+      {
+        role: 'area_dml',
+        db: 'area'
+      }
+    ]
+  },
+  {
+    user: 'area_app_rw',
+    roles: [
+      {
+        role: 'readWrite',
+        db: 'area'
+      }
+    ]
+  },
+  {
+    user: 'area_app_scoped',
+    roles: [
+      {
+        role: 'area_dml_scoped',
+        db: 'area'
+      }
+    ]
+  },
+  {
+    user: 'area_owner',
+    roles: [
+      {
+        role: 'dbOwner',
+        db: 'area'
+      }
+    ]
+  }
+]
+custom roles:
+[
+  {
+    role: 'area_dml',
+    privileges: [
+      {
+        resource: {
+          db: 'area',
+          collection: ''
+        },
+        actions: [
+          'find',
+          'insert',
+          'remove',
+          'update'
+        ]
+      }
+    ]
+  },
+  {
+    role: 'area_dml_scoped',
+    privileges: [
+      {
+        resource: {
+          db: 'area',
+          collection: 'users'
+        },
+        actions: [
+          'find',
+          'insert',
+          'remove',
+          'update'
+        ]
+      },
+      {
+        resource: {
+          db: 'area',
+          collection: 'workflows'
+        },
+        actions: [
+          'find',
+          'insert',
+          'remove',
+          'update'
+        ]
+      }
+    ]
+  }
+]
+
+==== mongosh -u area_owner (authenticationDatabase area) --file 20-migration.js
+collections: ["workflows","users"]
+users indexes: ["_id_","email_1 (unique)"]
+
+==== VARIANT area_app_rw
+-- reset: the migration runs again as area_owner
+collections: ["users","workflows"]
+users indexes: ["_id_","email_1 (unique)"]
+
+==== mongosh -u area_app_rw (authenticationDatabase area) --file 30-app.js
+connected as: [{"user":"area_app_rw","db":"area"}] roles: [{"role":"readWrite","db":"area"}]
+-- DML
+  ALLOWED  users.insertOne  -> true
+  ALLOWED  workflows.insertOne  -> true
+  ALLOWED  users.find  -> "2 docs"
+  ALLOWED  users.updateOne  -> 1
+  ALLOWED  users.deleteOne  -> 1
+  REFUSED  users.insertOne duplicate email (the unique index holds)
+           MongoServerError (11000): E11000 duplicate key error collection: area.users index: email_1 dup key: { email: "a@example.org" }
+  REFUSED  users.insertOne with the wrong type (the validator holds)
+           MongoServerError (121): Document failed validation
+-- creating collections
+  ALLOWED  createCollection('evil')  -> {"ok":1}
+  ALLOWED  insertOne into a collection that does not exist (implicit creation)  -> true
+  ALLOWED  createView  -> {"ok":1}
+-- indexes
+  ALLOWED  createIndex({ created_at: 1 })  -> "created_at_1"
+  ALLOWED  dropIndex('created_at_1')  -> {"nIndexesWas":3,"ok":1}
+  ALLOWED  createIndex on workflows  -> "evil_idx"
+  ALLOWED  dropIndex('evil_idx')  -> {"nIndexesWas":3,"ok":1}
+-- changing a collection
+  REFUSED  collMod: validationLevel off (the ALTER TABLE of MongoDB)
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validationLevel: "off", lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "area" }
+  REFUSED  collMod: validator removed
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validator: {}, lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "area" }
+  ALLOWED  renameCollection workflows -> workflows_old  -> {"ok":1}
+  ALLOWED  renameCollection back  -> {"ok":1}
+  ALLOWED  convertToCapped  -> {"ok":1}
+-- the constraints: drop the unique index, then insert the duplicate
+  ALLOWED  dropIndex('email_1')  -> {"nIndexesWas":2,"ok":1}
+  ALLOWED  users.insertOne duplicate email, after the drop  -> true
+-- dropping
+  ALLOWED  drop collection 'workflows'  -> true
+  ALLOWED  drop collection 'users'  -> true
+  REFUSED  dropDatabase
+           Unauthorized (13): not authorized on area to execute command { dropDatabase: 1, lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "area" }
+-- beyond the database
+  REFUSED  insertOne into db 'other'
+           Unauthorized (13): not authorized on other to execute command { insert: "t", documents: [ { x: 1, _id: ObjectId('6b16ff1235c93ef904e914b0') } ], ordered: true, lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "other" }
+  REFUSED  createUser
+           Unauthorized (13): not authorized on area to execute command { createUser: "evil", pwd: "xxx", roles: [], lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "area" }
+  REFUSED  grantRolesToUser(self, dbOwner)
+           Unauthorized (13): not authorized on area to execute command { grantRolesToUser: "area_app_rw", roles: [ { role: "dbOwner", db: "area" } ], lsid: { id: UUID("24b8903b-010e-446e-b843-5e1fe0274d4e") }, $db: "area" }
+
+==== state left behind (read by area_owner)
+  evil: 0 docs, indexes ["_id_"], validator none, validationLevel strict (default)
+  evil_view: VIEW on users
+  implicit_new: 1 docs, indexes ["_id_"], validator none, validationLevel strict (default), CAPPED
+
+==== VARIANT area_app_dml
+-- reset: the migration runs again as area_owner
+collections: ["workflows","users"]
+users indexes: ["_id_","email_1 (unique)"]
+
+==== mongosh -u area_app_dml (authenticationDatabase area) --file 30-app.js
+connected as: [{"user":"area_app_dml","db":"area"}] roles: [{"role":"area_dml","db":"area"}]
+-- DML
+  ALLOWED  users.insertOne  -> true
+  ALLOWED  workflows.insertOne  -> true
+  ALLOWED  users.find  -> "2 docs"
+  ALLOWED  users.updateOne  -> 1
+  ALLOWED  users.deleteOne  -> 1
+  REFUSED  users.insertOne duplicate email (the unique index holds)
+           MongoServerError (11000): E11000 duplicate key error collection: area.users index: email_1 dup key: { email: "a@example.org" }
+  REFUSED  users.insertOne with the wrong type (the validator holds)
+           MongoServerError (121): Document failed validation
+-- creating collections
+  ALLOWED  createCollection('evil')  -> {"ok":1}
+  ALLOWED  insertOne into a collection that does not exist (implicit creation)  -> true
+  REFUSED  createView
+           Unauthorized (13): not authorized on area to execute command { create: "evil_view", viewOn: "users", pipeline: [], lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+-- indexes
+  REFUSED  createIndex({ created_at: 1 })
+           Unauthorized (13): not authorized on area to execute command { createIndexes: "users", indexes: [ { name: "created_at_1", key: { created_at: 1 } } ], lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  dropIndex('created_at_1')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "users", index: "created_at_1", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  createIndex on workflows
+           Unauthorized (13): not authorized on area to execute command { createIndexes: "workflows", indexes: [ { name: "evil_idx", key: { name: 1 } } ], lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  dropIndex('evil_idx')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "workflows", index: "evil_idx", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+-- changing a collection
+  REFUSED  collMod: validationLevel off (the ALTER TABLE of MongoDB)
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validationLevel: "off", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  collMod: validator removed
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validator: {}, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  renameCollection workflows -> workflows_old
+           Unauthorized (13): not authorized on admin to execute command { renameCollection: "area.workflows", to: "area.workflows_old", dropTarget: false, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "admin" }
+  REFUSED  renameCollection back
+           Unauthorized (13): not authorized on admin to execute command { renameCollection: "area.workflows_old", to: "area.workflows", dropTarget: false, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "admin" }
+  REFUSED  convertToCapped
+           Unauthorized (13): not authorized on area to execute command { convertToCapped: "implicit_new", size: 100000, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+-- the constraints: drop the unique index, then insert the duplicate
+  REFUSED  dropIndex('email_1')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "users", index: "email_1", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  users.insertOne duplicate email, after the drop
+           MongoServerError (11000): E11000 duplicate key error collection: area.users index: email_1 dup key: { email: "a@example.org" }
+-- dropping
+  REFUSED  drop collection 'workflows'
+           Unauthorized (13): not authorized on area to execute command { drop: "workflows", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  drop collection 'users'
+           Unauthorized (13): not authorized on area to execute command { drop: "users", lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  dropDatabase
+           Unauthorized (13): not authorized on area to execute command { dropDatabase: 1, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+-- beyond the database
+  REFUSED  insertOne into db 'other'
+           Unauthorized (13): not authorized on other to execute command { insert: "t", documents: [ { x: 1, _id: ObjectId('6b16ff13d3a3a02e4bc4111b') } ], ordered: true, lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "other" }
+  REFUSED  createUser
+           Unauthorized (13): not authorized on area to execute command { createUser: "evil", pwd: "xxx", roles: [], lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+  REFUSED  grantRolesToUser(self, dbOwner)
+           Unauthorized (13): not authorized on area to execute command { grantRolesToUser: "area_app_dml", roles: [ { role: "dbOwner", db: "area" } ], lsid: { id: UUID("e6582f28-e118-4b58-8252-11f537b719aa") }, $db: "area" }
+
+==== state left behind (read by area_owner)
+  evil: 0 docs, indexes ["_id_"], validator none, validationLevel strict (default)
+  implicit_new: 1 docs, indexes ["_id_"], validator none, validationLevel strict (default)
+  users: 1 docs, indexes ["_id_","email_1 (unique)"], validator yes, validationLevel strict (default)
+  workflows: 1 docs, indexes ["_id_","user_id_1_name_1 (unique)"], validator none, validationLevel strict (default)
+
+==== VARIANT area_app_scoped
+-- reset: the migration runs again as area_owner
+collections: ["users","workflows"]
+users indexes: ["_id_","email_1 (unique)"]
+
+==== mongosh -u area_app_scoped (authenticationDatabase area) --file 30-app.js
+connected as: [{"user":"area_app_scoped","db":"area"}] roles: [{"role":"area_dml_scoped","db":"area"}]
+-- DML
+  ALLOWED  users.insertOne  -> true
+  ALLOWED  workflows.insertOne  -> true
+  ALLOWED  users.find  -> "2 docs"
+  ALLOWED  users.updateOne  -> 1
+  ALLOWED  users.deleteOne  -> 1
+  REFUSED  users.insertOne duplicate email (the unique index holds)
+           MongoServerError (11000): E11000 duplicate key error collection: area.users index: email_1 dup key: { email: "a@example.org" }
+  REFUSED  users.insertOne with the wrong type (the validator holds)
+           MongoServerError (121): Document failed validation
+-- creating collections
+  REFUSED  createCollection('evil')
+           Unauthorized (13): not authorized on area to execute command { create: "evil", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  insertOne into a collection that does not exist (implicit creation)
+           Unauthorized (13): not authorized on area to execute command { insert: "implicit_new", documents: [ { x: 1, _id: ObjectId('6b16ff155e83eb44449dfbf1') } ], ordered: true, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  createView
+           Unauthorized (13): not authorized on area to execute command { create: "evil_view", viewOn: "users", pipeline: [], lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+-- indexes
+  REFUSED  createIndex({ created_at: 1 })
+           Unauthorized (13): not authorized on area to execute command { createIndexes: "users", indexes: [ { name: "created_at_1", key: { created_at: 1 } } ], lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  dropIndex('created_at_1')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "users", index: "created_at_1", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  createIndex on workflows
+           Unauthorized (13): not authorized on area to execute command { createIndexes: "workflows", indexes: [ { name: "evil_idx", key: { name: 1 } } ], lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  dropIndex('evil_idx')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "workflows", index: "evil_idx", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+-- changing a collection
+  REFUSED  collMod: validationLevel off (the ALTER TABLE of MongoDB)
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validationLevel: "off", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  collMod: validator removed
+           Unauthorized (13): not authorized on area to execute command { collMod: "users", validator: {}, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  renameCollection workflows -> workflows_old
+           Unauthorized (13): not authorized on admin to execute command { renameCollection: "area.workflows", to: "area.workflows_old", dropTarget: false, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "admin" }
+  REFUSED  renameCollection back
+           Unauthorized (13): not authorized on admin to execute command { renameCollection: "area.workflows_old", to: "area.workflows", dropTarget: false, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "admin" }
+  REFUSED  convertToCapped
+           Unauthorized (13): not authorized on area to execute command { convertToCapped: "implicit_new", size: 100000, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+-- the constraints: drop the unique index, then insert the duplicate
+  REFUSED  dropIndex('email_1')
+           Unauthorized (13): not authorized on area to execute command { dropIndexes: "users", index: "email_1", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  users.insertOne duplicate email, after the drop
+           MongoServerError (11000): E11000 duplicate key error collection: area.users index: email_1 dup key: { email: "a@example.org" }
+-- dropping
+  REFUSED  drop collection 'workflows'
+           Unauthorized (13): not authorized on area to execute command { drop: "workflows", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  drop collection 'users'
+           Unauthorized (13): not authorized on area to execute command { drop: "users", lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  dropDatabase
+           Unauthorized (13): not authorized on area to execute command { dropDatabase: 1, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+-- beyond the database
+  REFUSED  insertOne into db 'other'
+           Unauthorized (13): not authorized on other to execute command { insert: "t", documents: [ { x: 1, _id: ObjectId('6b16ff155e83eb44449dfbf2') } ], ordered: true, lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "other" }
+  REFUSED  createUser
+           Unauthorized (13): not authorized on area to execute command { createUser: "evil", pwd: "xxx", roles: [], lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+  REFUSED  grantRolesToUser(self, dbOwner)
+           Unauthorized (13): not authorized on area to execute command { grantRolesToUser: "area_app_scoped", roles: [ { role: "dbOwner", db: "area" } ], lsid: { id: UUID("d6e9cc72-4615-430d-95b7-1d738caf91d7") }, $db: "area" }
+
+==== state left behind (read by area_owner)
+  users: 1 docs, indexes ["_id_","email_1 (unique)"], validator yes, validationLevel strict (default)
+  workflows: 1 docs, indexes ["_id_","user_id_1_name_1 (unique)"], validator none, validationLevel strict (default)

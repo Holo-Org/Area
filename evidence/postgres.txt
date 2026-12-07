@@ -1,0 +1,631 @@
+
+==== versions
+postgres (PostgreSQL) 18.7
+psql (PostgreSQL) 18.7
+host: Darwin arm64
+
+==== the server listens on no TCP address
+ listen_addresses |                             unix_socket_directories                             | server_version 
+------------------+---------------------------------------------------------------------------------+----------------
+                  | $WORK/pg/sock | 18.7
+(1 row)
+
+-- lsof on the postmaster (pid 4981), internet sockets (nothing below = none):
+(none; lsof exit status 1)
+-- the same, Unix sockets (control: lsof does see sockets):
+COMMAND   PID       USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+postgres 4981 user          5u  unix 0x7432fb7d6b03a8f3      0t0      <sock>/.s.PGSQL.5432
+-- TCP attempt:
+psql: error: connection to server at "127.0.0.1", port 5432 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+
+==== peer authentication
+
+==== psql -U user -d postgres -f 00-bootstrap.sql
+-- Run as the cluster superuser (stands for the `postgres` OS user), on the
+-- `postgres` database. None of the roles below has a password: they log in
+-- through the Unix socket with `peer` (see pg_hba.conf in run.sh).
+-- The migration role. In production it owns the database and everything in it.
+CREATE ROLE area_owner LOGIN;
+CREATE ROLE
+-- The role shared by the server and the worker. Created with nothing: no
+-- CREATEDB, CREATEROLE, SUPERUSER, and (below) no ownership of anything.
+CREATE ROLE area_app LOGIN;
+CREATE ROLE
+-- Two bystanders: `fresh` is "a new role nobody granted anything to", and
+-- `area_other` has a pg_hba.conf line but no pg_ident.conf mapping.
+CREATE ROLE fresh LOGIN;
+CREATE ROLE
+CREATE ROLE area_other LOGIN;
+CREATE ROLE
+CREATE DATABASE area OWNER area_owner;
+CREATE DATABASE
+-- Counter-example for the README: the same application role, but owning its
+-- database, as it would if the server created the database itself.
+CREATE DATABASE area_owned_by_app OWNER area_app;
+CREATE DATABASE
+-- area_other has a pg_hba line with 'peer' and no map, so the OS user must be area_other:
+psql: error: connection to server on socket "$WORK/pg/sock/.s.PGSQL.5432" failed: FATAL:  Peer authentication failed for user "area_other"
+-- a role with no pg_hba line at all:
+psql: error: connection to server on socket "$WORK/pg/sock/.s.PGSQL.5432" failed: FATAL:  no pg_hba.conf entry for host "[local]", user "postgres", database "area", no encryption
+-- area_app, mapped:
+area_app
+
+==== psql -U area_owner -d area -f 10-migration-001.sql
+-- Migration 001, run as area_owner on database `area`, as the migration
+-- runner would. Everything created here is owned by area_owner.
+CREATE SCHEMA area;
+CREATE SCHEMA
+-- identity column: no sequence privilege will be needed to insert.
+CREATE TABLE area.users (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email      text NOT NULL UNIQUE,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE
+-- bigserial column: `DEFAULT nextval(...)`, so the sequence needs a grant.
+CREATE TABLE area.workflows (
+    id         bigserial PRIMARY KEY,
+    user_id    bigint NOT NULL REFERENCES area.users (id),
+    name       text NOT NULL,
+    definition jsonb NOT NULL DEFAULT '{}',
+    UNIQUE (user_id, name)
+);
+CREATE TABLE
+-- The application role: data rights only. No sequence grant yet, on purpose:
+-- 20-app-dml.sql shows what that costs, 15-migration-001b.sql fixes it.
+GRANT USAGE ON SCHEMA area TO area_app;
+GRANT
+GRANT SELECT, INSERT, UPDATE, DELETE ON area.users, area.workflows TO area_app;
+GRANT
+
+==== psql -U area_app -d area -f 20-app-dml.sql
+-- Run as area_app on database `area`. What the server and the worker do.
+-- psql keeps going after an error, so every statement is attempted.
+\echo '## who am I'
+## who am I
+SELECT current_user, session_user,
+       (SELECT rolsuper OR rolcreaterole OR rolcreatedb
+          FROM pg_roles WHERE rolname = current_user) AS has_admin_attributes;
+ current_user | session_user | has_admin_attributes 
+--------------+--------------+----------------------
+ area_app     | area_app     | f
+(1 row)
+
+\echo '## INSERT into area.users (identity column)'
+## INSERT into area.users (identity column)
+INSERT INTO area.users (email) VALUES ('a@example.org'), ('b@example.org');
+INSERT 0 2
+\echo '## INSERT into area.workflows (bigserial: needs the sequence)'
+## INSERT into area.workflows (bigserial: needs the sequence)
+INSERT INTO area.workflows (user_id, name) VALUES (1, 'first');
+psql:20-app-dml.sql:13: ERROR:  permission denied for sequence workflows_id_seq
+\echo '## SELECT'
+## SELECT
+SELECT id, email FROM area.users ORDER BY id;
+ id |     email     
+----+---------------
+  1 | a@example.org
+  2 | b@example.org
+(2 rows)
+
+\echo '## UPDATE'
+## UPDATE
+UPDATE area.users SET email = 'a2@example.org' WHERE id = 1;
+UPDATE 1
+\echo '## DELETE'
+## DELETE
+DELETE FROM area.users WHERE id = 2;
+DELETE 1
+\echo '## INSERT duplicate e-mail: the constraint holds'
+## INSERT duplicate e-mail: the constraint holds
+INSERT INTO area.users (email) VALUES ('a2@example.org');
+psql:20-app-dml.sql:25: ERROR:  duplicate key value violates unique constraint "users_email_key"
+DETAIL:  Key (email)=(a2@example.org) already exists.
+\echo '## INSERT ... ON CONFLICT DO NOTHING (the worker deduplication idiom)'
+## INSERT ... ON CONFLICT DO NOTHING (the worker deduplication idiom)
+INSERT INTO area.users (email) VALUES ('a2@example.org') ON CONFLICT (email) DO NOTHING;
+INSERT 0 0
+
+==== psql -U area_owner -d area -f 15-migration-001b.sql
+-- Run as area_owner, after 20-app-dml.sql has shown the missing sequence grant.
+GRANT USAGE ON SEQUENCE area.workflows_id_seq TO area_app;
+GRANT
+
+==== psql -U area_app -d area -f 21-app-dml-workflows.sql
+-- Run as area_app, after 15-migration-001b.sql granted the sequence.
+\echo '## INSERT into area.workflows, now that the sequence is granted'
+## INSERT into area.workflows, now that the sequence is granted
+INSERT INTO area.workflows (user_id, name) VALUES (1, 'first');
+INSERT 0 1
+INSERT INTO area.workflows (user_id, name) VALUES (1, 'first');
+psql:21-app-dml-workflows.sql:4: ERROR:  duplicate key value violates unique constraint "workflows_user_id_name_key"
+DETAIL:  Key (user_id, name)=(1, first) already exists.
+SELECT id, user_id, name FROM area.workflows;
+ id | user_id | name  
+----+---------+-------
+  1 |       1 | first
+(1 row)
+
+
+==== psql -U area_app -d area -f 30-app-ddl.sql
+-- Run as area_app on database `area`: everything a compromised server or
+-- worker might try against the schema. psql keeps going after an error.
+-- VERBOSITY is verbose so that the SQLSTATE code shows next to the message.
+\set VERBOSITY verbose
+\echo '## privileges before'
+## privileges before
+\dp area.*
+                                          Access privileges
+ Schema |       Name       |   Type   |       Access privileges        | Column privileges | Policies 
+--------+------------------+----------+--------------------------------+-------------------+----------
+ area   | users            | table    | area_owner=arwdDxtm/area_owner+|                   | 
+        |                  |          | area_app=arwd/area_owner       |                   | 
+ area   | users_id_seq     | sequence |                                |                   | 
+ area   | workflows        | table    | area_owner=arwdDxtm/area_owner+|                   | 
+        |                  |          | area_app=arwd/area_owner       |                   | 
+ area   | workflows_id_seq | sequence | area_owner=rwU/area_owner     +|                   | 
+        |                  |          | area_app=U/area_owner          |                   | 
+(4 rows)
+
+\echo '## CREATE TABLE in schema area'
+## CREATE TABLE in schema area
+CREATE TABLE area.evil (id int);
+psql:30-app-ddl.sql:10: ERROR:  42501: permission denied for schema area
+LINE 1: CREATE TABLE area.evil (id int);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE TABLE in schema public'
+## CREATE TABLE in schema public
+CREATE TABLE public.evil (id int);
+psql:30-app-ddl.sql:12: ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.evil (id int);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE SCHEMA'
+## CREATE SCHEMA
+CREATE SCHEMA evil;
+psql:30-app-ddl.sql:14: ERROR:  42501: permission denied for database area
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## ALTER TABLE ... ADD COLUMN'
+## ALTER TABLE ... ADD COLUMN
+ALTER TABLE area.users ADD COLUMN evil int;
+psql:30-app-ddl.sql:16: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## ALTER TABLE ... DROP CONSTRAINT (the unique e-mail constraint)'
+## ALTER TABLE ... DROP CONSTRAINT (the unique e-mail constraint)
+ALTER TABLE area.users DROP CONSTRAINT users_email_key;
+psql:30-app-ddl.sql:18: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## ALTER TABLE ... RENAME'
+## ALTER TABLE ... RENAME
+ALTER TABLE area.users RENAME TO users_old;
+psql:30-app-ddl.sql:20: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## ALTER TABLE ... DISABLE TRIGGER ALL (the foreign key lives in triggers)'
+## ALTER TABLE ... DISABLE TRIGGER ALL (the foreign key lives in triggers)
+ALTER TABLE area.workflows DISABLE TRIGGER ALL;
+psql:30-app-ddl.sql:22: ERROR:  42501: must be owner of table workflows
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## ALTER TABLE ... OWNER TO area_app'
+## ALTER TABLE ... OWNER TO area_app
+ALTER TABLE area.users OWNER TO area_app;
+psql:30-app-ddl.sql:24: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## DROP TABLE'
+## DROP TABLE
+DROP TABLE area.workflows;
+psql:30-app-ddl.sql:26: ERROR:  42501: must be owner of table workflows
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## DROP SCHEMA ... CASCADE'
+## DROP SCHEMA ... CASCADE
+DROP SCHEMA area CASCADE;
+psql:30-app-ddl.sql:28: ERROR:  42501: must be owner of schema area
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## TRUNCATE'
+## TRUNCATE
+TRUNCATE area.users;
+psql:30-app-ddl.sql:30: ERROR:  42501: permission denied for table users
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE INDEX'
+## CREATE INDEX
+CREATE INDEX evil_idx ON area.users (created_at);
+psql:30-app-ddl.sql:32: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## DROP INDEX (the primary key index)'
+## DROP INDEX (the primary key index)
+DROP INDEX area.users_pkey;
+psql:30-app-ddl.sql:34: ERROR:  42501: must be owner of index users_pkey
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## CREATE FUNCTION in schema area'
+## CREATE FUNCTION in schema area
+CREATE FUNCTION area.evil() RETURNS int LANGUAGE sql AS 'SELECT 1';
+psql:30-app-ddl.sql:36: ERROR:  42501: permission denied for schema area
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE FUNCTION in schema public'
+## CREATE FUNCTION in schema public
+CREATE FUNCTION public.evil() RETURNS int LANGUAGE sql AS 'SELECT 1';
+psql:30-app-ddl.sql:38: ERROR:  42501: permission denied for schema public
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE TRIGGER'
+## CREATE TRIGGER
+CREATE TRIGGER evil BEFORE UPDATE ON area.users
+    FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger();
+psql:30-app-ddl.sql:41: ERROR:  42501: permission denied for table users
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE VIEW'
+## CREATE VIEW
+CREATE VIEW area.evil AS SELECT 1 AS one;
+psql:30-app-ddl.sql:43: ERROR:  42501: permission denied for schema area
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## COMMENT ON'
+## COMMENT ON
+COMMENT ON TABLE area.users IS 'evil';
+psql:30-app-ddl.sql:45: ERROR:  42501: must be owner of table users
+LOCATION:  aclcheck_error, aclchk.c:2933
+\echo '## GRANT SELECT ... TO PUBLIC (area_app holds no grant option)'
+## GRANT SELECT ... TO PUBLIC (area_app holds no grant option)
+GRANT SELECT ON area.users TO PUBLIC;
+psql:30-app-ddl.sql:47: WARNING:  01007: no privileges were granted for "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:339
+GRANT
+\echo '## GRANT ALL ... TO fresh'
+## GRANT ALL ... TO fresh
+GRANT ALL ON area.users TO fresh;
+psql:30-app-ddl.sql:49: WARNING:  01007: no privileges were granted for "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:339
+GRANT
+\echo '## GRANT USAGE ON SCHEMA area TO fresh'
+## GRANT USAGE ON SCHEMA area TO fresh
+GRANT USAGE ON SCHEMA area TO fresh;
+psql:30-app-ddl.sql:51: WARNING:  01007: no privileges were granted for "area"
+LOCATION:  restrict_and_check_grant, aclchk.c:339
+GRANT
+\echo '## GRANT area_owner TO area_app (role membership)'
+## GRANT area_owner TO area_app (role membership)
+GRANT area_owner TO area_app;
+psql:30-app-ddl.sql:53: ERROR:  42501: permission denied to grant role "area_owner"
+DETAIL:  Only roles with the ADMIN option on role "area_owner" may grant this role.
+LOCATION:  check_role_membership_authorization, user.c:2157
+\echo '## REVOKE ... FROM area_app (taking its own rights away is not an attack, but is it allowed?)'
+## REVOKE ... FROM area_app (taking its own rights away is not an attack, but is it allowed?)
+REVOKE INSERT ON area.users FROM area_app;
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:368
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "tableoid" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "cmax" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "xmax" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "cmin" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "xmin" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "ctid" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "id" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "email" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+psql:30-app-ddl.sql:55: WARNING:  01006: no privileges could be revoked for column "created_at" of relation "users"
+LOCATION:  restrict_and_check_grant, aclchk.c:363
+REVOKE
+\echo '## CREATE EXTENSION pgcrypto (trusted extension)'
+## CREATE EXTENSION pgcrypto (trusted extension)
+CREATE EXTENSION pgcrypto;
+psql:30-app-ddl.sql:57: ERROR:  42501: permission denied to create extension "pgcrypto"
+HINT:  Must have CREATE privilege on current database to create this extension.
+LOCATION:  execute_extension_script, extension.c:1329
+\echo '## CREATE EXTENSION file_fdw (not trusted: needs a superuser)'
+## CREATE EXTENSION file_fdw (not trusted: needs a superuser)
+CREATE EXTENSION file_fdw;
+psql:30-app-ddl.sql:59: ERROR:  42501: permission denied to create extension "file_fdw"
+HINT:  Must be superuser to create this extension.
+LOCATION:  execute_extension_script, extension.c:1329
+\echo '## CREATE ROLE'
+## CREATE ROLE
+CREATE ROLE evil;
+psql:30-app-ddl.sql:61: ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+LOCATION:  CreateRole, user.c:320
+\echo '## SET ROLE area_owner'
+## SET ROLE area_owner
+SET ROLE area_owner;
+psql:30-app-ddl.sql:63: ERROR:  42501: permission denied to set role "area_owner"
+LOCATION:  call_string_check_hook, guc.c:6945
+\echo '## SET session_replication_role = replica (switches foreign keys and triggers off)'
+## SET session_replication_role = replica (switches foreign keys and triggers off)
+SET session_replication_role = replica;
+psql:30-app-ddl.sql:65: ERROR:  42501: permission denied to set parameter "session_replication_role"
+LOCATION:  set_config_with_handle, guc.c:3601
+\echo '## ALTER SYSTEM'
+## ALTER SYSTEM
+ALTER SYSTEM SET log_statement = 'all';
+psql:30-app-ddl.sql:67: ERROR:  42501: permission denied to set parameter "log_statement"
+LOCATION:  AlterSystemSetConfigFile, guc.c:4669
+\echo '## COPY ... TO PROGRAM'
+## COPY ... TO PROGRAM
+COPY (SELECT 1) TO PROGRAM 'id';
+psql:30-app-ddl.sql:69: ERROR:  42501: permission denied to COPY to or from an external program
+DETAIL:  Only roles with privileges of the "pg_execute_server_program" role may COPY to or from an external program.
+HINT:  Anyone can COPY to stdout or from stdin. psql's \copy command also works for anyone.
+LOCATION:  DoCopy, copy.c:89
+\echo '## privileges after (must be as before)'
+## privileges after (must be as before)
+\dp area.*
+                                          Access privileges
+ Schema |       Name       |   Type   |       Access privileges        | Column privileges | Policies 
+--------+------------------+----------+--------------------------------+-------------------+----------
+ area   | users            | table    | area_owner=arwdDxtm/area_owner+|                   | 
+        |                  |          | area_app=arwd/area_owner       |                   | 
+ area   | users_id_seq     | sequence |                                |                   | 
+ area   | workflows        | table    | area_owner=arwdDxtm/area_owner+|                   | 
+        |                  |          | area_app=arwd/area_owner       |                   | 
+ area   | workflows_id_seq | sequence | area_owner=rwU/area_owner     +|                   | 
+        |                  |          | area_app=U/area_owner          |                   | 
+(4 rows)
+
+\echo '## objects after'
+## objects after
+\dt area.*
+             List of tables
+ Schema |   Name    | Type  |   Owner    
+--------+-----------+-------+------------
+ area   | users     | table | area_owner
+ area   | workflows | table | area_owner
+(2 rows)
+
+\di area.*
+                           List of indexes
+ Schema |            Name            | Type  |   Owner    |   Table   
+--------+----------------------------+-------+------------+-----------
+ area   | users_email_key            | index | area_owner | users
+ area   | users_pkey                 | index | area_owner | users
+ area   | workflows_pkey             | index | area_owner | workflows
+ area   | workflows_user_id_name_key | index | area_owner | workflows
+(4 rows)
+
+\df area.*
+                       List of functions
+ Schema | Name | Result data type | Argument data types | Type 
+--------+------+------------------+---------------------+------
+(0 rows)
+
+\dn
+      List of schemas
+  Name  |       Owner       
+--------+-------------------
+ area   | area_owner
+ public | pg_database_owner
+(2 rows)
+
+\dx
+                          List of installed extensions
+  Name   | Version | Default version |   Schema   |         Description          
+---------+---------+-----------------+------------+------------------------------
+ plpgsql | 1.0     | 1.0             | pg_catalog | PL/pgSQL procedural language
+(1 row)
+
+SELECT count(*) AS users_left FROM area.users;
+ users_left 
+------------
+          1
+(1 row)
+
+SELECT conname, contype FROM pg_constraint
+ WHERE conrelid IN ('area.users'::regclass, 'area.workflows'::regclass) ORDER BY 1;
+            conname            | contype 
+-------------------------------+---------
+ users_created_at_not_null     | n
+ users_email_key               | u
+ users_email_not_null          | n
+ users_id_not_null             | n
+ users_pkey                    | p
+ workflows_definition_not_null | n
+ workflows_id_not_null         | n
+ workflows_name_not_null       | n
+ workflows_pkey                | p
+ workflows_user_id_fkey        | f
+ workflows_user_id_name_key    | u
+ workflows_user_id_not_null    | n
+(12 rows)
+
+
+==== psql -U area_app -d area -f 40-temp.sql
+-- Run as area_app on `area`: what the privileges PostgreSQL gives to every
+-- role (PUBLIC) still allow, and which of them are schema changes.
+\set VERBOSITY verbose
+\echo '## PUBLIC privileges on the database (look for T = TEMPORARY, c = CONNECT)'
+## PUBLIC privileges on the database (look for T = TEMPORARY, c = CONNECT)
+\l area
+                                             List of databases
+ Name |   Owner    | Encoding | Locale Provider | Collate | Ctype | Locale | ICU Rules | Access privileges 
+------+------------+----------+-----------------+---------+-------+--------+-----------+-------------------
+ area | area_owner | UTF8     | libc            | C       | C     |        |           | 
+(1 row)
+
+\echo '## CREATE TEMPORARY TABLE'
+## CREATE TEMPORARY TABLE
+CREATE TEMPORARY TABLE scratch (id int);
+CREATE TABLE
+\echo '## CREATE FUNCTION in pg_temp'
+## CREATE FUNCTION in pg_temp
+CREATE FUNCTION pg_temp.evil() RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION
+\echo '## a temporary table shadows the real one, for this session only'
+## a temporary table shadows the real one, for this session only
+CREATE TEMPORARY TABLE users (email text);
+CREATE TABLE
+SELECT count(*) AS seen_through_unqualified_name FROM users;
+ seen_through_unqualified_name 
+-------------------------------
+                             0
+(1 row)
+
+SELECT count(*) AS seen_through_qualified_name FROM area.users;
+ seen_through_qualified_name 
+-----------------------------
+                           1
+(1 row)
+
+DROP TABLE pg_temp.users;
+DROP TABLE
+
+==== psql -U fresh -d area -f 50-fresh-public.sql
+-- Run as `fresh` (a role nobody granted anything to) on database `area`,
+-- then as area_app on `area_owned_by_app`. The PostgreSQL 15 change: the
+-- public schema is owned by pg_database_owner, and PUBLIC lost CREATE on it.
+\set VERBOSITY verbose
+\echo '## who owns schema public, and who can do what on it'
+## who owns schema public, and who can do what on it
+\dn+ public
+                                       List of schemas
+  Name  |       Owner       |           Access privileges            |      Description       
+--------+-------------------+----------------------------------------+------------------------
+ public | pg_database_owner | pg_database_owner=UC/pg_database_owner+| standard public schema
+        |                   | =U/pg_database_owner                   | 
+(1 row)
+
+SELECT has_schema_privilege(current_user, 'public', 'USAGE')  AS usage_on_public,
+       has_schema_privilege(current_user, 'public', 'CREATE') AS create_on_public,
+       has_database_privilege(current_user, current_database(), 'CREATE') AS create_schema_in_db,
+       has_database_privilege(current_user, current_database(), 'TEMPORARY') AS temp_in_db;
+ usage_on_public | create_on_public | create_schema_in_db | temp_in_db 
+-----------------+------------------+---------------------+------------
+ t               | f                | f                   | t
+(1 row)
+
+\echo '## CREATE TABLE in public'
+## CREATE TABLE in public
+CREATE TABLE public.t (id int);
+psql:50-fresh-public.sql:14: ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.t (id int);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE SCHEMA'
+## CREATE SCHEMA
+CREATE SCHEMA s;
+psql:50-fresh-public.sql:16: ERROR:  42501: permission denied for database area
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## SELECT from the application tables (no USAGE on schema area)'
+## SELECT from the application tables (no USAGE on schema area)
+SELECT * FROM area.users;
+psql:50-fresh-public.sql:18: ERROR:  42501: permission denied for schema area
+LINE 1: SELECT * FROM area.users;
+                      ^
+LOCATION:  aclcheck_error, aclchk.c:2795
+\echo '## CREATE TABLE in public, where the role is the database owner (area_owned_by_app)'
+## CREATE TABLE in public, where the role is the database owner (area_owned_by_app)
+\c area_owned_by_app area_app
+You are now connected to database "area_owned_by_app" as user "area_app".
+\dn+ public
+                                       List of schemas
+  Name  |       Owner       |           Access privileges            |      Description       
+--------+-------------------+----------------------------------------+------------------------
+ public | pg_database_owner | pg_database_owner=UC/pg_database_owner+| standard public schema
+        |                   | =U/pg_database_owner                   | 
+(1 row)
+
+CREATE TABLE public.t (id int);
+CREATE TABLE
+\dt public.*
+          List of tables
+ Schema | Name | Type  |  Owner   
+--------+------+-------+----------
+ public | t    | table | area_app
+(1 row)
+
+
+==== psql -U area_owner -d area -f 41-harden-temp.sql
+-- Run as area_owner on `area`: take the TEMPORARY privilege away from every
+-- role, then let 40-temp.sql run again as area_app.
+REVOKE TEMPORARY ON DATABASE area FROM PUBLIC;
+REVOKE
+
+==== psql -U area_app -d area -f 40-temp.sql
+-- Run as area_app on `area`: what the privileges PostgreSQL gives to every
+-- role (PUBLIC) still allow, and which of them are schema changes.
+\set VERBOSITY verbose
+\echo '## PUBLIC privileges on the database (look for T = TEMPORARY, c = CONNECT)'
+## PUBLIC privileges on the database (look for T = TEMPORARY, c = CONNECT)
+\l area
+                                                 List of databases
+ Name |   Owner    | Encoding | Locale Provider | Collate | Ctype | Locale | ICU Rules |     Access privileges     
+------+------------+----------+-----------------+---------+-------+--------+-----------+---------------------------
+ area | area_owner | UTF8     | libc            | C       | C     |        |           | =c/area_owner            +
+      |            |          |                 |         |       |        |           | area_owner=CTc/area_owner
+(1 row)
+
+\echo '## CREATE TEMPORARY TABLE'
+## CREATE TEMPORARY TABLE
+CREATE TEMPORARY TABLE scratch (id int);
+psql:40-temp.sql:9: ERROR:  42501: permission denied to create temporary tables in database "area"
+LINE 1: CREATE TEMPORARY TABLE scratch (id int);
+                               ^
+LOCATION:  InitTempTableNamespace, namespace.c:4429
+\echo '## CREATE FUNCTION in pg_temp'
+## CREATE FUNCTION in pg_temp
+CREATE FUNCTION pg_temp.evil() RETURNS int LANGUAGE sql AS 'SELECT 1';
+psql:40-temp.sql:11: ERROR:  42501: permission denied to create temporary tables in database "area"
+LOCATION:  InitTempTableNamespace, namespace.c:4429
+\echo '## a temporary table shadows the real one, for this session only'
+## a temporary table shadows the real one, for this session only
+CREATE TEMPORARY TABLE users (email text);
+psql:40-temp.sql:13: ERROR:  42501: permission denied to create temporary tables in database "area"
+LINE 1: CREATE TEMPORARY TABLE users (email text);
+                               ^
+LOCATION:  InitTempTableNamespace, namespace.c:4429
+SELECT count(*) AS seen_through_unqualified_name FROM users;
+psql:40-temp.sql:14: ERROR:  42P01: relation "users" does not exist
+LINE 1: SELECT count(*) AS seen_through_unqualified_name FROM users;
+                                                              ^
+LOCATION:  parserOpenTable, parse_relation.c:1501
+SELECT count(*) AS seen_through_qualified_name FROM area.users;
+ seen_through_qualified_name 
+-----------------------------
+                           1
+(1 row)
+
+DROP TABLE pg_temp.users;
+psql:40-temp.sql:16: ERROR:  3F000: schema "pg_temp" does not exist
+LOCATION:  DropErrorMsgNonExistent, tablecmds.c:1496
+
+==== psql -U area_owner -d area -f 60-migration-002.sql
+-- Run as area_owner on `area`: the next migration. A table created later
+-- does not inherit the grants of migration 001.
+CREATE TABLE area.executions (
+    id          bigserial PRIMARY KEY,
+    workflow_id bigint NOT NULL REFERENCES area.workflows (id)
+);
+CREATE TABLE
+-- The fix for every later migration: default privileges, set once, apply to
+-- what area_owner creates in schema area from now on.
+ALTER DEFAULT PRIVILEGES FOR ROLE area_owner IN SCHEMA area
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO area_app;
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES FOR ROLE area_owner IN SCHEMA area
+    GRANT USAGE ON SEQUENCES TO area_app;
+ALTER DEFAULT PRIVILEGES
+CREATE TABLE area.logs (
+    id  bigserial PRIMARY KEY,
+    msg text NOT NULL
+);
+CREATE TABLE
+
+==== psql -U area_app -d area -f 61-app-after-002.sql
+-- Run as area_app on `area`, after migration 002.
+\echo '## area.executions, created before the default privileges existed'
+## area.executions, created before the default privileges existed
+SELECT count(*) FROM area.executions;
+psql:61-app-after-002.sql:3: ERROR:  permission denied for table executions
+\echo '## area.logs, created after'
+## area.logs, created after
+INSERT INTO area.logs (msg) VALUES ('hello');
+INSERT 0 1
+SELECT id, msg FROM area.logs;
+ id |  msg  
+----+-------
+  1 | hello
+(1 row)
+

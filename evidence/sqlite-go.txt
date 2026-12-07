@@ -1,0 +1,67 @@
+go version go1.27.4 darwin/arm64
+
+==== source: authorizer
+864:func (c *SQLiteConn) RegisterAuthorizer(callback func(int, string, string, string) int) {
+877:	if C.sqlite3_set_authorizer(c.db, trampoline, handle) != C.SQLITE_OK {
+121:// connection. Passing nil removes it. The callback remains installed until it
+129:type AuthorizerRegisterer interface {
+140:func (c *conn) RegisterAuthorizer(fn AuthorizerFn) error {
+
+==== source: SQLITE_DBCONFIG_DEFENSIVE
+-- mattn/go-sqlite3: Go files (tests excluded) that mention sqlite3_db_config, DBCONFIG or DEFENSIVE
+(none: the driver has no Go-callable wrapper for sqlite3_db_config)
+-- modernc.org/sqlite:
+modernc.org/sqlite@v1.64.0/driver.go:216:// _defensive: Opt-in toggle for SQLite's defensive connection mode, which
+modernc.org/sqlite@v1.64.0/driver.go:221:// driver calls sqlite3_db_config(SQLITE_DBCONFIG_DEFENSIVE) immediately after
+modernc.org/sqlite@v1.64.0/conn.go:169:	// SQLITE_DBCONFIG_DEFENSIVE may be toggled at any point in a
+
+==== run
+mattn/go-sqlite3   v1.14.53, bundled SQLite 3.54.1
+modernc.org/sqlite v1.64.0, bundled SQLite 3.54.1
+
+==== github.com/mattn/go-sqlite3: SQLiteConn.RegisterAuthorizer
+  -- with the authorizer
+  ALLOWED  INSERT INTO users (email) VALUES ('a@example.org')
+  ALLOWED  UPDATE users SET email = 'b@example.org'
+  ALLOWED  DELETE FROM users
+  REFUSED  CREATE TABLE evil (id INTEGER)
+           not authorized
+  REFUSED  ALTER TABLE users ADD COLUMN evil INTEGER
+           not authorized
+  REFUSED  CREATE INDEX evil_idx ON users (email)
+           not authorized
+  REFUSED  DROP TABLE workflows
+           not authorized
+  -- the same process, a connection without the authorizer
+  ALLOWED  DROP TABLE workflows
+  -- the same process removes the authorizer from the authorized connection
+  REFUSED  DROP TABLE workflows (authorizer installed)
+           not authorized
+  ALLOWED  DROP TABLE workflows
+
+==== modernc.org/sqlite: AuthorizerRegisterer.RegisterAuthorizer
+  -- with the authorizer
+  ALLOWED  INSERT INTO users (email) VALUES ('a@example.org')
+  ALLOWED  UPDATE users SET email = 'b@example.org'
+  ALLOWED  DELETE FROM users
+  REFUSED  CREATE TABLE evil (id INTEGER)
+           authorization denied: not authorized (23)
+  REFUSED  ALTER TABLE users ADD COLUMN evil INTEGER
+           authorization denied: not authorized (23)
+  REFUSED  CREATE INDEX evil_idx ON users (email)
+           authorization denied: not authorized (23)
+  REFUSED  DROP TABLE workflows
+           authorization denied: not authorized (23)
+  -- the same process, a connection without the authorizer
+  ALLOWED  DROP TABLE workflows
+  -- the same process removes the authorizer from the authorized connection
+  REFUSED  DROP TABLE workflows (authorizer installed)
+           authorization denied: not authorized (23)
+  ALLOWED  DROP TABLE workflows
+
+==== modernc.org/sqlite: DSN parameter _defensive=1
+  ALLOWED  PRAGMA writable_schema=ON
+  REFUSED  DELETE FROM sqlite_schema WHERE name = 'workflows'
+           SQL logic error: table sqlite_master may not be modified (1)
+  ALLOWED  CREATE TABLE evil (id INTEGER)
+  ALLOWED  DROP TABLE workflows
