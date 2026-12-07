@@ -154,6 +154,11 @@ A task only one named member does: the work behind the architectural decision th
 the Nix files, which only P4 touches. Any other task goes to whoever is free.
 _Avoid_: Assigned task, which any task becomes once someone takes it
 
+**Coding agent**:
+An AI tool that takes a ticket or a request and drafts a change for a member. The member who pushes the
+change is its author and answers for it, whatever tool drafted it.
+_Avoid_: Bot, which is the Discord application AREA posts with; AI, which reads as a feature of the product
+
 **Unit test**:
 A test of one server package or one client module on its own, with no database and no network.
 _Avoid_: Integration test, since integrations are the services AREA connects to
