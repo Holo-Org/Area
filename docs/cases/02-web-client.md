@@ -19,9 +19,10 @@ it keeps an opaque session token in `sessionStorage`, sent as a bearer token, be
 ([Where does the web client keep its session token?](https://github.com/Holo-Org/Area/issues/39)).
 
 Vue 3 was chosen in the Bootstrap, from three qualitative spike notes and a weighted matrix whose scored
-sheets were never committed (`selection-frontend.md`). The form the builder takes is still open:
-[Which form does the workflow builder take?](https://github.com/Holo-Org/Area/issues/15) prototypes a canvas,
-a list of steps, a wizard and a sentence. No web client code is on `main` yet.
+sheets were never committed (`selection-frontend.md`). The builder is a list of steps:
+[Which form does the workflow builder take?](https://github.com/Holo-Org/Area/issues/15) chose it on
+8 December 2026 over a canvas, a wizard and a sentence, after the team tried all four on a prototype. No web
+client code is on `main` yet.
 
 ## The alternatives
 
@@ -51,8 +52,9 @@ weekly downloads), is deprecated on npm in favour of `@xyflow/vue`, and its repo
 APIs), three weeks old. Failing the gate: VeeValidate (last release 7 June 2025), Felte for Svelte (2024),
 Modular Forms for Solid (March 2025).
 
-Vue and Svelte both meet the criterion for every form #15 may pick. Solid meets it only with a
-one-maintainer canvas library and form tooling on the line it just left.
+Vue and Svelte both meet the criterion for every form #15 could have picked. Solid meets it only with a
+one-maintainer canvas library and form tooling on the line it just left. Since #15 chose a list of steps, only
+the form tooling column counts: FormKit or `@tanstack/vue-form` for Vue, and the canvas libraries drop out.
 
 ### Tooling for WCAG AA and for two languages on the whole main flow (decisive)
 
@@ -138,7 +140,8 @@ Vue and Svelte are close; Solid does worse, now more than when it was spiked.
 3. **Translations stay plain text**: no HTML in messages, none of `vue-i18n`'s HTML helpers, and a version at
    or above 11.4.26; or Paraglide instead, before T09 lands.
 
-If #15 picks a canvas, the builder uses `@xyflow/vue`, not the deprecated `@vue-flow/core`.
+The builder, a list of steps since #15, needs no node-graph editor; T33 picks its form tooling, FormKit or
+`@tanstack/vue-form`.
 
 Svelte does better on one part of a decisive criterion, accessibility checks by default. The first condition
 brings Vue to the same kind of check without switching; on the builder's libraries, the ecosystem and the
@@ -147,20 +150,19 @@ learning notes, Vue does as well or better.
 ## Negative consequences accepted
 
 - **Accessibility checks are configured, not built in**: a rule left out of the lint is a check nobody runs.
-- **The builder's canvas library, if #15 picks a canvas, is a three-week-old rewrite.**
 - **`vue-i18n`'s advisory pace**: ten in six weeks, so the team watches it or moves to Paraglide.
 
 ## The product under Svelte 5
 
 A Svelte 5 application built with Vite, without SvelteKit, with a community or hand-written router and
 `svelte-check --fail-on-warnings` in the checks, so the compiler's accessibility warnings stop a pull request.
-Paraglide holds the two languages. The builder uses `@xyflow/svelte` or TanStack Form, depending on #15.
+Paraglide holds the two languages. The builder, a list of steps, uses `@tanstack/svelte-form`.
 Members learn runes, and filter out tutorials written for Svelte 4. Capacitor packages the same build for
 Android.
 
 ## Review trigger
 
-- #15's answer: a form for which Vue's library is missing or unmaintained.
+- FormKit and `@tanstack/vue-form` both unmaintained, or both unable to hold a card with two branches.
 - `vue-i18n` publishes another advisory in a helper the project uses.
 - axe-core or a manual audit finds a failure the lint should have caught.
 
