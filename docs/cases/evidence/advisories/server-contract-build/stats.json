@@ -1,0 +1,803 @@
+{
+ "info": {
+  "rendered_at_utc": "2026-12-07T19:41:54+00:00",
+  "window": "2023-12-07..2026-12-07",
+  "gh_version": "gh version 2.106.0 (2026-11-25)",
+  "python": "3.14.10",
+  "refresh": true,
+  "edge": [
+   [
+    "GitHub Advisory Database",
+    "GHSA-qppj-fm5r-hxr3",
+    "2023-10-10",
+    "com.typesafe.akka:akka-http-core, com.typesafe.akka:akka-http-core_2.11, com.typesafe.akka:akka-http-core_2.12, com.typesafe.akka:akka-http-core_2.13, github.com/apple/swift-nio-http2, golang.org/x/net"
+   ],
+   [
+    "OSV",
+    "CVE-2023-44487",
+    "2023-10-10",
+    ""
+   ],
+   [
+    "Go vulnerability database via OSV",
+    "GO-2023-2102",
+    "2023-10-11",
+    "golang.org/x/net, stdlib"
+   ],
+   [
+    "Go vulnerability database via OSV",
+    "GO-2023-2153",
+    "2023-11-01",
+    "google.golang.org/grpc"
+   ],
+   [
+    "Node.js blog",
+    "october-2023-security-releases",
+    "2023-10-13",
+    "Node.js"
+   ]
+  ],
+  "node_override": {
+   "CVE-2026-21637": true,
+   "CVE-2026-111497": true,
+   "CVE-2023-46809": false,
+   "CVE-2024-24806": false,
+   "CVE-2026-48615": false,
+   "CVE-2026-123871": false
+  }
+ },
+ "groups": {
+  "gqlparser": {
+   "label": "vektah/gqlparser (Go)",
+   "eco": "go",
+   "latest": "2.5.64",
+   "all": 1,
+   "window": 1,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "gqlgen": {
+   "label": "99designs/gqlgen (Go)",
+   "eco": "go",
+   "latest": "0.17.98",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "graphiql": {
+   "label": "graphiql (npm)",
+   "eco": "npm",
+   "latest": "6.1.0",
+   "all": 1,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "graphiql-scope": {
+   "label": "@graphiql/* (npm)",
+   "eco": "npm",
+   "latest": "1.1.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "codegen-cli": {
+   "label": "@graphql-codegen/cli (npm)",
+   "eco": "npm",
+   "latest": "8.0.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "codegen-core": {
+   "label": "@graphql-codegen core plugins (npm)",
+   "eco": "npm",
+   "latest": "7.0.1",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "kin-openapi": {
+   "label": "getkin/kin-openapi (Go)",
+   "eco": "go",
+   "latest": "0.153.0",
+   "all": 15,
+   "window": 15,
+   "sev": {
+    "critical": 1,
+    "high": 9,
+    "medium": 5,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "oapi-codegen": {
+   "label": "oapi-codegen (Go, v2 and deepmap)",
+   "eco": "go",
+   "latest": "2.9.0",
+   "all": 11,
+   "window": 11,
+   "sev": {
+    "critical": 0,
+    "high": 3,
+    "medium": 7,
+    "low": 1,
+    "unrated": 0
+   },
+   "unfixed": 1,
+   "nofix": 8
+  },
+  "ogen": {
+   "label": "ogen-go/ogen (Go)",
+   "eco": "go",
+   "latest": "1.27.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "swagger-ui-dist": {
+   "label": "swagger-ui-dist (npm)",
+   "eco": "npm",
+   "latest": "5.36.0",
+   "all": 2,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "swagger-ui-sup": {
+   "label": "swagger-ui, swagger-ui-react (npm, same source; supplementary)",
+   "eco": "npm",
+   "latest": "5.36.0",
+   "all": 14,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "openapi-typescript": {
+   "label": "openapi-typescript (npm)",
+   "eco": "npm",
+   "latest": "7.13.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "openapi-fetch": {
+   "label": "openapi-fetch (npm)",
+   "eco": "npm",
+   "latest": "0.17.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "go-stdlib": {
+   "label": "Go standard library (stdlib)",
+   "eco": "go",
+   "latest": "1.27.4",
+   "all": 182,
+   "window": 90,
+   "sev": {
+    "critical": 5,
+    "high": 40,
+    "medium": 42,
+    "low": 3,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "go-toolchain": {
+   "label": "Go toolchain (cmd/go, compiler)",
+   "eco": "go",
+   "latest": "1.27.4",
+   "all": 45,
+   "window": 29,
+   "sev": {
+    "critical": 3,
+    "high": 23,
+    "medium": 3,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "x-net": {
+   "label": "golang.org/x/net",
+   "eco": "go",
+   "latest": "0.63.0",
+   "all": 38,
+   "window": 22,
+   "sev": {
+    "critical": 2,
+    "high": 9,
+    "medium": 11,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "x-crypto": {
+   "label": "golang.org/x/crypto",
+   "eco": "go",
+   "latest": "0.60.0",
+   "all": 32,
+   "window": 24,
+   "sev": {
+    "critical": 8,
+    "high": 8,
+    "medium": 7,
+    "low": 0,
+    "unrated": 1
+   },
+   "unfixed": 0,
+   "nofix": 1
+  },
+  "x-oauth2": {
+   "label": "golang.org/x/oauth2",
+   "eco": "go",
+   "latest": "0.38.0",
+   "all": 1,
+   "window": 1,
+   "sev": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "go-oidc": {
+   "label": "coreos/go-oidc (Go)",
+   "eco": "go",
+   "latest": "3.22.0",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "node": {
+   "label": "Node.js runtime",
+   "eco": "node",
+   "latest": null,
+   "all": 89,
+   "window": 89,
+   "sev": {
+    "critical": 0,
+    "high": 33,
+    "medium": 36,
+    "low": 20,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "graphql-js": {
+   "label": "graphql (npm)",
+   "eco": "npm",
+   "latest": "17.1.0",
+   "all": 1,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "yoga": {
+   "label": "graphql-yoga (npm)",
+   "eco": "npm",
+   "latest": "6.1.1",
+   "all": 3,
+   "window": 3,
+   "sev": {
+    "critical": 0,
+    "high": 3,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "yoga-scope": {
+   "label": "@graphql-yoga/* (npm)",
+   "eco": "npm",
+   "latest": "6.0.0",
+   "all": 1,
+   "window": 1,
+   "sev": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "pothos": {
+   "label": "@pothos/core (npm)",
+   "eco": "npm",
+   "latest": "4.18.1",
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "fastify": {
+   "label": "fastify (npm)",
+   "eco": "npm",
+   "latest": "5.12.8",
+   "all": 18,
+   "window": 14,
+   "sev": {
+    "critical": 0,
+    "high": 6,
+    "medium": 6,
+    "low": 2,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "next": {
+   "label": "next (npm)",
+   "eco": "npm",
+   "latest": "16.5.1",
+   "all": 84,
+   "window": 71,
+   "sev": {
+    "critical": 7,
+    "high": 23,
+    "medium": 33,
+    "low": 8,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 3
+  },
+  "graphql-java": {
+   "label": "graphql-java (Maven)",
+   "eco": "maven",
+   "latest": "26.2",
+   "all": 3,
+   "window": 1,
+   "sev": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "spring-graphql": {
+   "label": "spring-graphql (Maven)",
+   "eco": "maven",
+   "latest": "2.1.0",
+   "all": 4,
+   "window": 3,
+   "sev": {
+    "critical": 0,
+    "high": 3,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 3
+  },
+  "spring-boot": {
+   "label": "spring-boot (Maven)",
+   "eco": "maven",
+   "latest": "4.2.0",
+   "all": 5,
+   "window": 3,
+   "sev": {
+    "critical": 1,
+    "high": 2,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 2
+  },
+  "spring-boot-starter-web": {
+   "label": "spring-boot-starter-web (Maven)",
+   "eco": "maven",
+   "latest": "4.2.0",
+   "all": 1,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "spring-web": {
+   "label": "spring-web (Maven)",
+   "eco": "maven",
+   "latest": "7.1.0",
+   "all": 14,
+   "window": 8,
+   "sev": {
+    "critical": 0,
+    "high": 3,
+    "medium": 5,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 4
+  },
+  "spring-webmvc": {
+   "label": "spring-webmvc (Maven)",
+   "eco": "maven",
+   "latest": "7.1.0",
+   "all": 27,
+   "window": 17,
+   "sev": {
+    "critical": 2,
+    "high": 4,
+    "medium": 9,
+    "low": 2,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 16
+  },
+  "tomcat-embed-core": {
+   "label": "tomcat-embed-core (Maven)",
+   "eco": "maven",
+   "latest": "11.0.29",
+   "all": 82,
+   "window": 45,
+   "sev": {
+    "critical": 9,
+    "high": 19,
+    "medium": 12,
+    "low": 5,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 23
+  },
+  "cpython": {
+   "label": "CPython",
+   "eco": "cpython",
+   "latest": null,
+   "all": 79,
+   "window": 79,
+   "sev": {
+    "critical": 4,
+    "high": 21,
+    "medium": 42,
+    "low": 12,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "strawberry": {
+   "label": "strawberry-graphql (PyPI)",
+   "eco": "pip",
+   "latest": "0.345.3",
+   "all": 17,
+   "window": 17,
+   "sev": {
+    "critical": 0,
+    "high": 7,
+    "medium": 6,
+    "low": 4,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "fastapi": {
+   "label": "fastapi (PyPI)",
+   "eco": "pip",
+   "latest": "0.165.2",
+   "all": 3,
+   "window": 2,
+   "sev": {
+    "critical": 0,
+    "high": 2,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "starlette": {
+   "label": "starlette (PyPI)",
+   "eco": "pip",
+   "latest": "1.10.0",
+   "all": 10,
+   "window": 8,
+   "sev": {
+    "critical": 0,
+    "high": 4,
+    "medium": 3,
+    "low": 1,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "uvicorn": {
+   "label": "uvicorn (PyPI)",
+   "eco": "pip",
+   "latest": "0.56.0",
+   "all": 2,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "cppnix": {
+   "label": "CppNix (NixOS/nix)",
+   "eco": "nix",
+   "latest": null,
+   "all": 16,
+   "window": 16,
+   "sev": {
+    "critical": 2,
+    "high": 3,
+    "medium": 7,
+    "low": 4,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 1
+  },
+  "lix": {
+   "label": "Lix",
+   "eco": "nix",
+   "latest": null,
+   "all": 9,
+   "window": 9,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 4,
+    "unrated": 3
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "nixos-rebuild": {
+   "label": "nixos-rebuild (nixpkgs advisories)",
+   "eco": "nix",
+   "latest": null,
+   "all": 0,
+   "window": 0,
+   "sev": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "moby": {
+   "label": "Docker Engine (moby/moby)",
+   "eco": "go",
+   "latest": "29.10.1",
+   "all": 47,
+   "window": 20,
+   "sev": {
+    "critical": 1,
+    "high": 8,
+    "medium": 10,
+    "low": 1,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "compose": {
+   "label": "Docker Compose (docker/compose)",
+   "eco": "go",
+   "latest": "5.8.1",
+   "all": 2,
+   "window": 2,
+   "sev": {
+    "critical": 0,
+    "high": 2,
+    "medium": 0,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 1
+  },
+  "runc": {
+   "label": "runc",
+   "eco": "go",
+   "latest": "1.6.0",
+   "all": 18,
+   "window": 7,
+   "sev": {
+    "critical": 0,
+    "high": 5,
+    "medium": 2,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "containerd": {
+   "label": "containerd (v1 and v2)",
+   "eco": "go",
+   "latest": "2.4.3",
+   "all": 33,
+   "window": 20,
+   "sev": {
+    "critical": 0,
+    "high": 8,
+    "medium": 12,
+    "low": 0,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "buildkit": {
+   "label": "BuildKit (moby/buildkit)",
+   "eco": "go",
+   "latest": "0.35.1",
+   "all": 26,
+   "window": 25,
+   "sev": {
+    "critical": 2,
+    "high": 5,
+    "medium": 16,
+    "low": 2,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  },
+  "docker-desktop": {
+   "label": "Docker Desktop",
+   "eco": "desktop",
+   "latest": null,
+   "all": 43,
+   "window": 41,
+   "sev": {
+    "critical": 12,
+    "high": 14,
+    "medium": 14,
+    "low": 1,
+    "unrated": 0
+   },
+   "unfixed": 0,
+   "nofix": 0
+  }
+ }
+}

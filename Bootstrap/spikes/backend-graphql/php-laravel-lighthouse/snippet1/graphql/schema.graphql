@@ -1,0 +1,7 @@
+enum NodeKind { TRIGGER REACTION CONDITION }
+
+type Node { id: ID! kind: NodeKind! }
+
+type Workflow { id: ID! name: String! enabled: Boolean! nodes: [Node!]! }
+
+type Query { workflows: [Workflow!]! }

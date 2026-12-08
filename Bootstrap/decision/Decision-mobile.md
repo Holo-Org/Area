@@ -33,7 +33,7 @@ The web matrix picked **Vue**. The first mobile matrix ranked Flutter first (77 
 considered reusing the web client. So a webapp spike was run, then Flutter was spiked again **on the same
 machine**, to compare the two directly.
 
-**Deviation from the locked process.** [CRITERIA.md](CRITERIA.md) locks the candidates to Flutter, React
+**Deviation from the locked process.** [CRITERIA.md](https://github.com/Holo-Org/Area/blob/03550dce1583f6a4ed01f452eb4df9e1c7532f3c/Bootstrap/decision/CRITERIA.md) locks the candidates to Flutter, React
 Native and KMP. The webapp was added after the lock, because it was a real option that nobody had listed.
 The criteria, weights, anchors and decision rule did not change.
 
@@ -56,7 +56,8 @@ and tested on the emulator.
 
 ## Scores
 
-Criteria, weights and anchors come from [CRITERIA.md](CRITERIA.md). Scorer: Loïs.
+Criteria, weights and anchors come from [CRITERIA.md](https://github.com/Holo-Org/Area/blob/03550dce1583f6a4ed01f452eb4df9e1c7532f3c/Bootstrap/decision/CRITERIA.md),
+removed since and replaced by [`criteria.md`](../../docs/plan/criteria.md). Scorer: Loïs.
 
 | Criterion | Weight | Webapp | Flutter |
 | --- | :---: | :---: | :---: |
