@@ -1,6 +1,6 @@
 # Additional features: selection and ownership
 
-- Status: Declared at the Plan milestone. It can be revised once, at the MVP (14 Dec 2026), then it is
+- Status: Declared at the Plan milestone. It can be revised once, at the MVP (15 Dec 2026), then it is
   frozen.
 - Date: 2026-11-30
 
@@ -81,4 +81,4 @@ AI-EVAL, AI-GUARD, AI-MULTIMODAL, AI-NODE, AI-PROMPT, AI-REVIEW, SEC-SSRF, SEC-T
 
 The MVP must show observable progress on at least a third of the declared points, so **5 of 15**. The
 [task breakdown](task-breakdown.md) plans ENG-ADR (1), SYS-SECRETS (1), SYS-HEALTH (1) and SYS-BACKUP (2)
-before 14 Dec.
+before 15 Dec.

@@ -21,7 +21,7 @@ at the Final. The method has to fit how this team works, as
   Tuesday are in person; Wednesday can be remote;
 - P4 remote from 7 to 13 December, and a fortnight of holidays (20 December to 3 January) with at most 10
   hours each;
-- three defences whose dates cannot move: Plan (Tue 1 Dec), MVP (Mon 14 Dec), Final (Mon 18 Jan);
+- three defences whose dates the team cannot move: Plan (Tue 1 Dec), MVP (Tue 15 Dec), Final (Mon 18 Jan);
 - work in uneven pieces: decisions, spikes, features, documents.
 
 The decision, in [method-and-tools.md](../plan/method-and-tools.md) (30 November): Kanban, with at most
@@ -185,7 +185,7 @@ handle trade-offs": it relates three averages and does not promise that a lower 
 
 ## Verdict
 
-**Keep**, on three conditions to be met before the MVP revision of the plan (Mon 14 Dec):
+**Keep**, on three conditions to be met before the MVP revision of the plan (Tue 15 Dec):
 
 1. **Do T10**: the `Agile` tasks on the board, with their dependencies, so a stalled task can show at all.
 2. **Complete the Definition of Workflow** in [method-and-tools.md](../plan/method-and-tools.md) with the
@@ -226,7 +226,7 @@ would not change, apart from the role names, the fixed events and the retrospect
 
 ## Review trigger
 
-- At the MVP revision (Mon 14 Dec): the board still holds no `Agile` issue with a `Start date`, or the two
+- At the MVP revision (Tue 15 Dec): the board still holds no `Agile` issue with a `Start date`, or the two
   meetings, once timed, take more than 2.4 hours a week.
 - On Mon 4 Jan, after the holidays: rerun the metrics script and compare throughput and cycle time across
   the holiday weeks.

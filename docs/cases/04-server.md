@@ -4,7 +4,7 @@
 | --- | --- |
 | Ticket | [Do we keep Go with gqlgen for the server?](https://github.com/Holo-Org/Area/issues/53) |
 | Lead | P1 |
-| Ready by | Defence: MVP, Mon 14 Dec 2026 |
+| Ready by | Defence: MVP, Tue 15 Dec 2026 |
 | Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/53#issuecomment-7498351239) |
 | Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026 |

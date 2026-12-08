@@ -47,7 +47,7 @@ How to read a verdict:
 | [17. Conventions](17-conventions.md) | [#68](https://github.com/Holo-Org/Area/issues/68) | P4 | Final | **Keep**, on three conditions |
 | [18. Coding agents](18-coding-agents.md) | [#70](https://github.com/Holo-Org/Area/issues/70) | Everyone | Final | **Keep**: each member's own agent, subscription and responsibility; the rules are trusted, not enforced |
 
-MVP is the defence of Mon 14 Dec 2026; Final, Mon 18 Jan 2027.
+MVP is the defence of Tue 15 Dec 2026; Final, Mon 18 Jan 2027.
 
 ## How the decisions fit together
 

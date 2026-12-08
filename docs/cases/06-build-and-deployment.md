@@ -4,7 +4,7 @@
 | --- | --- |
 | Ticket | [Do we keep Nix instead of Docker Compose to build, run and deploy?](https://github.com/Holo-Org/Area/issues/56) |
 | Lead | P4 |
-| Ready by | Defence: MVP, Mon 14 Dec 2026 |
+| Ready by | Defence: MVP, Tue 15 Dec 2026 |
 | Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/56#issuecomment-7498354299) |
 | Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026 |

@@ -4,7 +4,7 @@
 | --- | --- |
 | Ticket | [Do we keep one codebase, run as an API process and a hook-worker process?](https://github.com/Holo-Org/Area/issues/57) |
 | Lead | P4 |
-| Ready by | Defence: MVP, Mon 14 Dec 2026 |
+| Ready by | Defence: MVP, Tue 15 Dec 2026 |
 | Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/57#issuecomment-7498355203) |
 | Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026 |

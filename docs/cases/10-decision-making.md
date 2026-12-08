@@ -204,7 +204,7 @@ decision.
 
 ## Review trigger
 
-- At the MVP (Mon 14 Dec): the decision index is still unmerged, or a document found stale against a
+- At the MVP (Tue 15 Dec): the decision index is still unmerged, or a document found stale against a
   closed ticket.
 - Any `Agile` task started while a ticket it depends on was still open.
 - A closed decision reversed by something other than a case.
