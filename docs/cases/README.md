@@ -1,6 +1,6 @@
 # The cases
 
-- Status: Drafts, for each lead's grilling
+- Status: Decided, each on its ticket
 - Date: 2026-12-07
 - Map: [Map: every decision defended against its alternatives](https://github.com/Holo-Org/Area/issues/31)
 
@@ -9,7 +9,7 @@ Each file argues one decision against its real alternatives, in the format fixed
 against the criteria in [`criteria.md`](../plan/criteria.md). A case proposes a verdict; the lead grills it on
 its ticket, and the ticket's resolution is the decision.
 
-How to read a proposed verdict:
+How to read a verdict:
 
 - **Keep** means no alternative does better on a decisive criterion in a way that would pay for switching
   before the Final.
@@ -21,7 +21,7 @@ How to read a proposed verdict:
 
 ## Stack and architecture
 
-| Case | Ticket | Lead | Ready by | Proposed verdict |
+| Case | Ticket | Lead | Ready by | Verdict |
 | --- | --- | --- | --- | --- |
 | [1. API contract](01-api-contract.md) | [#51](https://github.com/Holo-Org/Area/issues/51) | P3 | MVP | **Keep**: REST reopens more than two decisions, and the bounds decided for T08 close the measured attacks |
 | [2. Web client](02-web-client.md) | [#52](https://github.com/Holo-Org/Area/issues/52) | P3 | MVP | **Keep**, on three conditions |
@@ -34,7 +34,7 @@ How to read a proposed verdict:
 
 ## Method and tools
 
-| Case | Ticket | Lead | Ready by | Proposed verdict |
+| Case | Ticket | Lead | Ready by | Verdict |
 | --- | --- | --- | --- | --- |
 | [9. Method](09-method.md) | [#60](https://github.com/Holo-Org/Area/issues/60) | P1 | Final | **Keep**, on three conditions |
 | [10. Decision-making](10-decision-making.md) | [#61](https://github.com/Holo-Org/Area/issues/61) | P1 | Final | **Keep**, on two conditions |

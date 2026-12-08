@@ -5,8 +5,8 @@
 | Ticket | [Do we keep semantic versioning, bumped by the release labels of merged pull requests?](https://github.com/Holo-Org/Area/issues/66) |
 | Lead | P4 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on four conditions; the scheme has not been used yet |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/66#issuecomment-7498362715) |
+| Verdict | **Keep**, on four conditions; the scheme has not been used yet |
 | Evidence taken | 7 December 2026 |
 | Criteria | [15. Versioning](../plan/criteria.md#15-versioning) |
 

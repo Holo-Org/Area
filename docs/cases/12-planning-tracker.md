@@ -5,8 +5,8 @@
 | Ticket | [Do we keep GitHub Issues and Projects for planning and tickets?](https://github.com/Holo-Org/Area/issues/63) |
 | Lead | P2 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on one condition: open a private channel for vulnerability reports |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/63#issuecomment-7498359952) |
+| Verdict | **Keep**, on one condition: open a private channel for vulnerability reports |
 | Evidence taken | 7 December 2026 |
 | Criteria | [12. Planning tracker](../plan/criteria.md#12-planning-tracker) |
 

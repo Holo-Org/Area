@@ -5,8 +5,8 @@
 | Ticket | [Do we keep Kanban with work-in-progress limits and the weekly rhythm?](https://github.com/Holo-Org/Area/issues/60) |
 | Lead | P1 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on three conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/60#issuecomment-7498357205) |
+| Verdict | **Keep**, on three conditions |
 | Evidence taken | 7 December 2026, 18:46 UTC |
 | Criteria | [9. Method](../plan/criteria.md#9-method) |
 

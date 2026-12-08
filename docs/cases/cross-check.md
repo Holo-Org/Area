@@ -40,7 +40,7 @@ The conditions each case sets on its own decision are in that case's verdict, no
 
 | # | Where | What is wrong | Who |
 | --- | --- | --- | --- |
-| 18 | [#51](https://github.com/Holo-Org/Area/issues/51), the note from #50 | Says tRPC leaves "no schema file" and gRPC needs a proxy or Connect; tRPC now generates OpenAPI (in alpha), and Connect needs no proxy. Case 1 corrects both | P3, when grilling the case |
+| 18 | [#51](https://github.com/Holo-Org/Area/issues/51), the note from #50 | Says tRPC leaves "no schema file" and gRPC needs a proxy or Connect; tRPC now generates OpenAPI (in alpha), and Connect needs no proxy. Case 1 corrects both | P3 |
 | 19 | [#29](https://github.com/Holo-Org/Area/issues/29), its open point | "Whether `x/oauth2` hands back a rotated refresh token was not checked in its source": it does, and nothing in the plan saves it (case 4) | T57's owner |
 | 20 | [#18](https://github.com/Holo-Org/Area/issues/18), closed | "None documents support for [Capacitor 9] yet": the chosen plugin released 9.0.0 on 1 December (case 3) | P2 |
 | 21 | [#16](https://github.com/Holo-Org/Area/issues/16), closed | Gives 8.3.5 to 8.4.2 as the range of the critical GHSA-rvm3-566m-v7fv; the advisory also lists 8.0.0 to 8.3.4 with no patched version, and 8.5.0. The 8.6.3 in use is outside every range (case 3) | P2 |

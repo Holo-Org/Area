@@ -5,8 +5,8 @@
 | Ticket | [Do we keep coding agents working tickets, guided by the shared skills?](https://github.com/Holo-Org/Area/issues/70) |
 | Lead | Everyone |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the team's grilling |
-| Proposed verdict | **Keep**: each member's agent is that member's own tool, paid and answered for by them; the rules are trusted, not enforced |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/70#issuecomment-7498365302) |
+| Verdict | **Keep**: each member's agent is that member's own tool, paid and answered for by them; the rules are trusted, not enforced |
 | Evidence taken | 7 December 2026 |
 | Criteria | [18. Coding agents](../plan/criteria.md#18-coding-agents) |
 

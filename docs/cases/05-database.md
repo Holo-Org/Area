@@ -5,8 +5,8 @@
 | Ticket | [Do we keep PostgreSQL 18 as the database?](https://github.com/Holo-Org/Area/issues/54) |
 | Lead | P1 |
 | Ready by | Defence: MVP, Mon 14 Dec 2026 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on one condition |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/54#issuecomment-7498352476) |
+| Verdict | **Keep**, on one condition |
 | Evidence taken | 7 December 2026 |
 | Criteria | [5. Database](../plan/criteria.md#5-database) |
 

@@ -5,8 +5,8 @@
 | Ticket | [Do we keep Discord for the team's communication?](https://github.com/Holo-Org/Area/issues/65) |
 | Lead | P4 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on two conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/65#issuecomment-7498361889) |
+| Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026 |
 | Criteria | [14. Team communication](../plan/criteria.md#14-team-communication) |
 

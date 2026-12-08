@@ -5,8 +5,8 @@
 | Ticket | [Do we keep jj-vet to run the checks locally and in CI?](https://github.com/Holo-Org/Area/issues/67) |
 | Lead | P4 |
 | Ready by | Defence: Final, Mon 18 Jan 2027; best settled before T20 (Wed 9 Dec), which sets the gate up |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**: the lead weighed the split for jj-vet, the only measured difference being in its favour |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/67#issuecomment-7498363543) |
+| Verdict | **Keep**: the lead weighed the split for jj-vet, the only measured difference being in its favour |
 | Evidence taken | 7 December 2026 |
 | Criteria | [16. Checks](../plan/criteria.md#16-checks) |
 

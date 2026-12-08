@@ -5,8 +5,8 @@
 | Ticket | [Do we keep Git as the version-control system and protocol?](https://github.com/Holo-Org/Area/issues/64) |
 | Lead | P2 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep** |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/64#issuecomment-7498360898) |
+| Verdict | **Keep** |
 | Evidence taken | 7 December 2026 |
 | Criteria | [13. Version control](../plan/criteria.md#13-version-control) |
 

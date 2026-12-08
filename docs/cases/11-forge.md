@@ -5,8 +5,8 @@
 | Ticket | [Do we keep GitHub as the forge: hosting, pull requests and Actions?](https://github.com/Holo-Org/Area/issues/62) |
 | Lead | P2 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep** |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/62#issuecomment-7498359007) |
+| Verdict | **Keep** |
 | Evidence taken | 7 December 2026 |
 | Criteria | [11. Forge](../plan/criteria.md#11-forge) |
 

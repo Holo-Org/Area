@@ -5,8 +5,8 @@
 | Ticket | [Do we keep the organisation's conventions and their CI lint?](https://github.com/Holo-Org/Area/issues/68) |
 | Lead | P4 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on three conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/68#issuecomment-7498364467) |
+| Verdict | **Keep**, on three conditions |
 | Evidence taken | 7 December 2026, 19:07 UTC |
 | Criteria | [17. Conventions](../plan/criteria.md#17-conventions) |
 

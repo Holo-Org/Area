@@ -5,8 +5,8 @@
 | Ticket | [Do we keep wayfinder maps as the way open decisions are made?](https://github.com/Holo-Org/Area/issues/61) |
 | Lead | P1 |
 | Ready by | Defence: Final, Mon 18 Jan 2027 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on two conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/61#issuecomment-7498358043) |
+| Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026, 18:46 and 19:03 UTC |
 | Criteria | [10. Decision-making](../plan/criteria.md#10-decision-making) |
 

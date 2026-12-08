@@ -5,8 +5,8 @@
 | Ticket | [Do we keep one repository for the server, the clients and the infrastructure?](https://github.com/Holo-Org/Area/issues/58) |
 | Lead | Anyone |
 | Ready by | Defence: MVP, Mon 14 Dec 2026 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on two conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/58#issuecomment-7498356262) |
+| Verdict | **Keep**, on two conditions |
 | Evidence taken | 7 December 2026 |
 | Criteria | [8. Repository layout](../plan/criteria.md#8-repository-layout) |
 

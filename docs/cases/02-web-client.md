@@ -5,8 +5,8 @@
 | Ticket | [Do we keep Vue for the web client?](https://github.com/Holo-Org/Area/issues/52) |
 | Lead | P3 |
 | Ready by | Defence: MVP, Mon 14 Dec 2026 |
-| Status | Draft, for the lead's grilling |
-| Proposed verdict | **Keep**, on three conditions |
+| Status | Decided on 7 December 2026, in [its resolution](https://github.com/Holo-Org/Area/issues/52#issuecomment-7498350294) |
+| Verdict | **Keep**, on three conditions |
 | Evidence taken | 7 December 2026 |
 | Criteria | [2. Web client](../plan/criteria.md#2-web-client) |
 
