@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "jj-vet": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796825232,
+        "narHash": "sha256-dQCrZvCcKEVOuXvWQqwecWrn5DmYknxaPV4ytKrMRpE=",
+        "owner": "renman-ymd",
+        "repo": "jj-vet",
+        "rev": "f219ef53e66419e8b0eff7a90374d54ef0a5ac51",
+        "type": "github"
+      },
+      "original": {
+        "owner": "renman-ymd",
+        "repo": "jj-vet",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "jj-vet": "jj-vet",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
