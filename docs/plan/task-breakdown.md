@@ -1,9 +1,11 @@
 # Task breakdown
 
-- Status: Revised after the Plan defence, which added the decisions of the
-  [wayfinder map](https://github.com/Holo-Org/Area/issues/6) without moving the dates. It is turned into
-  `Agile` issues (task T10), and revised at every Monday planning and at the MVP.
-- Date: 2026-12-06
+- Status: Revised for the sprint to the MVP, once every decision of the
+  [wayfinder map](https://github.com/Holo-Org/Area/issues/6) and of
+  [the cases](https://github.com/Holo-Org/Area/issues/31) was made. The tasks done are gone from it; this
+  file's history holds them. It is turned into `Agile` issues (task T10), and revised at every Monday
+  planning and at the MVP.
+- Date: 2026-12-08
 
 ## Calendar
 
@@ -11,7 +13,7 @@
 | --- | --- |
 | Tue 1 Dec 2026, 11:00 | **Defence: Plan** |
 | Mon 7 → Sun 13 Dec | P4 works remotely |
-| Mon 14 Dec, 14:00 | **Defence: MVP** |
+| Tue 15 Dec, 9:00 | **Defence: MVP** |
 | Sun 20 Dec → Sun 3 Jan | Holidays: at most 10 hours per person |
 | Sun 17 Jan 2027, 23:42 | End of the project |
 | Mon 18 Jan, 9:30 | **Defence: Final** |
@@ -19,9 +21,10 @@
 ## Assumptions
 
 - Everyone works Monday to Wednesday, 9:00 to 17:00 (P2 until 18:00 on Wednesdays). Extra hours exist (P3
-  a few a week, P4 some Saturdays and evenings) but are **not planned in**: they are the buffer. The week
-  of the MVP is the exception: what does not fit by Wednesday 9 is scheduled into Thursday 10 and Friday
-  11, and marked as overflow.
+  a few a week, P4 some Saturdays and evenings) but are **not planned in**: they are the buffer. The sprint
+  to the MVP is the exception: from Tuesday 8, 15:00, Wednesday 9 to Friday 11 and Monday 14 are full
+  working days, and the weekend of 12 and 13 December counts as one, spread over the two days as each
+  member likes.
 - Monday and Tuesday are in person; meetings land on those days when possible.
 - Half a day is 4 hours. Each person plans one day at a time.
 - Anyone takes any task, except **pinned tasks**: the work behind the architectural decision each member
@@ -46,101 +49,105 @@
 - **Chain** groups tasks that follow one another, so that one member can carry them in turn.
 - **Who** names a member only for a pinned task, or the people a meeting needs. Any other task goes to
   whoever is free.
-- **Target** is the day the task should be done by. *Overflow* marks a target past Wednesday 9, in the
-  buffer hours.
+- **Target** is the day the task should be done by. *Weekend* is the working day that the weekend of 12
+  and 13 December counts as.
 
-## Phase 0: the Plan defence (Tue 1 Dec, morning), done
+## Phase 0: what is left outside the implementation
 
-| Task | Duration | Predecessors | Who | When |
+Work that builds nothing of the product: evidence still outside the repository, the corrections the cases
+found in closed tickets, and the board. It goes first, in the sprint's first hours. Only T88 waits on
+implementation, for the manifests it scopes. The items are those of the
+[cross-check](../cases/cross-check.md#open-for-a-member-to-decide).
+
+| Task | Duration | Predecessors | Who | Target |
 | --- | --- | --- | --- | --- |
-| **T01 · Read the plan documents; each owner corrects their own part** | **1h** | **—** | **All** | **Tue 1, 9:00** |
-| **T02 · Score the backend matrix and choose the framework** ([backend framework](https://github.com/Holo-Org/Area/issues/7)) | **45min** | **T01** | **All** | **Tue 1, 10:00** |
-| T04 · Write the decision into `selection-backend.md` and set ADR-0001's status | 15min | T02 | P3 | Tue 1, 10:45 |
-| **T05 · ⏳ Defence: Plan** | **11:00** | **T01, T04** | All | Tue 1, 11:00 |
+| T03 · Commit the web matrix's scored sheets, the half of T03 still outside the repository (item 27) | 30min | — | P2 | Tue 8 |
+| T84 · Correct the note from #50 on [#51](https://github.com/Holo-Org/Area/issues/51): tRPC generates OpenAPI, and Connect needs no proxy (item 18) | 15min | — | P3 | Tue 8 |
+| T85 · Correct [#18](https://github.com/Holo-Org/Area/issues/18): the chosen plugin supports Capacitor 9 since 1 December (item 20) | 15min | — | P2 | Tue 8 |
+| T86 · Correct the range [#16](https://github.com/Holo-Org/Area/issues/16) gives for GHSA-rvm3-566m-v7fv (item 21) | 15min | — | P2 | Tue 8 |
+| T87 · Commit the kanban exercise's boards: `planning/board-before.md`, `board-after.md` and `board-project.md` (item 28) | 1h | — | P1 | Tue 8 |
+| T10 · Create the `Agile` issues from this breakdown; set the WIP limits on the board, the first condition of [case 9](../cases/09-method.md#verdict) | 4h | — | anyone | Wed 9 |
+| T88 · [Scope the Dependabot alerts to the product](https://github.com/Holo-Org/Area/issues/77) | 2h | T08, T09 | anyone | Wed 9 |
+| T89 · Correct [#29](https://github.com/Holo-Org/Area/issues/29): `x/oauth2` hands back a rotated refresh token, which T57 must save (item 19) | 15min | — | T57's owner | Before T57 |
 
-## Phase 1: to the MVP (Mon 7 Dec → Mon 14 Dec, 14:00)
+## Phase 1: the sprint to the MVP (Tue 8 Dec, 15:00 → Tue 15 Dec, 9:00)
 
-Nothing of the product is built yet: the week of the Plan defence went to the map's decisions. The targets
-below come from scheduling what remains from Monday 7, 9:00. The scheduler ran on four members and the
-pinned tasks, with Monday's meetings first. Each time a member was free, it gave them the startable task
-with the longest chain behind it.
+Nothing of the product is built yet: the week after the Plan defence went to the maps' decisions, and every
+one is now made. The targets below come from scheduling what remains from Tuesday 8, 15:00, over the 39
+working hours before the rehearsal: 2 on Tuesday, 8 each on Wednesday, Thursday, Friday and the weekend,
+and 5 on Monday. The scheduler ran on four members, Phase 0 first, then each member's pinned tasks. Each
+time a member was free, it gave them the startable task with the longest chain behind it.
 
 | Task | Duration | Predecessors | Chain | Who | Target |
 | --- | --- | --- | --- | --- | --- |
-| T12 · Port the hooks store to PostgreSQL, rerun experiment C ([PostgreSQL prototype](https://github.com/Holo-Org/Area/issues/8)) | 2h | T03 | Decisions and planning | P1 | Done |
-| T17 · Grilling: [APK network strategy](https://github.com/Holo-Org/Area/issues/17) | 1h | — | Decisions and planning | P2, P4 | Done |
-| T06 · Choose the services and the MVP workflow ([services](https://github.com/Holo-Org/Area/issues/12)) | 1h30 | T05, [OAuth services research](https://github.com/Holo-Org/Area/issues/11) | Decisions and planning | All | Mon 7 |
-| T15 · Grilling: [hybrid detection?](https://github.com/Holo-Org/Area/issues/13) and [Keep PostgreSQL?](https://github.com/Holo-Org/Area/issues/9) | 30min | T12 | Decisions and planning | P1, P4 | Done |
-| T21 · Grilling: [data-access layer](https://github.com/Holo-Org/Area/issues/10) and [missing values, empty branches](https://github.com/Holo-Org/Area/issues/14) | 1h | T02, T15 | Decisions and planning | P1, P4 | Mon 7 |
-| T03 · Commit the evidence still outside the repository: the hooks prototype (P1), the web matrix scores (P2) | 30min | — | Decisions and planning | P1, P2 | Mon 7 |
-| **T08 · Server skeleton: GraphQL endpoint and GraphiQL, with [#75](https://github.com/Holo-Org/Area/issues/75)'s limits and the bounds of [ADR-0001](../adr/0001-graphql-instead-of-openapi.md#consequences)** | **2h** | **T02** | **API and builder** | **P3** | **Mon 7** |
-| T09 · Web skeleton: Vue, router, `vue-i18n` with English and French | 2h | T05 | Clients | anyone | Mon 7 |
-| T07 · Flake skeleton: a dev shell with every toolchain | 2h | T02 | Nix | P4 | Mon 7 |
-| T33 · Builder form ([builder prototype](https://github.com/Holo-Org/Area/issues/15)) | 2h | T06 | API and builder | anyone | Mon 7 |
-| **T11 · Commit `schema.graphql` and the schema-versus-code test; report `graphql-inspector diff` against `main` on each pull request, blocking nothing** | **2h** | **T08** | **API and builder** | **P3** | **Mon 7** |
-| T29 · Web: layout, navigation, accessible form components | 4h | T09 | Clients | anyone | Mon 7 |
-| T22 · PostgreSQL in the flake, migrations | 3h | T07, T21 | Nix | P4 | Mon 7 |
-| **T19 · Data model v1: users, identities, subscriptions, workflows, nodes, executions, hook state** | **3h** | **T11, T15** | **Engine** | **anyone** | **Tue 8** |
-| T10 · Create the `Agile` issues from this breakdown; set the WIP limits on the board | 4h | T05 | Decisions and planning | anyone | Tue 8 |
-| T18 · Web: generated GraphQL client and its `apiFetch` adapter; done when a query with a Bearer token reaches a plain-HTTP server from the emulator | 2h | T09, T11, T17 | API and builder | anyone | Tue 8 |
-| T13 · Server package in the flake, `nix run` starts it | 4h | T07, T08 | Nix | P4 | Tue 8 |
-| T23 · Local accounts: register, confirm, log in | 3h | T19, T21 | Engine | anyone | Tue 8 |
-| **T24 · Workflow model and save-time validation (structure, key paths)** | **4h** | **T19, T21** | **Engine** | **anyone** | **Tue 8** |
-| T14 · Capacitor wrap of the web app, server-address setting with its cleartext warning | 4h | T09 | Clients | P2 | Tue 8 |
-| **T34 · Web: workflow queries, mutations and store** | **2h** | **T18, T24** | **API and builder** | **anyone** | **Tue 8** |
-| T30 · Web: register and log-in screens | 4h | T18, T23, T29 | Clients | anyone | Tue 8 |
-| T31 · Connector: the two MVP reaction services | 4h | T06, T19 | Connectors | anyone | Tue 8 |
-| **T32 · Engine: walk the nodes, branch on the condition, substitute key paths** | **4h** | **T24** | **Engine** | **anyone** | **Wed 9** |
-| T37 · Execution records and their query | 2h | T32 | Engine | anyone | Wed 9 |
-| T25 · Connector: the MVP trigger service | 4h | T06, T19 | Connectors | anyone | Wed 9 |
-| T26 · Android APK built by Nix ([APK prototype](https://github.com/Holo-Org/Area/issues/16)) | 4h | T07, T14 | Nix | P4 | Wed 9 |
-| **T39 · Builder v1: a trigger and reactions from the catalogue** | **4h** | **T33, T34** | **API and builder** | **anyone** | **Wed 9** |
-| T36 · Service discovery: the catalogue query | 2h | T25, T31 | Connectors | anyone | Wed 9 |
-| T44 · Web: workflow list, enable and disable, run history | 4h | T30, T37 | Clients | anyone | Wed 9 |
-| T20 · CI: the flake's checks (lint, tests, build, schema test) on every pull request | 4h | T07, T11 | Nix | P4 | Wed 9 |
-| **T38 · Hook runner: persisted polling cursor with a floor and an overlap, and the occurrence key** | **4h** | **T32, T25** | **Engine** | **P1** | **Wed 9** |
-| **T43 · Builder v2: the condition, several reactions, key-path mapping** | **4h** | **T39, T24, T36** | **API and builder** | **anyone** | **Thu 10 (overflow)** |
-| **T42 · End-to-end test through the API: Action, condition, two reactions** | **2h** | **T38, T31** | **Engine** | **anyone** | **Thu 10 (overflow)** |
-| T35 · Technical documentation v1, part 1: persistence model, accounts | 4h | T19, T23 | Documentation and features | anyone | Thu 10 (overflow) |
-| T45 · SYS-BACKUP: scheduled timestamped dumps, one-command restore | 4h | T22 | Nix | P4 | Thu 10 (overflow) |
-| T49 · Updated plan and a written analysis of what changed | 2h | T42 | Documentation and features | anyone | Thu 10 (overflow) |
-| T27 · SYS-SECRETS: `.env.example`, secret scanning in CI; the documentation states the rule for a leaked secret, which T76 moves into `HOWTOCONTRIBUTE.md` | 2h | T20 | Documentation and features | anyone | Thu 10 (overflow) |
-| T47 · Mobile: log in, list and toggle workflows in the APK | 4h | T26, T30, T44 | Clients | P2 | Thu 10 (overflow) |
-| T40 · ENG-ADR: ADR-0003 on the workflow engine, with P1 | 2h | T32 | Documentation and features | anyone | Thu 10 (overflow) |
-| T48 · README: build and run with Nix, endpoints and artefacts, and a link to [the public API](../public-api.md) | 2h | T13, T22, T26 | Nix | anyone | Thu 10 (overflow) |
-| T16 · Settle the [divergences from the subject](https://github.com/Holo-Org/Area/issues/20). The [SYS-RELEASE variant](https://github.com/Holo-Org/Area/issues/19) is decided | 30min | — | Decisions and planning | anyone | Done |
-| T28 · SYS-HEALTH: `/health` per dependency, answers within 1 s | 2h | T13, T22 | Documentation and features | anyone | Thu 10 (overflow) |
-| T41 · Technical documentation v1, part 2: workflow model, failure semantics | 2h | T24, T32 | Documentation and features | anyone | Thu 10 (overflow) |
-| **T46 · The MVP workflow, end to end, built in the web builder** | **2h** | **T42, T43** | **API and builder** | **P1, P3** | **Fri 11 (overflow)** |
-| **T50 · Rehearsal and a fallback recording of the demo** | **2h** | **T46**, T27, T28, T35, T40, T41, T45, T47, T48, T49 | — | **All** | **Mon 14, 9:00** |
-| **T51 · ⏳ Defence: MVP** | **14:00** | **T50** | — | All | Mon 14, 14:00 |
+| **T08 · Server skeleton: GraphQL endpoint and GraphiQL, with [#75](https://github.com/Holo-Org/Area/issues/75)'s limits and the bounds of [ADR-0001](../adr/0001-graphql-instead-of-openapi.md#consequences)** | **2h** | **—** | **API and builder** | **P3** | **Wed 9** |
+| T09 · Web skeleton: Vue, router, `vue-i18n` with English and French | 2h | — | Clients | anyone | Wed 9 |
+| T33 · Builder form: the list of steps [#15](https://github.com/Holo-Org/Area/issues/15) chose, with the form tooling of [case 2](../cases/02-web-client.md#verdict) | 2h | — | API and builder | anyone | Wed 9 |
+| **T11 · Commit `schema.graphql` and the schema-versus-code test; report `graphql-inspector diff` against `main` on each pull request, blocking nothing** | **2h** | **T08** | **API and builder** | **P3** | **Wed 9** |
+| T07 · Flake skeleton: a dev shell with every toolchain | 2h | — | Nix | P4 | Wed 9 |
+| T14 · Capacitor wrap of the web app, server-address setting with its cleartext warning | 4h | T09 | Clients | P2 | Wed 9 |
+| T29 · Web: layout, navigation, accessible form components | 4h | T09 | Clients | anyone | Wed 9 |
+| **T19 · Data model v1: users, identities, subscriptions, workflows, nodes, executions, hook state** | **3h** | **T11** | **Engine** | **anyone** | **Wed 9** |
+| T18 · Web: generated GraphQL client and its `apiFetch` adapter; done when a query with a Bearer token reaches a plain-HTTP server from the emulator | 2h | T09, T11 | API and builder | anyone | Wed 9 |
+| T22 · PostgreSQL in the flake, migrations | 3h | T07 | Nix | P4 | Wed 9 |
+| **T24 · Workflow model and save-time validation (structure, key paths)** | **4h** | **T19** | **Engine** | **anyone** | **Thu 10** |
+| T23 · Local accounts: register, confirm, log in | 3h | T19 | Engine | anyone | Thu 10 |
+| T25 · Connector: the MVP trigger service | 4h | T19 | Connectors | anyone | Thu 10 |
+| T26 · Android APK built by Nix ([APK prototype](https://github.com/Holo-Org/Area/issues/16)) | 4h | T07, T14 | Nix | P4 | Thu 10 |
+| **T32 · Engine: walk the nodes, branch on the condition, substitute key paths** | **4h** | **T24** | **Engine** | **anyone** | **Thu 10** |
+| T30 · Web: register and log-in screens | 4h | T18, T23, T29 | Clients | anyone | Thu 10 |
+| T13 · Server package in the flake, `nix run` starts it | 4h | T07, T08 | Nix | P4 | Thu 10 |
+| T31 · Connector: the two MVP reaction services | 4h | T19 | Connectors | anyone | Thu 10 |
+| **T34 · Web: workflow queries, mutations and store** | **2h** | **T18, T24** | **API and builder** | **anyone** | **Thu 10** |
+| T37 · Execution records and their query | 2h | T32 | Engine | anyone | Fri 11 |
+| **T38 · Hook runner: persisted polling cursor with a floor and an overlap, and the occurrence key** | **4h** | **T32, T25** | **Engine** | **P1** | **Fri 11** |
+| T20 · CI: the flake's checks (lint, tests, build, schema test) on every pull request | 4h | T07, T11 | Nix | P4 | Fri 11 |
+| T36 · Service discovery: the catalogue query | 2h | T25, T31 | Connectors | anyone | Fri 11 |
+| **T39 · Builder v1: a trigger and reactions from the catalogue** | **4h** | **T33, T34** | **API and builder** | **anyone** | **Fri 11** |
+| T44 · Web: workflow list, enable and disable, run history | 4h | T30, T37 | Clients | anyone | Fri 11 |
+| T35 · Technical documentation v1, part 1: persistence model, accounts | 4h | T19, T23 | Documentation and features | anyone | Fri 11 |
+| T45 · SYS-BACKUP: scheduled timestamped dumps, one-command restore | 4h | T22 | Nix | P4 | Fri 11 |
+| **T43 · Builder v2: the condition, several reactions, key-path mapping** | **4h** | **T39, T24, T36** | **API and builder** | **anyone** | **Fri 11** |
+| **T42 · End-to-end test through the API: Action, condition, two reactions** | **2h** | **T38, T31** | **Engine** | **anyone** | **Fri 11** |
+| T27 · SYS-SECRETS: `.env.example`, secret scanning in CI; the documentation states the rule for a leaked secret, which T76 moves into `HOWTOCONTRIBUTE.md` | 2h | T20 | Documentation and features | anyone | Weekend |
+| T28 · SYS-HEALTH: `/health` per dependency, answers within 1 s | 2h | T13, T22 | Documentation and features | anyone | Weekend |
+| T40 · ENG-ADR: ADR-0003 on the workflow engine, with P1 | 2h | T32 | Documentation and features | anyone | Weekend |
+| T41 · Technical documentation v1, part 2: workflow model, failure semantics | 2h | T24, T32 | Documentation and features | anyone | Weekend |
+| T47 · Mobile: log in, list and toggle workflows in the APK | 4h | T26, T30, T44 | Clients | P2 | Weekend |
+| T48 · README: build and run with Nix, endpoints and artefacts, and a link to [the public API](../public-api.md) | 2h | T13, T22, T26 | Nix | anyone | Weekend |
+| T49 · Updated plan and a written analysis of what changed | 2h | T42 | Documentation and features | anyone | Weekend |
+| **T46 · The MVP workflow, end to end, built in the web builder** | **2h** | **T42, T43** | **API and builder** | **P1, P3** | **Weekend** |
+| **T50 · Rehearsal and a fallback recording of the demo** | **2h** | **T46**, T27, T28, T35, T40, T41, T45, T47, T48, T49 | — | **All** | **Mon 14, 14:00** |
+| **T51 · ⏳ Defence: MVP** | **9:00** | **T50** | — | All | Tue 15, 9:00 |
 
-The schedule ends on Friday 11 at mid-morning, after 33 working hours. 14 tasks, 37.5 person-hours, land
-in the overflow.
+The schedule ends on the weekend, after 32 of the 39 working hours, Phase 0 included: about 121 of the 156
+person-hours the four members have before the rehearsal. Monday until 14:00 is the buffer.
 
 The MVP must show progress on at least 5 of the 15 declared feature points. T40 (ENG-ADR, 1), T27
 (SYS-SECRETS, 1), T28 (SYS-HEALTH, 1) and T45 (SYS-BACKUP, 2) give exactly 5.
 
 ## Critical path
 
-Counted in working hours, from Monday 7 to the MVP:
+Counted in working hours, from Tuesday 8, 15:00, to the MVP:
 
-**T08 → T11 → T19 → T24 → T32 → T38 → T42 → T46 → T50 → T51**, about 25 working hours.
+**T08 → T11 → T19 → T24 → T32 → T38 → T42 → T46 → T50 → T51**, 25 working hours.
 
 A second chain is just as long: **T24 → T34 → T39 → T43 → T46**. The builder reaches T46 at the same time
 as the engine's end-to-end test. Either one slipping moves the MVP demo.
 
 Two things stand out:
 
-- **The critical path alone does not fit in Monday to Wednesday**, which hold 24 working hours. More people
-  would not help: T46 lands in the overflow whoever works on it.
+- **The critical path fits, with 7 working hours to spare.** Shared with the rest of the work, it reaches
+  T46 on the weekend, after 32 of the 39 hours before the rehearsal. A task on it that slips by more than
+  that moves the rehearsal past Monday, 14:00.
 - **Four of the five MVP feature points wait on P4's Nix work.** T45 is Nix work itself, T27 waits on the
   CI (T20), and T28 on the server package (T13) and the database (T22). Only T40 does not. In the Nix
   chain, the tasks these features wait on go first.
 
 ## Questions
 
-Answered at the Plan defence, against the plan of 30 November.
+Answered at the Plan defence, against the plan of 30 November. Some of the tasks they name are done and no
+longer listed above; this file's history holds them.
 
 ### Which task can slip by two days without moving the MVP?
 
@@ -163,7 +170,7 @@ engine ADR (T40) and the failure semantics (T41), which both need P1's explanati
 task slows down, or P2's documents are written without the person who knows the engine. A way out:
 P1 explains the engine to P2 in 30 minutes at the end of Tuesday morning, while both are in person.
 
-## Phase 2: to the Final (Mon 14 Dec afternoon → Mon 18 Jan)
+## Phase 2: to the Final (Tue 15 Dec, after the defence → Mon 18 Jan)
 
 Coarser on purpose: at most two days per task. Split into half days at the MVP revision, when the
 feature selection is frozen.
@@ -177,21 +184,21 @@ work fills or exceeds the time P4 has in this phase.
 | --- | --- | --- | --- | --- | --- |
 | T52 · MVP retrospective; revise the plan and the feature selection (last chance) | 2h | T51 | Delivery | All | Tue 15 Dec |
 | T53 · Chart the next wayfinder map: the decisions the Final depends on | 2h | T52 | Delivery | anyone | Tue 15 Dec |
-| T54 · Register the OAuth applications of the chosen services | 4h | T06 | Integrations | anyone | Tue 15 Dec |
+| T54 · Register the OAuth applications of the chosen services | 4h | — | Integrations | anyone | Tue 15 Dec |
 | T55 · ⏳ OAuth application reviews, where a service requires one | unknown until the research answers | T54 | Integrations | — | from Tue 15 Dec |
 | T56 · Log in with an external identity provider (OIDC) | 1d | T23 | Integrations | anyone | Wed 16 Dec |
 | T57 · Subscribe to an OAuth2 service; store the delegated tokens | 1d | T22, T54 | Integrations | anyone | Wed 16 Dec |
 | T62 · Mobile parity: every listing, toggle and history screen | 2d | T47 | Clients | anyone | Wed 16 Dec |
 | T71 · SYS-HEALTH complete: identity providers, hook runner | 4h | T28, T56 | Features | anyone | Wed 16 Dec |
 | T72 · SYS-SECRETS complete: history scan, fresh-clone test | 4h | T27 | Features | anyone | Wed 16 Dec |
-| T68 · SYS-RELEASE, Nix variant, with the host's two conditions in [case 6](../cases/06-build-and-deployment.md#verdict); the release workflow tags by the [public API](../public-api.md)'s rules, attaches the APK to a GitHub Release, and opens `release/0.N` | 2d | T16, T20 | Nix | P4 | Mon 4 Jan |
+| T68 · SYS-RELEASE, Nix variant, with the host's two conditions in [case 6](../cases/06-build-and-deployment.md#verdict); the release workflow tags by the [public API](../public-api.md)'s rules, attaches the APK to a GitHub Release, and opens `release/0.N` | 2d | T20 | Nix | P4 | Mon 4 Jan |
 | T63 · French translation of the whole main flow, both clients | 1d | T62 | Clients | anyone | Mon 4 Jan |
 | T58 · Connectors for services 3 and 4 | 2d | T57, T55 | Integrations | anyone | Tue 5 Jan |
 | T59 · Connector for service 5 | 1d | T57, T55 | Integrations | anyone | Mon 4 Jan |
 | T60 · Webhooks as a signal for the hooks to poll sooner (a Could) | 1d | T38 | Integrations | P1 | Wed 6 Jan |
 | T64 · WCAG AA audit of both clients: fixes and report | 2d | T62 | Clients | anyone | Wed 6 Jan |
 | T67 · SEC-GDPR: data inventory, export, deletion, retention | 2d | T22 | Features | anyone | Wed 6 Jan |
-| T69 · SYS-K8S, Nix variant, with the worker's two conditions in [case 7](../cases/07-process-split.md#verdict) | 2d | T13, T16 | Nix | P4 | Wed 6 Jan |
+| T69 · SYS-K8S, Nix variant, with the worker's two conditions in [case 7](../cases/07-process-split.md#verdict) | 2d | T13 | Nix | P4 | Wed 6 Jan |
 | T61 · A meaningful workflow with at least four reactions | 4h | T58 | Integrations | anyone | Mon 11 Jan |
 | T65 · ENG-TEMPLATES: export and import on the server, versioned format | 2d | T24 | Features | anyone | Tue 12 Jan |
 | T66 · ENG-TEMPLATES: export and import in the web client | 1d | T65 | Features | anyone | Wed 13 Jan |

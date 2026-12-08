@@ -47,4 +47,5 @@ The conditions each case sets on its own decision are in that case's verdict, no
 | 27 | T03 | Half done: the hooks prototype is committed, the web matrix's scored sheets are not. The web case argues without them | P2 |
 | 28 | The Bootstrap's kanban exercise | It asked for `planning/board-before.md`, `board-after.md` and `board-project.md`, justifying the WIP limits; none was committed (case 9) | P1 |
 
-Items 18 to 21 sit in tickets: a correcting comment there is the fix, posted by their lead.
+Items 18 to 21 sit in tickets: a correcting comment there is the fix, posted by their lead. Each item is a
+task in Phase 0 of the [task breakdown](../plan/task-breakdown.md#phase-0-what-is-left-outside-the-implementation).
