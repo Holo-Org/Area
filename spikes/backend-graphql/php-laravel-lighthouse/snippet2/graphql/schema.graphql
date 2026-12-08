@@ -1,0 +1,15 @@
+enum NodeKind { TRIGGER REACTION CONDITION }
+
+type Node { id: ID! kind: NodeKind! }
+
+type Workflow { id: ID! name: String! enabled: Boolean! nodes: [Node!]! }
+
+type Query { workflows: [Workflow!]! }
+
+input NodeInput { kind: NodeKind! }
+input CreateWorkflowInput { name: String! nodes: [NodeInput!]! }
+
+type ValidationError { field: String! message: String! }
+union CreateWorkflowResult = Workflow | ValidationError
+
+type Mutation { createWorkflow(input: CreateWorkflowInput!): CreateWorkflowResult! }
