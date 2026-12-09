@@ -54,7 +54,7 @@ the glossary on `docs/documentation/glossary`, and the research notes and protot
   [`task-breakdown.md`](https://github.com/Holo-Org/Area/blob/docs/documentation/milestone-1-plan/docs/plan/task-breakdown.md).
 - **The Android client is the Vue webapp, packaged with Capacitor.**
   [Which technology should the mobile client use?](https://github.com/Holo-Org/Area/issues/4);
-  [`Decision-mobile.md`](../Bootstrap/decision/Decision-mobile.md).
+  [`Decision-mobile.md`](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/decision/Decision-mobile.md).
   Case: [Do we keep the Vue webapp, packaged with Capacitor, as the Android client?](https://github.com/Holo-Org/Area/issues/55)
 - **The Android app stays on Capacitor 8.**
   [Which Keystore-backed plugin stores the mobile session token?](https://github.com/Holo-Org/Area/issues/18)

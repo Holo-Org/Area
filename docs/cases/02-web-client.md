@@ -19,7 +19,7 @@ it keeps an opaque session token in `sessionStorage`, sent as a bearer token, be
 ([Where does the web client keep its session token?](https://github.com/Holo-Org/Area/issues/39)).
 
 Vue 3 was chosen in the Bootstrap, from three qualitative spike notes and a weighted matrix
-([scored sheets](../../Bootstrap/decision/web-matrix.md)): Vue 72 / 85, Svelte 69, Solid 50, with Vue
+([scored sheets](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/decision/web-matrix.md)): Vue 72 / 85, Svelte 69, Solid 50, with Vue
 ahead of Svelte only on the tiebreak. The builder is a list of steps:
 [Which form does the workflow builder take?](https://github.com/Holo-Org/Area/issues/15) chose it on
 8 December 2026 over a canvas, a wizard and a sentence, after the team tried all four on a prototype. No web
@@ -170,7 +170,7 @@ Android.
 ## Sources
 
 - Tickets [#15](https://github.com/Holo-Org/Area/issues/15), [#39](https://github.com/Holo-Org/Area/issues/39);
-  [selection-frontend.md](../plan/selection-frontend.md); the spike notes in `Bootstrap/Spikes-frontend/`.
+  [selection-frontend.md](../plan/selection-frontend.md); the spike notes in `Spikes-frontend/` on `extras/Bootstrap`.
 - npm registry, versions and dates read 7 December 2026: `vue`, `svelte`, `solid-js`, `@xyflow/vue`,
   `@xyflow/svelte`, `@vue-flow/core` (its deprecation notice), `@dschz/solid-flow`, FormKit, TanStack Form,
   VeeValidate, Superforms, Felte, Modular Forms, `vue-i18n`, `svelte-i18n`, `@solid-primitives/i18n`,

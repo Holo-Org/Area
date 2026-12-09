@@ -7,7 +7,7 @@
   [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51),
   on [the cases' criteria](../plan/criteria.md)
 - Related: [ADR-0002](0002-nix-instead-of-docker-compose.md),
-  [GraphQL backend research](../../Bootstrap/docs/backend/GraphQL.research.md)
+  [GraphQL backend research](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md)
 
 ## Context
 

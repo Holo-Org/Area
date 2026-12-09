@@ -58,8 +58,8 @@ asks of OpenAPI: a contract between members working in parallel, a browsable int
 fails on mismatch?
 
 **Evidence so far.** [ADR-0001](../adr/0001-graphql-instead-of-openapi.md), the
-[GraphQL research note](../../Bootstrap/docs/backend/GraphQL.research.md), and the same three snippets
-run in five stacks ([`Bootstrap/spikes/backend-graphql/`](../../Bootstrap/spikes/backend-graphql/)).
+[GraphQL research note](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md), and the same three snippets
+run in five stacks ([`spikes/backend-graphql/`](https://github.com/Holo-Org/Area/tree/extras/Bootstrap/spikes/backend-graphql)).
 
 **Where it stands.** Decided: the API style by ADR-0001, the framework (Go with gqlgen) by
 [Which backend framework do we build the server with?](https://github.com/Holo-Org/Area/issues/7), the
@@ -78,7 +78,7 @@ mismatch.
 included, and orchestrate the server without Docker or Kubernetes?
 
 **Evidence so far.** [ADR-0002](../adr/0002-nix-instead-of-docker-compose.md) and the
-[research note, §7](../../Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
+[research note, §7](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
 on how each ecosystem builds under Nix. The argument against a registry and image pulls on the target
 follows the one made in Dreams of Code's video "Why I'm no longer using Docker (on a VPS)" (3 Nov 2026):
 

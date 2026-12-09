@@ -18,7 +18,7 @@ client, so the two must stay at parity. Sign-in goes through the system browser 
 deep link, with PKCE.
 
 [Which technology should the mobile client use?](https://github.com/Holo-Org/Area/issues/4) chose the web
-client packaged with Capacitor (`Bootstrap/decision/Decision-mobile.md`): Flutter scored 69 of 90 and the
+client packaged with Capacitor (`decision/Decision-mobile.md` on `extras/Bootstrap`): Flutter scored 69 of 90 and the
 webapp 67, inside the tiebreak band, and the weight-3 criteria gave 27 to 21 for the webapp. Since then:
 the APK builds through Nix ([#16](https://github.com/Holo-Org/Area/issues/16)), the sign-in returns through a
 fixed HTTPS relay ([#35](https://github.com/Holo-Org/Area/issues/35), hosted per
@@ -172,7 +172,7 @@ APK. The whole team learns Dart.
 - Tickets [#4](https://github.com/Holo-Org/Area/issues/4), [#16](https://github.com/Holo-Org/Area/issues/16),
   [#17](https://github.com/Holo-Org/Area/issues/17), [#18](https://github.com/Holo-Org/Area/issues/18),
   [#35](https://github.com/Holo-Org/Area/issues/35), [#44](https://github.com/Holo-Org/Area/issues/44);
-  `Bootstrap/decision/Decision-mobile.md` and the mobile spikes.
+  `decision/Decision-mobile.md` and the mobile spikes, on `extras/Bootstrap`.
 - Capacitor: Android documentation, `variables.gradle` of 8.6.3, `minWebViewVersion`; npm release dates read 7
   December 2026. Vite 8.4.1, `build.target`.
 - nixpkgs at `1b837ec`: `buildFlutterApplication`, `gradle.fetchDeps`, `androidenv`.
