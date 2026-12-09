@@ -38,9 +38,11 @@ target Solid 1 ([web client case](../cases/02-web-client.md)).
 | Tooling | Vite, DevTools less polished | Vite, `svelte-check`, a11y warnings at build | Vite, Vue DevTools, official VS Code extension |
 | Documentation | Fewer examples | Clear, but split across two syntaxes | Very clear, with an interactive tutorial |
 
-**The web matrix picked Vue.** Its scored sheets are not in the repository yet (task T03 in the
-[task breakdown](task-breakdown.md)). The spike notes explain the result: the largest ecosystem, the
-clearest documentation, and a speed gap with Solid that does not show at AREA's scale.
+**The web matrix picked Vue**, 72 / 85 against 69 for Svelte and 50 for Solid
+([scored sheets](../../Bootstrap/decision/web-matrix.md)). The 3-point gap with Svelte is under the
+tiebreak threshold, and Vue wins the tiebreak on the weight-3 criteria, learning and builder support,
+27 to 24. The spike notes explain the result: the largest ecosystem, the clearest documentation, and a
+speed gap with Solid that does not show at AREA's scale.
 
 **Security criteria.** The front-end holds no business rules and no third-party tokens: the server keeps
 the delegated credentials. What remains on the client is the session token, its storage (the Android

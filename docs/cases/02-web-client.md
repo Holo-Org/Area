@@ -18,8 +18,9 @@ features are counted on the less complete one. The client holds no business rule
 it keeps an opaque session token in `sessionStorage`, sent as a bearer token, behind a required CSP
 ([Where does the web client keep its session token?](https://github.com/Holo-Org/Area/issues/39)).
 
-Vue 3 was chosen in the Bootstrap, from three qualitative spike notes and a weighted matrix whose scored
-sheets were never committed (`selection-frontend.md`). The builder is a list of steps:
+Vue 3 was chosen in the Bootstrap, from three qualitative spike notes and a weighted matrix
+([scored sheets](../../Bootstrap/decision/web-matrix.md)): Vue 72 / 85, Svelte 69, Solid 50, with Vue
+ahead of Svelte only on the tiebreak. The builder is a list of steps:
 [Which form does the workflow builder take?](https://github.com/Holo-Org/Area/issues/15) chose it on
 8 December 2026 over a canvas, a wizard and a sentence, after the team tried all four on a prototype. No web
 client code is on `main` yet.
