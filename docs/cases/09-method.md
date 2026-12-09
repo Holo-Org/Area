@@ -162,11 +162,7 @@ Since 30 November:
 - the WIP limit, counted by assignment, was exceeded by all four members through batch claims, so its
   meaning (two pieces of work at once, not two tickets) is not yet shared;
 - the board, the part of the method that would show a stalled task, has not been used, so its cost of
-  learning is unknown;
-- the Bootstrap's kanban exercise asked each team to justify its limits in writing and to commit
-  `planning/board-before.md`, `planning/board-after.md` and `planning/board-project.md`. None of these files
-  exists in the repository; the limits' only justification is one line each in
-  [method-and-tools.md](../plan/method-and-tools.md).
+  learning is unknown.
 
 Scrum would add two roles (Product Owner and Scrum Master) among four members, and five events. Whether any
 member has worked in Scrum before is not recorded. XP's Test-First Programming and Ten-Minute Build need the
@@ -234,7 +230,7 @@ would not change, apart from the role names, the fixed events and the retrospect
 
 ## Sources
 
-- Subject: `area-project.txt`, milestones Plan and Final; `area-bootstrap.txt`, "The flatshare kanban".
+- Subject: `area-project.txt`, milestones Plan and Final.
 - [method-and-tools.md](../plan/method-and-tools.md), [task-breakdown.md](../plan/task-breakdown.md),
   organisation [planning guide](https://github.com/Holo-Org/.github/blob/main/docs/planning.md) and
   `docs/project-automation.md` in `Holo-Org/.github`.

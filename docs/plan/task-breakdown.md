@@ -65,7 +65,6 @@ implementation, for the manifests it scopes. The items are those of the
 | T84 · Correct the note from #50 on [#51](https://github.com/Holo-Org/Area/issues/51): tRPC generates OpenAPI, and Connect needs no proxy (item 18) | 15min | — | P3 | Tue 8 |
 | T85 · Correct [#18](https://github.com/Holo-Org/Area/issues/18): the chosen plugin supports Capacitor 9 since 1 December (item 20) | 15min | — | P2 | Tue 8 |
 | T86 · Correct the range [#16](https://github.com/Holo-Org/Area/issues/16) gives for GHSA-rvm3-566m-v7fv (item 21) | 15min | — | P2 | Tue 8 |
-| T87 · Commit the kanban exercise's boards: `planning/board-before.md`, `board-after.md` and `board-project.md` (item 28) | 1h | — | P1 | Tue 8 |
 | T10 · Create the `Agile` issues from this breakdown; set the WIP limits on the board, the first condition of [case 9](../cases/09-method.md#verdict) | 4h | — | anyone | Wed 9 |
 | T88 · [Scope the Dependabot alerts to the product](https://github.com/Holo-Org/Area/issues/77) | 2h | T08, T09 | anyone | Wed 9 |
 | T89 · Correct [#29](https://github.com/Holo-Org/Area/issues/29): `x/oauth2` hands back a rotated refresh token, which T57 must save (item 19) | 15min | — | T57's owner | Before T57 |
@@ -120,7 +119,7 @@ time a member was free, it gave them the startable task with the longest chain b
 | **T50 · Rehearsal and a fallback recording of the demo** | **2h** | **T46**, T27, T28, T35, T40, T41, T45, T47, T48, T49 | — | **All** | **Mon 14, 14:00** |
 | **T51 · ⏳ Defence: MVP** | **9:00** | **T50** | — | All | Tue 15, 9:00 |
 
-The schedule ends on the weekend, after 32 of the 39 working hours, Phase 0 included: about 121 of the 156
+The schedule ends on the weekend, after 32 of the 39 working hours, Phase 0 included: about 120 of the 156
 person-hours the four members have before the rehearsal. Monday until 14:00 is the buffer.
 
 The MVP must show progress on at least 5 of the 15 declared feature points. T40 (ENG-ADR, 1), T27
