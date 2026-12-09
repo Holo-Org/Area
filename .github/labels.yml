@@ -10,5 +10,5 @@ components:
   Server: The application server
   Web: The web client
   Mobile: The mobile client
-  Bootstrap: Decision matrices, criteria and the groundwork in Bootstrap/
+  Bootstrap: Decision matrices, criteria and the groundwork kept on extras/Bootstrap
   Documentation: The subject, the spikes and docs/
