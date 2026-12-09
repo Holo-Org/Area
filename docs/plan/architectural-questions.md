@@ -10,7 +10,7 @@ alternatives, the evidence, the decision, the trade-offs and the observed result
 loss, including across a restart and without a public URL?
 
 **Evidence so far.** P1's prototype (`hooks-poc`, committed unchanged under
-[`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store/hooks-poc))
+[`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store))
 compares polling, webhooks and a hybrid on a simulated service, in three experiments:
 
 - **A, latency and cost:** webhooks detect in milliseconds at no API cost; polling trades latency for API
@@ -21,7 +21,7 @@ compares polling, webhooks and a hybrid on a simulated service, in three experim
   either replays 3 or skips 4. Only the persisted cursor and the hybrid process all 9 exactly once.
 
 The simulated service gave a perfect cursor: dense ids, in commit order, read oldest first. A second
-prototype ([`prototype/github-polling`](https://github.com/Holo-Org/Area/tree/prototype/github-polling/hooks-poc/github),
+prototype ([`prototype/github-polling`](https://github.com/Holo-Org/Area/tree/prototype/github-polling/github),
 Go and PostgreSQL) polled the MVP's "review requested" Action on real GitHub. Experiment C processed 7
 of 7 exactly once across a SIGKILL, idle polls answered 304 without touching the quota, and its first run
 caught a new hook starting workflows on review requests from before it existed.

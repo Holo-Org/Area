@@ -60,7 +60,7 @@ Capacitor does better, and the gap grows with every feature.
 
 | | Builds through Nix | Time |
 | --- | --- | --- |
-| Capacitor | Yes, measured (#16, [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk/Bootstrap/spikes/mobile/nix-apk)): Gradle's dependencies from a recorded lock (`gradle.fetchDeps`), the SDK from `androidenv`, no network in the sandbox. The unsigned release APK is bit-for-bit identical on three machines | GitHub runner, 2 vCPU, empty store: 468, 343 and 467 s; Mac, warm: 41 to 88 s |
+| Capacitor | Yes, measured (#16, [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk)): Gradle's dependencies from a recorded lock (`gradle.fetchDeps`), the SDK from `androidenv`, no network in the sandbox. The unsigned release APK is bit-for-bit identical on three machines | GitHub runner, 2 vCPU, empty store: 468, 343 and 467 s; Mac, warm: 41 to 88 s |
 | Flutter | No Nix builder for an APK: nixpkgs' `buildFlutterApplication` targets Linux and the web only (read at nixpkgs `1b837ec`) | 7 min 03 in Docker, Bootstrap |
 | React Native | No Nix builder; would go through the same Gradle route as Capacitor, untried | Three attempts in Docker, out of memory |
 | Kotlin Multiplatform | Gradle, through the same `gradle.fetchDeps` route as Capacitor; untried | 3 min 47 in Docker, Bootstrap |
@@ -70,7 +70,7 @@ would each need the work #16 did, with Flutter's toolchain not packaged for it a
 
 ### Sign-in on the device: system browser, deep link back to the app, PKCE (supporting)
 
-Done with Capacitor in [`prototype/oidc-android-return`](https://github.com/Holo-Org/Area/tree/prototype/oidc-android-return/Bootstrap/spikes/mobile/oidc-return),
+Done with Capacitor in [`prototype/oidc-android-return`](https://github.com/Holo-Org/Area/tree/prototype/oidc-android-return),
 on an Android 16 phone with Chrome, against Google and GitLab.com (#35). The relay design is the server's and
 the browser's; Flutter (`flutter_appauth`), React Native (`react-native-app-auth`) and Kotlin (AppAuth for
 Android) reach the same flow, since all three wrap AppAuth, which uses Custom Tabs. No difference that the
@@ -183,5 +183,5 @@ APK. The whole team learns Dart.
   `@capgo/capacitor-native-biometric`, the Dart SDK, `react-native`, `expo`, `react-native-app-auth`,
   `react-native-keychain`, Ktor and AppAuth; window 7 December 2023 to 7 December 2026. GHSA-rvm3-566m-v7fv,
   GHSA-jjx3-p5hf-mvvc, GHSA-2wpp-cw6c-mj9q, GHSA-vx5f-vmr6-32wf, GHSA-frr6-h895-5pxp.
-- Prototypes: [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk/Bootstrap/spikes/mobile/nix-apk),
-  [`prototype/oidc-android-return`](https://github.com/Holo-Org/Area/tree/prototype/oidc-android-return/Bootstrap/spikes/mobile/oidc-return).
+- Prototypes: [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk),
+  [`prototype/oidc-android-return`](https://github.com/Holo-Org/Area/tree/prototype/oidc-android-return).

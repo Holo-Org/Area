@@ -87,7 +87,7 @@ The research note lists, for each candidate stack, how it produces or checks
   decided in
   [Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75),
   and measured against hostile queries in
-  [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit).
+  [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost).
 - We give up HTTP-level caching per endpoint. This hardly matters for an
   authenticated, per-user API.
 - We keep a short list of plain HTTP routes, documented separately (see

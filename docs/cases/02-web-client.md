@@ -100,7 +100,7 @@ the script in [`evidence/advisories/clients-database/`](evidence/advisories/clie
 
 Scenario: where the session token lives, and what the framework escapes for us when it renders user content.
 
-**Reproduced** in [`prototype/web-escaping`](https://github.com/Holo-Org/Area/tree/prototype/web-escaping/Bootstrap/spikes/web/escaping),
+**Reproduced** in [`prototype/web-escaping`](https://github.com/Holo-Org/Area/tree/prototype/web-escaping),
 on 7 December 2026, with Vue 3.5.47, Svelte 5.60.2 and Solid 1.9.20, in jsdom and in Chromium 156. A workflow
 named `<img src=x onerror=…>` with the link `javascript:…`, rendered four ways. Rerun with `./run.sh` in that
 directory.
@@ -185,5 +185,5 @@ Android.
   GHSA-p4f5-76q4-ffq7.
 - Vue, security best practices, <https://vuejs.org/guide/best-practices/security.html>; Svelte, `{@html}`,
   <https://svelte.dev/docs/svelte/@html>; MDN, `innerHTML`.
-- [`prototype/web-escaping`](https://github.com/Holo-Org/Area/tree/prototype/web-escaping/Bootstrap/spikes/web/escaping),
+- [`prototype/web-escaping`](https://github.com/Holo-Org/Area/tree/prototype/web-escaping),
   its `evidence/` directory.

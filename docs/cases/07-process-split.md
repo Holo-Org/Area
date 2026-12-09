@@ -32,7 +32,7 @@ The decision: one codebase and one build, run as two kinds of process, the API a
 
 ## The criteria and the evidence
 
-The evidence is [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split/Bootstrap/spikes/backend/process-split),
+The evidence is [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split),
 run on 7 December 2026: one Go binary (Go 1.27.4, pgx 5.13.0) with three modes, `all` (one process), `api` and
 `worker`, over PostgreSQL 18.7 with default settings and `fsync` on. The API's request reads a 3 kB workflow
 and inserts a row in one transaction, at 50 requests a second, open loop, 1,500 measured requests a run. The
@@ -175,7 +175,7 @@ requests, which a `GOMAXPROCS` cap on the whole process cannot separate from the
 - Tickets [#13](https://github.com/Holo-Org/Area/issues/13), [#29](https://github.com/Holo-Org/Area/issues/29),
   [#30](https://github.com/Holo-Org/Area/issues/30); [ADR-0002](../adr/0002-nix-instead-of-docker-compose.md);
   [features.md](../plan/features.md), SYS-K8S.
-- [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split/Bootstrap/spikes/backend/process-split),
+- [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split),
   its `evidence/` directory; [`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers),
   for two writer processes on one database.
 - systemd, `systemd.resource-control` (`CPUQuota=`, `CPUWeight=`, `SocketBindDeny=`), version 262.
