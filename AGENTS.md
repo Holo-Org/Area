@@ -12,6 +12,10 @@ changing anything here. It leads to:
 - [`docs/labels.md`](https://github.com/Holo-Org/.github/blob/main/docs/labels.md):
   the label namespaces.
 
+This repository departs from them in a few places, listed in
+[`HOWTOCONTRIBUTE.md`](HOWTOCONTRIBUTE.md): the `prototype/*`, `research/*` and
+`extras/Bootstrap` branches never merge and skip those rules.
+
 The workflows in [`.github/workflows`](.github/workflows) call the organisation's
 reusable workflows, which check those conventions on every pull request.
 
