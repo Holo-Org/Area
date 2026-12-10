@@ -1,14 +1,30 @@
 # This repository's components. The key becomes "component: <key>".
 #
 # Only components go here. The release, acting and external labels are the same
-# everywhere and are managed centrally.
+# everywhere and are managed centrally, and so is "component: Setup", which here
+# covers whatever is left at the root: templates, root files, this file.
 #
 # A component is the area of the code a change touches. It is coarse and closed:
 # one of these, or the change belongs somewhere else. It is not the same thing
 # as the area in a commit title, which is finer and open.
+#
+# The server and the clients are separate programs that meet at schema.graphql,
+# so a client is never in the same component as the server. The server is split
+# by what it does: a migration or a schema change made for one feature belongs
+# to that feature's component, not to Storage or Api.
+#
+# Each key is a single word because it is also the middle of a branch name:
+# <kind>/<component>/<slug>.
 components:
-  Server: The application server
-  Web: The web client
-  Mobile: The mobile client
-  Bootstrap: Decision matrices, criteria and the groundwork in Bootstrap/
-  Documentation: The subject, the spikes and docs/
+  Nix: The flake, its dev shell, packages and checks
+  CI: Workflows, the jj-vet checks and the rulesets
+  Deploy: The NixOS module, the VM, the host, releases and backups
+  Api: The server's frame, its GraphQL endpoint and contract, HTTP routes, limits and health
+  Accounts: Accounts, sign-in, sessions and connections, on the server
+  Engine: Workflows on the server, their model, validation, hooks and runs
+  Connectors: The catalogue and the server's connector for each service
+  Storage: The database, the base data model and the migration and query tooling
+  Web: The web client, the workflow builder included
+  Mobile: The Android app, the web client packaged with Capacitor
+  Planning: The plan, the cases, the decision records and the agent files
+  Documentation: The README, the technical documentation, the public API, personas and glossary
