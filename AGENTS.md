@@ -21,12 +21,14 @@ When `gh` cannot infer the repository, give it `--repo Holo-Org/Area`.
 
 A pull request that skips any of these fails the `lint` check.
 
-- Open or pick the issue first. A pull request needs one to close, so none
-  should be opened without one.
+- Open or pick the issue first when the change was reported, planned or needs
+  discussing. A small fix found in passing needs none: say why in the pull
+  request, and do not open an issue only to have a number.
 - Write the body from the organisation's
   [pull request template](https://github.com/Holo-Org/.github/blob/main/.github/PULL_REQUEST_TEMPLATE.md),
   keeping its headings. `Summary` becomes the squash commit body, so it is never
-  empty. `Related issue` reads `Closes #123` or `Part of #123`.
+  empty. `Related issue` reads `Closes #123`, `Part of #123` or
+  `No issue: <reason>`.
 - Give it exactly one `component:` label, taken from
   [`.github/labels.yml`](.github/labels.yml).
 - Name the branch `<kind>/<component>/<slug>`, with the kinds from the
