@@ -7,7 +7,7 @@
   [Do we keep GraphQL instead of OpenAPI as the client/server contract?](https://github.com/Holo-Org/Area/issues/51),
   on [the cases' criteria](../plan/criteria.md)
 - Related: [ADR-0002](0002-nix-instead-of-docker-compose.md),
-  [GraphQL backend research](../../Bootstrap/docs/backend/GraphQL.research.md)
+  [GraphQL backend research](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md)
 
 ## Context
 
@@ -87,7 +87,7 @@ The research note lists, for each candidate stack, how it produces or checks
   decided in
   [Which limits harden the GraphQL endpoint in production?](https://github.com/Holo-Org/Area/issues/75),
   and measured against hostile queries in
-  [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit).
+  [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost).
 - We give up HTTP-level caching per endpoint. This hardly matters for an
   authenticated, per-user API.
 - We keep a short list of plain HTTP routes, documented separately (see

@@ -1,6 +1,0 @@
-build/
-.dart_tool/
-android/.gradle/
-android/local.properties
-out/
-.idea/

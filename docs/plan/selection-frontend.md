@@ -24,7 +24,7 @@ The subject asks for two clients that only handle presentation and talk to the a
 
 ## Web: Solid, Svelte, Vue
 
-The three were spiked (notes in [`Bootstrap/Spikes-frontend/`](../../Bootstrap/Spikes-frontend/)), then
+The three were spiked (notes in [`Spikes-frontend/`](https://github.com/Holo-Org/Area/tree/extras/Bootstrap/Spikes-frontend)), then
 scored with the Bootstrap's weighted matrix, which was never validated, had no security criterion, and
 is now replaced by [the cases' criteria](criteria.md). The notes are qualitative: they record no time
 and no shared target. They describe Solid 1: Solid 2.0 came out on 17 November 2026, after the spikes,
@@ -39,7 +39,7 @@ target Solid 1 ([web client case](../cases/02-web-client.md)).
 | Documentation | Fewer examples | Clear, but split across two syntaxes | Very clear, with an interactive tutorial |
 
 **The web matrix picked Vue**, 72 / 85 against 69 for Svelte and 50 for Solid
-([scored sheets](../../Bootstrap/decision/web-matrix.md)). The 3-point gap with Svelte is under the
+([scored sheets](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/decision/web-matrix.md)). The 3-point gap with Svelte is under the
 tiebreak threshold, and Vue wins the tiebreak on the weight-3 criteria, learning and builder support,
 27 to 24. The spike notes explain the result: the largest ecosystem, the clearest documentation, and a
 speed gap with Solid that does not show at AREA's scale.
@@ -52,8 +52,8 @@ already protects with PKCE.
 ## Mobile: Flutter, React Native, Kotlin Multiplatform, and the Vue webapp
 
 Recorded in full in the
-[mobile decision record](https://github.com/Holo-Org/Area/blob/main/Bootstrap/decision/Decision-mobile.md),
-on `main`. Its "CORS on the server for the web" is superseded: the web client is served from the server's
+[mobile decision record](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/decision/Decision-mobile.md),
+on `extras/Bootstrap`. Its "CORS on the server for the web" is superseded: the web client is served from the server's
 origin and needs no CORS ([#17](https://github.com/Holo-Org/Area/issues/17)). In short:
 
 - The webapp was added after the criteria were locked, because nobody had listed it. The criteria and
@@ -63,7 +63,7 @@ origin and needs no CORS ([#17](https://github.com/Holo-Org/Area/issues/17)). In
 - The measured evidence: APK build in 2 min 55 against 7 min 03, 3.3 MB against 48.0 MB, and Flutter
   crashed the emulator three times in its default GPU mode. These are the tools' times, not a member's
   learning: the first round's notes say an assistant wrote the code
-  ([KMP spike](https://github.com/Holo-Org/Area/blob/main/Bootstrap/spikes/mobile/kmp/SPIKE.md), "Biais à
+  ([KMP spike](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/spikes/mobile/kmp/SPIKE.md), "Biais à
   garder en tête"), and the record does not say who ran the webapp and second Flutter spikes.
 - **The login protection works on mobile**: system browser, deep link, and a one-time code bound to the
   app's PKCE. Forged deep links and replayed codes are rejected.

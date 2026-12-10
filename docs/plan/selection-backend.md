@@ -17,7 +17,7 @@
 - **Nix builds, runs and deploys the server** ([ADR-0002](../adr/0002-nix-instead-of-docker-compose.md)).
 - **The server is a backend-only application.** A full-stack framework is acceptable only in that form:
   no pages, no server-side rendering, and the web client never imports server code. The guardrails are
-  in the [research note, §2.3](../../Bootstrap/docs/backend/GraphQL.research.md#23-full-stack-frameworks-allowed-as-a-backend-only-app).
+  in the [research note, §2.3](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md#23-full-stack-frameworks-allowed-as-a-backend-only-app).
 - **Hooks run outside the request cycle**, in a worker. They poll with a persisted cursor, a webhook
   only makes them poll sooner (see [architectural questions](architectural-questions.md)).
 
@@ -30,7 +30,7 @@ client open. Four people, most of them new to the candidate languages, build it 
 ## The evidence so far
 
 **First round: REST spikes**, 15 minutes each, `GET /status` (notes in
-[`Bootstrap/docs/backend/`](../../Bootstrap/docs/backend/)):
+[`docs/backend/`](https://github.com/Holo-Org/Area/tree/extras/Bootstrap/docs/backend)):
 
 | | Go | Next.js | Laravel |
 | --- | --- | --- | --- |
@@ -39,8 +39,8 @@ client open. Four people, most of them new to the candidate languages, build it 
 | Hooks and background work | Goroutines in the same process | Needs a separate worker | Queues and scheduler built in, as separate processes |
 
 **Second round: GraphQL research and spikes**
-([research note](../../Bootstrap/docs/backend/GraphQL.research.md),
-[snippets](../../Bootstrap/spikes/backend-graphql/)). The same three snippets in each stack:
+([research note](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md),
+[snippets](https://github.com/Holo-Org/Area/tree/extras/Bootstrap/spikes/backend-graphql)). The same three snippets in each stack:
 
 1. a minimal server with GraphiQL;
 2. a `createWorkflow` mutation that returns a typed validation error;

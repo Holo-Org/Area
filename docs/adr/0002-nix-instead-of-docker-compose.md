@@ -7,7 +7,7 @@
   [Do we keep Nix instead of Docker Compose to build, run and deploy?](https://github.com/Holo-Org/Area/issues/56),
   on [the cases' criteria](../plan/criteria.md)
 - Related: [ADR-0001](0001-graphql-instead-of-openapi.md),
-  [GraphQL backend research, §7](../../Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
+  [GraphQL backend research, §7](https://github.com/Holo-Org/Area/blob/extras/Bootstrap/docs/backend/GraphQL.research.md#7-nix-friendliness-nixpkgs-unstable)
 
 ## Context
 
