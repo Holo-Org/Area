@@ -1,0 +1,8 @@
+"""
+The contract between the server and its clients. T11 makes this file the
+committed source the server is generated from.
+"""
+type Query {
+  "The version of the running server."
+  version: String!
+}
