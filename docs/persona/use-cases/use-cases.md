@@ -220,8 +220,8 @@ Total: **5 services**, **6 Actions** and **5 REActions**, so **A + R = 11**.
 
 Points to settle before relying on this count:
 
-- **No margin on services.** Five is the minimum. Calendar and Drive share one provider: if they count as a
-  single Google service, the total drops to 4. Ask the teaching staff, or find a real need for a sixth service.
+- **No margin on services.** Five is the minimum. Calendar and Drive share one provider and count as two
+  services.
 - **Components per service.** The subject says "Each Service offers at least two components: an Action [...] a
   REAction". If it means two components of any kind, Discord falls short. If it means at least one Action and
   one REAction, only GitHub and Todoist comply.
