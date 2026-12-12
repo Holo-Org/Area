@@ -1,0 +1,20 @@
+{
+  "app": {
+    "name": "AREA"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home"
+  },
+  "locale": {
+    "label": "Language"
+  },
+  "home": {
+    "title": "Your workflows",
+    "intro": "Connect your services and let workflows do the repetitive work."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home page"
+  }
+}

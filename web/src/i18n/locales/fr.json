@@ -1,0 +1,20 @@
+{
+  "app": {
+    "name": "AREA"
+  },
+  "nav": {
+    "label": "Principale",
+    "home": "Accueil"
+  },
+  "locale": {
+    "label": "Langue"
+  },
+  "home": {
+    "title": "Vos workflows",
+    "intro": "Connectez vos services et laissez les workflows faire le travail répétitif."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l'accueil"
+  }
+}
