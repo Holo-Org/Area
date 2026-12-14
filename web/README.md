@@ -11,6 +11,7 @@ npm run build       # type-check, then build into dist/
 npm run lint        # ESLint, accessibility rules included
 npm run format      # rewrite every file with Prettier
 npm run check       # what a pull request must pass: format, lint, types and tests
+npm run codegen     # regenerate src/api/generated/ from ../server/schema.graphql and the operations
 npm run check:capacitor  # fails when Capacitor is behind the newest 8.x
 ```
 
@@ -19,6 +20,23 @@ npm run check:capacitor  # fails when Capacitor is behind the newest 8.x
 In development the client calls the API on its own origin, and Vite forwards `/graphql` to the Go
 server at `http://127.0.0.1:8080`. Set `AREA_SERVER_URL`, in the shell or in `.env.local`, to point
 it somewhere else. The server needs no CORS for this.
+
+### Calling the API
+
+The typed client is generated from `../server/schema.graphql` by GraphQL Code Generator. Write an
+operation with `graphql()` from `@/api`, in a `.ts` or `.vue` file under `src/`, run `npm run codegen`,
+and commit `src/api/generated/`. A test fails when that folder no longer matches the schema and the
+operations, and the generator refuses an operation the schema does not allow.
+
+```ts
+const api = useApi()
+const { me } = await api.request(meQuery)
+```
+
+Every object in a result carries its `__typename`, so a result union, such as `SignInResult`, is
+narrowed with a `switch` on it. `request` throws an `ApiError` only for what the schema does not
+describe; its `kind` is `no-server`, `network`, `unauthenticated` (a 401 or the `UNAUTHENTICATED`
+code), `graphql` (any other error, with its `code`) or `http`.
 
 ## Android
 
@@ -37,7 +55,9 @@ Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `a
 - An `http://` address outside loopback and private networks shows a warning: the password and the
   session would cross the internet unencrypted. The APK still allows cleartext, since a server's
   address cannot be listed in advance (#17).
-- Requests go through `CapacitorHttp`, so the server needs no CORS for the app (#17).
+- API requests go through `apiFetch`, which calls `CapacitorHttp.request()` and returns a `Response`,
+  so the server needs no CORS for the app (#17). Capacitor's global `fetch` patch stays off: nothing
+  else, such as translations or assets, leaves the WebView's own `fetch`.
 - `minWebViewVersion` is 111, the Chrome version Vite builds for. On a phone whose WebView is older,
   Capacitor loads `public/startup-error.html`, which asks for a WebView update, instead of a bundle
   that would show a blank page (case 3). Without `server.errorPath` it would only log the problem.
@@ -85,6 +105,9 @@ file's.
   a test checks this.
 - `src/views/`: one component per route.
 - `src/components/`: shared components.
+- `src/api/`: the GraphQL client. `createAppApi` asks `/graphql` on the page's own origin, or the saved
+  server's in the app, and sends the session token as `Authorization: Bearer`. `generated/` is
+  written by `npm run codegen` and never edited.
 - `src/builder/`: the workflow builder. `model.ts` mirrors `server/workflow` (a trigger, its reactions
   and at most one condition ending in two branches), plus an id per step so a card keeps its place as
   the list changes. Nodes are named as in a key path: `trigger`, then `node_2`, `node_3`; a condition
@@ -105,7 +128,8 @@ file's.
     value, written without `?`; the comparisons offered depend on its kind, and only contains,
     starts with, ends with and their negations refuse an empty value. A "does not" comparison on a
     value that may be missing gets a warning, since it holds when the value is absent.
-- `src/platform/`: whether the code runs in the Android app.
+- `src/platform/`: whether the code runs in the Android app, and `apiFetch`: the browser's `fetch` on
+  the web, `CapacitorHttp` in the app.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.
 - `src/server/`: the server's address in the Android app, its checks and the cleartext warning.
