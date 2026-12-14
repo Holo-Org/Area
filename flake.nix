@@ -90,16 +90,22 @@
 
       checks = forEachSystem (
         pkgs:
+        let
+          packages = self.packages.${pkgs.stdenv.hostPlatform.system};
+        in
         jj-vet.lib.checks {
           inherit pkgs;
           src = jj-vet.lib.source ./.;
+          stage = "flake";
           toolchain = self.devShells.${pkgs.stdenv.hostPlatform.system}.database;
         }
         // {
-          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) apk;
+          inherit (packages) server web apk;
+
+          schema = pkgs.callPackage ./nix/schema-check.nix { inherit (packages) server; };
 
           edge = pkgs.callPackage ./nix/edge-check.nix {
-            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) area-db server web;
+            inherit (packages) area-db server web;
           };
 
           setup =
