@@ -158,7 +158,7 @@ func (c *Client) events(ctx context.Context, repo string, n, size int, etag stri
 		// The token travels in a header, never in the URL the error quotes.
 		return page{}, fmt.Errorf("github: reading the events of %s: %w", repo, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
 	if err != nil {
 		return page{}, fmt.Errorf("github: reading the events of %s: %w", repo, err)
@@ -168,11 +168,11 @@ func (c *Client) events(ctx context.Context, repo string, n, size int, etag stri
 	}
 
 	p := page{ETag: res.Header.Get("ETag"), PollInterval: seconds(res.Header.Get("X-Poll-Interval"))}
-	switch {
-	case res.StatusCode == http.StatusNotModified:
+	switch res.StatusCode {
+	case http.StatusNotModified:
 		p.NotModified = true
 		return p, nil
-	case res.StatusCode == http.StatusOK:
+	case http.StatusOK:
 		if err := json.Unmarshal(body, &p.Events); err != nil {
 			return page{}, fmt.Errorf("github: the events of %s are not JSON: %w", repo, err)
 		}

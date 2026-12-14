@@ -65,7 +65,7 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set(k, v)
 		}
 		w.WriteHeader(f.status)
-		fmt.Fprint(w, `{"message":"no"}`)
+		_, _ = fmt.Fprint(w, `{"message":"no"}`)
 		return
 	}
 	n, _ := strconv.Atoi(r.URL.Query().Get("page"))
@@ -88,7 +88,7 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	lo := min((n-1)*size, len(f.events))
 	hi := min(lo+size, len(f.events))
-	json.NewEncoder(w).Encode(f.events[lo:hi])
+	_ = json.NewEncoder(w).Encode(f.events[lo:hi])
 }
 
 func (f *fakeGitHub) add(e map[string]any) { // a new, newest event
