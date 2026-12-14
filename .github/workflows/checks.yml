@@ -36,6 +36,10 @@ jobs:
     if: needs.plan.outputs.count != '0'
     name: check / ${{ matrix.check }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # cache-nix-action deletes a check's older snapshot on `main`.
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -46,12 +50,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-      # Until the release bucket exists, the CI cache is the Actions cache (#76).
-      - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+      # Until the release bucket exists, the CI cache is the Actions cache (#76):
+      # one snapshot of /nix per flake check, which the linters do not need. Only
+      # `main` saves, and drops that check's older snapshot, so pull requests read
+      # `main`'s and the 10 GB the repository gets hold one per check.
+      - if: contains(fromJSON('["server", "schema", "web", "apk", "edge"]'), matrix.check)
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          use-flakehub: disabled
-          use-gha-cache: enabled
-          diagnostic-endpoint: ''
+          primary-key: nix-${{ runner.os }}-${{ matrix.check }}-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', 'server/**', 'web/**') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ matrix.check }}-
+          save: ${{ github.event_name == 'push' }}
+          purge: ${{ github.event_name == 'push' }}
+          purge-prefixes: nix-${{ runner.os }}-${{ matrix.check }}-
+          purge-created: 0
+          purge-primary-key: never
       - uses: renman-ymd/jj-vet@d51816d3753f5bf1773252f1235843fb526d5bdb # v2.4.0
         with:
           only: ${{ matrix.check }}
