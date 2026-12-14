@@ -218,7 +218,9 @@ func TestRepeatedCrashesStartEachOccurrenceExactlyOnce(t *testing.T) {
 		// What a restarted runner does: read the persisted cursor, and ingest what
 		// follows it, plus an overlap of 3 that the occurrence key absorbs.
 		var cur int
-		fmt.Sscan(cursorOf(t, pool, h.ID), &cur)
+		if _, err := fmt.Sscan(cursorOf(t, pool, h.ID), &cur); err != nil {
+			t.Fatal(err)
+		}
 		for i := max(cur-3, 0); i < total; i++ {
 			next := max(cur, i+1)
 			_, err := s.Ingest(context.Background(), h, Occurrence{Key: fmt.Sprint("e", i), Cursor: fmt.Sprint(next)})
@@ -226,7 +228,9 @@ func TestRepeatedCrashesStartEachOccurrenceExactlyOnce(t *testing.T) {
 				break // killed: start over from the cursor
 			}
 		}
-		fmt.Sscan(cursorOf(t, pool, h.ID), &done)
+		if _, err := fmt.Sscan(cursorOf(t, pool, h.ID), &done); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	if got := count(t, pool, `SELECT count(*) FROM runs WHERE hook_id = $1`, h.ID); got != total {

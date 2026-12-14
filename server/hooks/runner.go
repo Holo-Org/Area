@@ -90,7 +90,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	defer func() {
 		if locked {
 			// Never hand a connection that holds the lock back to the pool.
-			conn.Hijack().Close(context.Background())
+			_ = conn.Hijack().Close(context.Background())
 			return
 		}
 		conn.Release()
@@ -349,11 +349,4 @@ func settings(raw []byte) (map[string]string, error) {
 		return nil, err
 	}
 	return m, nil
-}
-
-func emptyIf(cond bool, msg string) error {
-	if cond {
-		return errors.New(msg)
-	}
-	return nil
 }

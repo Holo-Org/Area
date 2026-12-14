@@ -44,7 +44,7 @@ func (s *Store) Ingest(ctx context.Context, h Hook, o Occurrence) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 
 	n, err := q.RecordOccurrence(ctx, store.RecordOccurrenceParams{
