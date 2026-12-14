@@ -5,8 +5,12 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
+	"strings"
 
+	"area/server/accounts"
 	"area/server/graph"
 
 	"github.com/99designs/gqlgen/graphql"
@@ -24,7 +28,11 @@ const Path = "/graphql"
 // and no batching. Introspection and GraphiQL stay on in every mode, since the
 // schema is committed in a public repository; the protection is the bounds
 // below, not secrecy.
-func New(res *graph.Resolver, mode Mode, log *slog.Logger) http.Handler {
+func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.Handler {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
 	cfg := graph.Config{Resolvers: res}
 	graph.Complexity(&cfg.Complexity)
 	srv := handler.New(graph.NewExecutableSchema(cfg))
@@ -44,9 +52,74 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger) http.Handler {
 	srv.SetRecoverFunc(recoverFunc(log))
 
 	mux := http.NewServeMux()
-	mux.Handle("POST "+Path, bodyCap(srv, MaxBodyBytes))
+	mux.Handle("POST "+Path, noStore(withCaller(bodyCap(srv, MaxBodyBytes), o.trustedProxies)))
 	mux.Handle("GET "+Path, graphiQL("AREA", Path))
 	return withRequestID(mux)
+}
+
+type options struct{ trustedProxies int }
+
+// Option configures New.
+type Option func(*options)
+
+// WithTrustedProxies says how many reverse proxies stand between the clients
+// and the server. Each one appends the address it saw to X-Forwarded-For, so
+// the client is the nth entry from the right; with 0, the default, the header
+// is ignored and the client is whoever opened the connection. Trusting a header
+// nobody sets lets any client pick its own address, and with it escape the
+// per-IP limits.
+func WithTrustedProxies(n int) Option { return func(o *options) { o.trustedProxies = n } }
+
+// noStore keeps a response, which may carry a session token, out of caches.
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// withCaller puts the client address and the Bearer token in the context, for
+// the resolvers that need to know who is asking.
+func withCaller(next http.Handler, trustedProxies int) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := accounts.WithRequest(r.Context(), accounts.Request{
+			IP:    ClientIP(r, trustedProxies),
+			Token: accounts.BearerToken(r.Header.Get("Authorization")),
+		})
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+// ClientIP is the address the request came from, behind trustedProxies reverse
+// proxies. An IPv6 address counts as its /64, since one machine usually holds a
+// whole one and could otherwise change address at will.
+func ClientIP(r *http.Request, trustedProxies int) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if trustedProxies > 0 {
+		var hops []string
+		for _, h := range r.Header.Values("X-Forwarded-For") {
+			for _, part := range strings.Split(h, ",") {
+				hops = append(hops, strings.TrimSpace(part))
+			}
+		}
+		if len(hops) >= trustedProxies {
+			host = hops[len(hops)-trustedProxies]
+		}
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	addr = addr.Unmap()
+	if addr.Is6() {
+		if p, err := addr.Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return addr.String()
 }
 
 // bodyCap answers 413 before gqlgen reads the body. It reads at most max+1 bytes

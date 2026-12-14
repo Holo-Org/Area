@@ -5,4 +5,130 @@ committed source the server is generated from.
 type Query {
   "The version of the running server."
   version: String!
+
+  "The account of the session that sent the request, or null without a valid one."
+  me: Account
+}
+
+type Mutation {
+  """
+  Creates an unconfirmed account and mails it a 6-digit code. The answer is the
+  same whether or not the address already belongs to a confirmed account.
+  """
+  register(input: RegisterInput!): RegisterResult!
+
+  "Opens a session. The token goes in `Authorization: Bearer` from then on."
+  signIn(input: SignInInput!): SignInResult!
+
+  "Revokes the session that sent the request. Always true, even without one."
+  signOut: Boolean!
+
+  "Confirms the address of the signed-in account with the code it was mailed."
+  confirmEmail(code: String!): ConfirmEmailResult!
+
+  "Mails the signed-in account a new code, replacing the old one."
+  resendConfirmation: ResendConfirmationResult!
+}
+
+type Account {
+  id: ID!
+  username: String!
+  email: String!
+  """
+  An unconfirmed account can sign in but cannot create or enable a workflow, nor
+  connect a service.
+  """
+  emailConfirmed: Boolean!
+}
+
+input RegisterInput {
+  username: String!
+  email: String!
+  password: String!
+}
+
+input SignInInput {
+  "A username, or the confirmed address of the account."
+  login: String!
+  password: String!
+}
+
+enum InputField {
+  USERNAME
+  EMAIL
+  PASSWORD
+}
+
+enum InputReason {
+  TOO_SHORT
+  TOO_LONG
+  INVALID_FORMAT
+  COMMON_PASSWORD
+  CONTAINS_USERNAME
+}
+
+"""
+The `message` of a result is an English fallback. Clients choose their own text
+from the type.
+"""
+union RegisterResult = Registered | UsernameTaken | InvalidInput | TooManyRequests | ServerBusy
+
+union SignInResult = SignedIn | InvalidCredentials | TooManyRequests | ServerBusy
+
+union ConfirmEmailResult = EmailConfirmed | WrongCode | CodeExpired
+
+union ResendConfirmationResult = ConfirmationSent | AlreadyConfirmed | TooManyRequests
+
+"The code is on its way, or the address already has an account: the client cannot tell which."
+type Registered {
+  email: String!
+}
+
+type UsernameTaken {
+  message: String!
+}
+
+type InvalidInput {
+  field: InputField!
+  reason: InputReason!
+}
+
+"Beyond a limit. It does not say which one."
+type TooManyRequests {
+  retryAfterSeconds: Int!
+}
+
+"The server is hashing as many passwords as it allows. Try again."
+type ServerBusy {
+  retryAfterSeconds: Int!
+}
+
+type SignedIn {
+  token: String!
+  account: Account!
+}
+
+type InvalidCredentials {
+  message: String!
+}
+
+type EmailConfirmed {
+  account: Account!
+}
+
+type WrongCode {
+  attemptsLeft: Int!
+}
+
+"There is no live code: it expired, was used up by wrong attempts, or was replaced. Ask for a new one."
+type CodeExpired {
+  message: String!
+}
+
+type ConfirmationSent {
+  email: String!
+}
+
+type AlreadyConfirmed {
+  account: Account!
 }
