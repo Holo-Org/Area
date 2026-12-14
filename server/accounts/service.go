@@ -195,7 +195,7 @@ func (s *Service) createAccountWithCode(ctx context.Context, in RegisterInput, p
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 	acc, err := q.CreateAccount(ctx, store.CreateAccountParams{
 		Username:         pgtype.Text{String: in.Username, Valid: true},
@@ -249,7 +249,7 @@ func (s *Service) issueCode(ctx context.Context, q *store.Queries, accountID int
 func hashCode(salt []byte, accountID int64, code string) []byte {
 	h := sha256.New()
 	h.Write(salt)
-	fmt.Fprintf(h, ":%d:%s", accountID, code)
+	_, _ = fmt.Fprintf(h, ":%d:%s", accountID, code)
 	return h.Sum(nil)
 }
 
@@ -277,7 +277,7 @@ func (s *Service) ConfirmEmail(ctx context.Context, p Principal, code string) (C
 	if err != nil {
 		return ConfirmResult{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	q := s.q.WithTx(tx)
 
 	acc, err := q.GetAccount(ctx, p.Account.ID)

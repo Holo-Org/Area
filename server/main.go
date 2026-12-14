@@ -112,7 +112,9 @@ func run(log *slog.Logger) error {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		srv.Shutdown(shutdown)
+		if err := srv.Shutdown(shutdown); err != nil {
+			log.Error("shutdown", "error", err)
+		}
 	}()
 
 	log.Info("listening", "addr", addr, "mode", mode, "version", version)

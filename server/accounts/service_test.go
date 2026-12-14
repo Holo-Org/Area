@@ -525,7 +525,9 @@ func TestAnOldHashIsUpgradedAfterASuccessfulSignIn(t *testing.T) {
 		t.Fatal("a wrong password matched the old hash")
 	}
 	var stored string
-	e.pool.QueryRow(e.ctx, `SELECT password_hash FROM accounts`).Scan(&stored)
+	if err := e.pool.QueryRow(e.ctx, `SELECT password_hash FROM accounts`).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
 	if stored != old {
 		t.Fatal("rehashed after a failure")
 	}
@@ -533,7 +535,9 @@ func TestAnOldHashIsUpgradedAfterASuccessfulSignIn(t *testing.T) {
 	if r := e.signIn(t, "alice", strong); r.Status != accounts.SignedIn {
 		t.Fatalf("%+v", r)
 	}
-	e.pool.QueryRow(e.ctx, `SELECT password_hash FROM accounts`).Scan(&stored)
+	if err := e.pool.QueryRow(e.ctx, `SELECT password_hash FROM accounts`).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
 	if !strings.HasPrefix(stored, "$argon2id$v=19$m=19456,t=2,p=1$") {
 		t.Fatalf("not upgraded: %q", stored)
 	}
@@ -632,7 +636,9 @@ func TestAnAndroidSessionHasTheLongLifetimes(t *testing.T) {
 		t.Fatalf("%+v %v", p, err)
 	}
 	e.clock.Advance(29 * 24 * time.Hour)
-	e.svc.Authenticate(e.ctx, s.Token)
+	if _, err := e.svc.Authenticate(e.ctx, s.Token); err != nil {
+		t.Fatalf("at 58 days: %v", err)
+	}
 	e.clock.Advance(29 * 24 * time.Hour) // 87 days, active throughout
 	if _, err := e.svc.Authenticate(e.ctx, s.Token); err != nil {
 		t.Fatalf("at 87 days: %v", err)
