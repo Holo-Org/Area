@@ -1,41 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/vue'
+import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
-import { createMemoryHistory } from 'vue-router'
-import App from '@/App.vue'
-import { createAppI18n, LOCALE_STORAGE_KEY } from '@/i18n'
-import { createAppRouter } from '@/router'
-import { createServerAddress, SERVER_ADDRESS_STORAGE_KEY } from '@/server'
-import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
-import { createAppTheme, THEME_STORAGE_KEY } from '@/theme'
+import { LOCALE_STORAGE_KEY } from '@/i18n'
+import { SERVER_ADDRESS_STORAGE_KEY } from '@/server'
+import { SESSION_STORAGE_KEY } from '@/session'
+import { THEME_STORAGE_KEY } from '@/theme'
+import { renderAt, signedIn } from './renderApp'
 
 const platform = vi.hoisted(() => ({ native: false }))
 vi.mock('@/platform', () => ({ isNativeApp: () => platform.native }))
-
-async function renderAt(
-  path: string,
-  { locale = 'en', email }: { locale?: 'en' | 'fr'; email?: string } = {},
-) {
-  if (email) sessionStorage.setItem(SESSION_STORAGE_KEY, email)
-  const session = createAppSession()
-  const router = createAppRouter(session, createMemoryHistory())
-  router.push(path)
-  await router.isReady()
-  render(App, {
-    global: {
-      plugins: [
-        session,
-        router,
-        createAppI18n(locale),
-        createAppTheme('light'),
-        createServerAddress(),
-      ],
-    },
-  })
-  return router
-}
-
-const signedIn = { email: 'ada@example.com' }
 
 describe('App', () => {
   beforeEach(() => {
@@ -44,6 +17,33 @@ describe('App', () => {
     platform.native = false
   })
   afterEach(cleanup)
+
+  it('skips to the main content from the first link', async () => {
+    await renderAt('/')
+    await userEvent.tab()
+    const skip = screen.getByRole('link', { name: 'Skip to the main content' })
+    expect(document.activeElement).toBe(skip)
+
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toBe(screen.getByRole('main'))
+  })
+
+  it('moves the focus to the new page heading and names the tab after it', async () => {
+    await renderAt('/')
+    await vi.waitFor(() => expect(document.title).toBe('Your workflows · AREA'))
+
+    await userEvent.click(screen.getByRole('link', { name: 'Options' }))
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Options' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading))
+    expect(document.title).toBe('Options · AREA')
+  })
+
+  it('renames the tab when the language changes', async () => {
+    await renderAt('/login?mode=login')
+    await vi.waitFor(() => expect(document.title).toBe('Log in · AREA'))
+    await userEvent.click(screen.getByRole('button', { name: 'Français' }))
+    await vi.waitFor(() => expect(document.title).toBe('Se connecter · AREA'))
+  })
 
   it('shows the home page at /', async () => {
     await renderAt('/')
@@ -116,6 +116,37 @@ describe('App', () => {
 
     expect(router.currentRoute.value.name).toBe('login')
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('refuses an email address the browser would refuse', async () => {
+    const router = await renderAt('/login?mode=login')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example,com')
+    await userEvent.type(screen.getByLabelText('Password'), 'anything')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('Enter an email address like')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('keeps the error summary as it was at submit while the fields change', async () => {
+    await renderAt('/login?mode=login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    const before = screen.getByRole('alert').textContent
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'a')
+    expect(screen.getByRole('alert').textContent).toBe(before)
+  })
+
+  it('forgets the errors of one mode when switching to the other', async () => {
+    await renderAt('/login?mode=login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    expect(screen.getByRole('alert')).toBeTruthy()
+
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Sign up' }))
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Create an account' })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Email address').getAttribute('aria-invalid')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading))
   })
 
   it('sends a signed-out visitor from /profile to the login page', async () => {
@@ -232,8 +263,25 @@ describe('App', () => {
     await userEvent.type(await screen.findByLabelText('Server address'), 'area.example.org')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(screen.getByRole('alert').textContent).toContain('https://')
+    const field = screen.getByLabelText('Server address')
+    expect(document.activeElement).toBe(field)
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Start the address with https:// or http://.',
+    )
     expect(localStorage.getItem(SERVER_ADDRESS_STORAGE_KEY)).toBeNull()
+  })
+
+  it('announces a refused address even when Enter is pressed in the field', async () => {
+    platform.native = true
+    await renderAt('/options')
+    await userEvent.type(await screen.findByLabelText('Server address'), 'area.example.org{Enter}')
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Start the address with https:// or http://.',
+      ),
+    )
   })
 
   it('warns about cleartext http outside loopback and private networks', async () => {
@@ -246,7 +294,7 @@ describe('App', () => {
 
     await userEvent.clear(input)
     await userEvent.type(input, 'http://area.example.org')
-    expect(screen.getByText(/travel unencrypted/)).toBeTruthy()
+    expect(screen.getByText(/travel unencrypted/).closest('[aria-live="polite"]')).toBeTruthy()
 
     await userEvent.clear(input)
     await userEvent.type(input, 'https://area.example.org')

@@ -30,6 +30,9 @@
 
   --color-heading: var(--vt-c-text-light-1);
   --color-text: var(--vt-c-text-light-1);
+  --color-danger: #b3261e;
+  --color-warning-background: #fff4e0;
+  --color-focus: #1a73e8;
 }
 
 :root[data-theme='dark'] {
@@ -42,6 +45,9 @@
 
   --color-heading: var(--vt-c-text-dark-1);
   --color-text: var(--vt-c-text-dark-2);
+  --color-danger: #ffb4ab;
+  --color-warning-background: #3a2c12;
+  --color-focus: #8ab4f8;
 }
 
 *,

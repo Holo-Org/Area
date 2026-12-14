@@ -121,6 +121,7 @@ const branches = computed(() => {
   <div class="builder">
     <p class="visually-hidden" role="status">{{ status }}</p>
 
+    <h2 class="visually-hidden">{{ t('builder.steps') }}</h2>
     <ol class="steps">
       <li class="step">
         <StepItem

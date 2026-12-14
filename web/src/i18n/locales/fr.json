@@ -5,7 +5,8 @@
     "profile": "Profil",
     "options": "Options",
     "signUp": "S'inscrire",
-    "logIn": "Se connecter"
+    "logIn": "Se connecter",
+    "skip": "Aller au contenu principal"
   },
   "locale": {
     "label": "Langue"
@@ -28,6 +29,11 @@
       "met": "respecté",
       "unmet": "manquant",
       "invalid": "Le mot de passe ne respecte pas toutes les règles ci-dessous."
+    },
+    "errors": {
+      "emailMissing": "Saisissez votre adresse e-mail.",
+      "emailInvalid": "Saisissez une adresse e-mail comme nom{'@'}exemple.fr.",
+      "passwordMissing": "Saisissez votre mot de passe."
     }
   },
   "profile": {
@@ -70,6 +76,7 @@
   "builder": {
     "title": "Nouveau workflow",
     "intro": "Un workflow commence par un déclencheur, puis fait une ou plusieurs choses. Ouvrez une étape pour la configurer.",
+    "steps": "Étapes",
     "action": "Action",
     "reaction": "Réaction",
     "condition": "Condition",
@@ -138,5 +145,8 @@
     "comparisonsFull": "Une condition contient au plus {max} comparaisons.",
     "full": "Ce workflow contient le plus d’étapes possible : {max}, déclencheur et condition compris.",
     "triggerSource": "Déclencheur"
+  },
+  "form": {
+    "summary": "Corrigez d'abord ce problème : | Corrigez d'abord ces {count} problèmes :"
   }
 }
