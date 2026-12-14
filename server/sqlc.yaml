@@ -1,0 +1,14 @@
+version: "2"
+sql:
+  - engine: postgresql
+    # goose's markers are comments to sqlc, which reads the Up part as the
+    # schema and ignores the Down part.
+    schema: db/migrations
+    queries: db/queries
+    gen:
+      go:
+        package: store
+        out: db/store
+        sql_package: pgx/v5
+        emit_interface: false
+        emit_json_tags: false
