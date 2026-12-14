@@ -1,6 +1,3 @@
--- Every read and write below is scoped to the owner, so that one account never
--- reaches another's workflow.
-
 -- name: CreateWorkflow :one
 INSERT INTO workflows (owner_id, name) VALUES (@owner_id, @name)
 RETURNING *;
@@ -33,7 +30,6 @@ RETURNING *;
 -- name: ListNodes :many
 SELECT * FROM nodes WHERE workflow_id = @workflow_id ORDER BY id;
 
--- One batch query for the dataloader, for many workflows at once.
 -- name: ListNodesOfWorkflows :many
 SELECT * FROM nodes WHERE workflow_id = ANY(@workflow_ids::bigint[]) ORDER BY workflow_id, id;
 

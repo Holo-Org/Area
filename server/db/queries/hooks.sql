@@ -6,16 +6,13 @@ RETURNING *;
 -- name: GetHookForWorkflow :one
 SELECT * FROM hooks WHERE workflow_id = @workflow_id;
 
--- Hooks of the enabled workflows, for the hook worker.
 -- name: ListHooksToPoll :many
 SELECT hooks.* FROM hooks
 JOIN workflows ON workflows.id = hooks.workflow_id
 WHERE workflows.enabled
 ORDER BY hooks.polled_at NULLS FIRST, hooks.id;
 
--- The occurrence key. One row affected: new occurrence, start a run. None: seen
--- already, start nothing. It runs in the same transaction as CreateRun and
--- AdvanceCursor.
+-- Zero rows affected means the occurrence was seen already.
 -- name: RecordOccurrence :execrows
 INSERT INTO hook_occurrences (hook_id, occurrence)
 VALUES (@hook_id, @occurrence)

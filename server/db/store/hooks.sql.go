@@ -182,7 +182,6 @@ WHERE workflows.enabled
 ORDER BY hooks.polled_at NULLS FIRST, hooks.id
 `
 
-// Hooks of the enabled workflows, for the hook worker.
 func (q *Queries) ListHooksToPoll(ctx context.Context) ([]Hook, error) {
 	rows, err := q.db.Query(ctx, listHooksToPoll)
 	if err != nil {
@@ -265,9 +264,7 @@ type RecordOccurrenceParams struct {
 	Occurrence string
 }
 
-// The occurrence key. One row affected: new occurrence, start a run. None: seen
-// already, start nothing. It runs in the same transaction as CreateRun and
-// AdvanceCursor.
+// Zero rows affected means the occurrence was seen already.
 func (q *Queries) RecordOccurrence(ctx context.Context, arg RecordOccurrenceParams) (int64, error) {
 	result, err := q.db.Exec(ctx, recordOccurrence, arg.HookID, arg.Occurrence)
 	if err != nil {

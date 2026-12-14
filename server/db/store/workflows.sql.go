@@ -56,7 +56,6 @@ func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, e
 }
 
 const createWorkflow = `-- name: CreateWorkflow :one
-
 INSERT INTO workflows (owner_id, name) VALUES ($1, $2)
 RETURNING id, owner_id, name, enabled, created_at, updated_at
 `
@@ -66,8 +65,6 @@ type CreateWorkflowParams struct {
 	Name    string
 }
 
-// Every read and write below is scoped to the owner, so that one account never
-// reaches another's workflow.
 func (q *Queries) CreateWorkflow(ctx context.Context, arg CreateWorkflowParams) (Workflow, error) {
 	row := q.db.QueryRow(ctx, createWorkflow, arg.OwnerID, arg.Name)
 	var i Workflow
@@ -172,7 +169,6 @@ const listNodesOfWorkflows = `-- name: ListNodesOfWorkflows :many
 SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings FROM nodes WHERE workflow_id = ANY($1::bigint[]) ORDER BY workflow_id, id
 `
 
-// One batch query for the dataloader, for many workflows at once.
 func (q *Queries) ListNodesOfWorkflows(ctx context.Context, workflowIds []int64) ([]Node, error) {
 	rows, err := q.db.Query(ctx, listNodesOfWorkflows, workflowIds)
 	if err != nil {
