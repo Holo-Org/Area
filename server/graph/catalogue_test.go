@@ -19,8 +19,6 @@ import (
 
 func both(en, fr string) catalogue.Localized { return catalogue.Localized{English: en, French: fr} }
 
-type recorded struct{ q catalogue.LookupQuery }
-
 func fixture(t *testing.T, lookup catalogue.Lookup) *catalogue.Registry {
 	t.Helper()
 	r, err := catalogue.New(

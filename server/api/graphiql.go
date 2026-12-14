@@ -48,6 +48,6 @@ func graphiQL(title, endpoint string) http.Handler {
 		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		w.Write(body)
+		_, _ = w.Write(body)
 	})
 }
