@@ -21,13 +21,17 @@ it somewhere else. The server needs no CORS for this.
 
 ## Layout
 
-| Path              | Holds                                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `src/router/`     | Routes. Unknown paths show the not-found page                                                                     |
-| `src/i18n/`       | Locale setup. `locales/en.json` is the reference: every key in it must exist in `fr.json`, and a test checks this |
-| `src/views/`      | One component per route                                                                                           |
-| `src/components/` | Shared components                                                                                                 |
-| `src/security/`   | `safeUrl`, the one way to bind a URL that comes from a user or a service                                          |
+- `src/router/`: routes. Unknown paths show the not-found page, and `/profile` needs a session.
+- `src/i18n/`: locale setup. Every key in `locales/en.json` must exist in each other locale file, and
+  a test checks this.
+- `src/views/`: one component per route.
+- `src/components/`: shared components.
+- `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
+  rules a new password must meet.
+- `src/session/`: a stand-in session that accepts any email and password and keeps only the email in
+  `sessionStorage`. The real log-in replaces it.
+- `src/theme/`: the light or dark theme. It follows the system until one is chosen on the options page.
+- `src/utils/`: small helpers shared by the folders above.
 
 ## Language
 
