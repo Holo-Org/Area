@@ -9,6 +9,33 @@ import (
 	"strconv"
 )
 
+type ConfirmEmailResult interface {
+	IsConfirmEmailResult()
+}
+
+// The `message` of a result is an English fallback. Clients choose their own text
+// from the type.
+type RegisterResult interface {
+	IsRegisterResult()
+}
+
+type ResendConfirmationResult interface {
+	IsResendConfirmationResult()
+}
+
+type SignInResult interface {
+	IsSignInResult()
+}
+
+type Account struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	// An unconfirmed account can sign in but cannot create or enable a workflow, nor
+	// connect a service.
+	EmailConfirmed bool `json:"emailConfirmed"`
+}
+
 // A kind of thing happening in a service that a workflow waits for.
 type Action struct {
 	// The full identifier, such as `github.review_requested`.
@@ -19,10 +46,23 @@ type Action struct {
 	Keys        []*Key       `json:"keys"`
 }
 
+type AlreadyConfirmed struct {
+	Account *Account `json:"account"`
+}
+
+func (AlreadyConfirmed) IsResendConfirmationResult() {}
+
 type Catalogue struct {
 	Services    []*Service    `json:"services"`
 	Comparisons []*Comparison `json:"comparisons"`
 }
+
+// There is no live code: it expired, was used up by wrong attempts, or was replaced. Ask for a new one.
+type CodeExpired struct {
+	Message string `json:"message"`
+}
+
+func (CodeExpired) IsConfirmEmailResult() {}
 
 // One test a condition can make. A comparison on a missing value holds only if it
 // is `any.is_absent` or one of the negations.
@@ -37,6 +77,31 @@ type Comparison struct {
 	Units []Unit `json:"units"`
 }
 
+type ConfirmationSent struct {
+	Email string `json:"email"`
+}
+
+func (ConfirmationSent) IsResendConfirmationResult() {}
+
+type EmailConfirmed struct {
+	Account *Account `json:"account"`
+}
+
+func (EmailConfirmed) IsConfirmEmailResult() {}
+
+type InvalidCredentials struct {
+	Message string `json:"message"`
+}
+
+func (InvalidCredentials) IsSignInResult() {}
+
+type InvalidInput struct {
+	Field  InputField  `json:"field"`
+	Reason InputReason `json:"reason"`
+}
+
+func (InvalidInput) IsRegisterResult() {}
+
 // A value a node may publish for the nodes after it.
 type Key struct {
 	// Unique within its Action or REAction.
@@ -44,6 +109,9 @@ type Key struct {
 	Label    string   `json:"label"`
 	Kind     Kind     `json:"kind"`
 	Presence Presence `json:"presence"`
+}
+
+type Mutation struct {
 }
 
 type Option struct {
@@ -82,6 +150,28 @@ type REAction struct {
 	Keys        []*Key       `json:"keys"`
 }
 
+type RegisterInput struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// The code is on its way, or the address already has an account: the client cannot tell which.
+type Registered struct {
+	Email string `json:"email"`
+}
+
+func (Registered) IsRegisterResult() {}
+
+// The server is hashing as many passwords as it allows. Try again.
+type ServerBusy struct {
+	RetryAfterSeconds int32 `json:"retryAfterSeconds"`
+}
+
+func (ServerBusy) IsRegisterResult() {}
+
+func (ServerBusy) IsSignInResult() {}
+
 // An outside product AREA can watch or act in. Identifiers are stable and never
 // reused.
 type Service struct {
@@ -92,6 +182,160 @@ type Service struct {
 	Provider  *string     `json:"provider,omitempty"`
 	Actions   []*Action   `json:"actions"`
 	Reactions []*REAction `json:"reactions"`
+}
+
+type SignInInput struct {
+	// A username, or the confirmed address of the account.
+	Login    string `json:"login"`
+	Password string `json:"password"`
+}
+
+type SignedIn struct {
+	Token   string   `json:"token"`
+	Account *Account `json:"account"`
+}
+
+func (SignedIn) IsSignInResult() {}
+
+// Beyond a limit. It does not say which one.
+type TooManyRequests struct {
+	RetryAfterSeconds int32 `json:"retryAfterSeconds"`
+}
+
+func (TooManyRequests) IsRegisterResult() {}
+
+func (TooManyRequests) IsSignInResult() {}
+
+func (TooManyRequests) IsResendConfirmationResult() {}
+
+type UsernameTaken struct {
+	Message string `json:"message"`
+}
+
+func (UsernameTaken) IsRegisterResult() {}
+
+type WrongCode struct {
+	AttemptsLeft int32 `json:"attemptsLeft"`
+}
+
+func (WrongCode) IsConfirmEmailResult() {}
+
+type InputField string
+
+const (
+	InputFieldUsername InputField = "USERNAME"
+	InputFieldEmail    InputField = "EMAIL"
+	InputFieldPassword InputField = "PASSWORD"
+)
+
+var AllInputField = []InputField{
+	InputFieldUsername,
+	InputFieldEmail,
+	InputFieldPassword,
+}
+
+func (e InputField) IsValid() bool {
+	switch e {
+	case InputFieldUsername, InputFieldEmail, InputFieldPassword:
+		return true
+	}
+	return false
+}
+
+func (e InputField) String() string {
+	return string(e)
+}
+
+func (e *InputField) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = InputField(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid InputField", str)
+	}
+	return nil
+}
+
+func (e InputField) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *InputField) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e InputField) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type InputReason string
+
+const (
+	InputReasonTooShort         InputReason = "TOO_SHORT"
+	InputReasonTooLong          InputReason = "TOO_LONG"
+	InputReasonInvalidFormat    InputReason = "INVALID_FORMAT"
+	InputReasonCommonPassword   InputReason = "COMMON_PASSWORD"
+	InputReasonContainsUsername InputReason = "CONTAINS_USERNAME"
+)
+
+var AllInputReason = []InputReason{
+	InputReasonTooShort,
+	InputReasonTooLong,
+	InputReasonInvalidFormat,
+	InputReasonCommonPassword,
+	InputReasonContainsUsername,
+}
+
+func (e InputReason) IsValid() bool {
+	switch e {
+	case InputReasonTooShort, InputReasonTooLong, InputReasonInvalidFormat, InputReasonCommonPassword, InputReasonContainsUsername:
+		return true
+	}
+	return false
+}
+
+func (e InputReason) String() string {
+	return string(e)
+}
+
+func (e *InputReason) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = InputReason(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid InputReason", str)
+	}
+	return nil
+}
+
+func (e InputReason) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *InputReason) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e InputReason) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 // The type of a value. A client that meets a kind it does not know shows the value

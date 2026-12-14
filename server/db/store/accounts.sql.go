@@ -14,7 +14,7 @@ import (
 const confirmAccountEmail = `-- name: ConfirmAccountEmail :one
 UPDATE accounts SET email_confirmed_at = now()
 WHERE id = $1 AND email_confirmed_at IS NULL
-RETURNING id, email, email_confirmed_at, password_hash, password_pepper_id, created_at
+RETURNING id, email, email_confirmed_at, password_hash, password_pepper_id, created_at, username
 `
 
 func (q *Queries) ConfirmAccountEmail(ctx context.Context, id int64) (Account, error) {
@@ -27,24 +27,31 @@ func (q *Queries) ConfirmAccountEmail(ctx context.Context, id int64) (Account, e
 		&i.PasswordHash,
 		&i.PasswordPepperID,
 		&i.CreatedAt,
+		&i.Username,
 	)
 	return i, err
 }
 
 const createAccount = `-- name: CreateAccount :one
-INSERT INTO accounts (email, password_hash, password_pepper_id)
-VALUES ($1, $2, $3)
-RETURNING id, email, email_confirmed_at, password_hash, password_pepper_id, created_at
+INSERT INTO accounts (username, email, password_hash, password_pepper_id)
+VALUES ($1, $2, $3, $4)
+RETURNING id, email, email_confirmed_at, password_hash, password_pepper_id, created_at, username
 `
 
 type CreateAccountParams struct {
+	Username         pgtype.Text
 	Email            string
 	PasswordHash     pgtype.Text
 	PasswordPepperID int16
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (Account, error) {
-	row := q.db.QueryRow(ctx, createAccount, arg.Email, arg.PasswordHash, arg.PasswordPepperID)
+	row := q.db.QueryRow(ctx, createAccount,
+		arg.Username,
+		arg.Email,
+		arg.PasswordHash,
+		arg.PasswordPepperID,
+	)
 	var i Account
 	err := row.Scan(
 		&i.ID,
@@ -53,6 +60,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) (A
 		&i.PasswordHash,
 		&i.PasswordPepperID,
 		&i.CreatedAt,
+		&i.Username,
 	)
 	return i, err
 }
@@ -69,8 +77,41 @@ func (q *Queries) DeleteAccount(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const deleteOtherUnconfirmedByEmail = `-- name: DeleteOtherUnconfirmedByEmail :execrows
+DELETE FROM accounts
+WHERE lower(email) = lower($1) AND email_confirmed_at IS NULL AND id <> $2
+`
+
+type DeleteOtherUnconfirmedByEmailParams struct {
+	Email string
+	ID    int64
+}
+
+// After one account confirms an address, the other sign-ups for it are void.
+func (q *Queries) DeleteOtherUnconfirmedByEmail(ctx context.Context, arg DeleteOtherUnconfirmedByEmailParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOtherUnconfirmedByEmail, arg.Email, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteStaleUnconfirmedAccounts = `-- name: DeleteStaleUnconfirmedAccounts :execrows
+DELETE FROM accounts
+WHERE email_confirmed_at IS NULL AND created_at < $1
+`
+
+// Unconfirmed accounts are deleted after a week.
+func (q *Queries) DeleteStaleUnconfirmedAccounts(ctx context.Context, olderThan pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStaleUnconfirmedAccounts, olderThan)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAccount = `-- name: GetAccount :one
-SELECT id, email, email_confirmed_at, password_hash, password_pepper_id, created_at FROM accounts WHERE id = $1
+SELECT id, email, email_confirmed_at, password_hash, password_pepper_id, created_at, username FROM accounts WHERE id = $1
 `
 
 func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
@@ -83,30 +124,13 @@ func (q *Queries) GetAccount(ctx context.Context, id int64) (Account, error) {
 		&i.PasswordHash,
 		&i.PasswordPepperID,
 		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const getAccountByEmail = `-- name: GetAccountByEmail :one
-SELECT id, email, email_confirmed_at, password_hash, password_pepper_id, created_at FROM accounts WHERE lower(email) = lower($1)
-`
-
-func (q *Queries) GetAccountByEmail(ctx context.Context, email string) (Account, error) {
-	row := q.db.QueryRow(ctx, getAccountByEmail, email)
-	var i Account
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.EmailConfirmedAt,
-		&i.PasswordHash,
-		&i.PasswordPepperID,
-		&i.CreatedAt,
+		&i.Username,
 	)
 	return i, err
 }
 
 const getAccountByExternalIdentity = `-- name: GetAccountByExternalIdentity :one
-SELECT accounts.id, accounts.email, accounts.email_confirmed_at, accounts.password_hash, accounts.password_pepper_id, accounts.created_at FROM accounts
+SELECT accounts.id, accounts.email, accounts.email_confirmed_at, accounts.password_hash, accounts.password_pepper_id, accounts.created_at, accounts.username FROM accounts
 JOIN external_identities ON external_identities.account_id = accounts.id
 WHERE external_identities.provider = $1 AND external_identities.subject = $2
 `
@@ -126,6 +150,46 @@ func (q *Queries) GetAccountByExternalIdentity(ctx context.Context, arg GetAccou
 		&i.PasswordHash,
 		&i.PasswordPepperID,
 		&i.CreatedAt,
+		&i.Username,
+	)
+	return i, err
+}
+
+const getAccountByUsername = `-- name: GetAccountByUsername :one
+SELECT id, email, email_confirmed_at, password_hash, password_pepper_id, created_at, username FROM accounts WHERE lower(username) = lower($1)
+`
+
+func (q *Queries) GetAccountByUsername(ctx context.Context, username string) (Account, error) {
+	row := q.db.QueryRow(ctx, getAccountByUsername, username)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.EmailConfirmedAt,
+		&i.PasswordHash,
+		&i.PasswordPepperID,
+		&i.CreatedAt,
+		&i.Username,
+	)
+	return i, err
+}
+
+const getConfirmedAccountByEmail = `-- name: GetConfirmedAccountByEmail :one
+SELECT id, email, email_confirmed_at, password_hash, password_pepper_id, created_at, username FROM accounts
+WHERE lower(email) = lower($1) AND email_confirmed_at IS NOT NULL
+`
+
+func (q *Queries) GetConfirmedAccountByEmail(ctx context.Context, email string) (Account, error) {
+	row := q.db.QueryRow(ctx, getConfirmedAccountByEmail, email)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.EmailConfirmedAt,
+		&i.PasswordHash,
+		&i.PasswordPepperID,
+		&i.CreatedAt,
+		&i.Username,
 	)
 	return i, err
 }

@@ -3,6 +3,7 @@ package graph
 import (
 	"context"
 
+	"area/server/accounts"
 	"area/server/catalogue"
 )
 
@@ -14,9 +15,12 @@ type Resolver struct {
 	// make it fail and watch what the client is told.
 	ServerVersion func(ctx context.Context) (string, error)
 
+	// Accounts serves the account operations. Nil in tests that do not use them.
+	Accounts *accounts.Service
+
 	Registry *catalogue.Registry
 
-	// Owner is the account the request is signed in as. Until sign-in exists it
-	// stays nil, and the queries that need an account refuse every request.
+	// Owner is the account the request is signed in as. While it is nil, the
+	// queries that need an account refuse every request.
 	Owner func(ctx context.Context) (id int64, signedIn bool)
 }

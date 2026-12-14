@@ -1,5 +1,7 @@
 # The server behind the edge answers on one origin: the client with its CSP, the
-# API with none of CORS, and the CSP reports reach the server's log.
+# API with none of CORS, and the CSP reports reach the server's log. The server
+# runs against a PostgreSQL of its own, started inside the check, as it refuses to
+# start without one.
 {
   lib,
   callPackage,
@@ -8,6 +10,7 @@
   gnugrep,
   jq,
   nginx,
+  area-db,
   server,
   web,
 }:
@@ -35,10 +38,20 @@ runCommand "area-edge-check"
     fail() { echo "FAIL: $*" >&2; cat server.log nginx.log >&2; exit 1; }
     headers() { curl -sS -D - -o /dev/null "$@"; }
 
-    AREA_ADDR=127.0.0.1:${toString apiPort} ${lib.getExe server} 2> server.log &
+    # `area-db` looks for the migrations in a workspace, which is a directory
+    # with a flake.nix above it; the cluster is kept in the build directory.
+    mkdir -p workspace/server/db
+    touch workspace/flake.nix
+    cp -r ${../server/db/migrations} workspace/server/db/migrations
+    export AREA_DB_DIR=$PWD/pg
+    trap 'kill $(jobs -p) 2>/dev/null || true; ${lib.getExe area-db} stop >/dev/null 2>&1 || true' EXIT
+    (cd workspace && ${lib.getExe area-db} start) > db.log 2>&1 || { cat db.log >&2; exit 1; }
+    export $(${lib.getExe area-db} env)
+    export AREA_DATABASE_URL=postgres://
+
+    AREA_MODE=development AREA_ADDR=127.0.0.1:${toString apiPort} ${lib.getExe server} 2> server.log &
     mkdir edge
     ${lib.getExe nginx} -e stderr -p "$PWD/edge/" -c ${edge} > nginx.log 2>&1 &
-    trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
     for _ in $(seq 1 50); do
       curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' \
         -d '{"query":"{ version }"}' "$edge/graphql" 2>/dev/null && break

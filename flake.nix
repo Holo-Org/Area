@@ -44,10 +44,16 @@
         let
           server = pkgs.callPackage ./nix/server.nix { };
           web = pkgs.callPackage ./nix/web.nix { };
-          area = pkgs.callPackage ./nix/area.nix { inherit server web; };
+          area-db = pkgs.callPackage ./nix/database { };
+          area = pkgs.callPackage ./nix/area.nix { inherit area-db server web; };
         in
         {
-          inherit server web area;
+          inherit
+            server
+            web
+            area
+            area-db
+            ;
           default = area;
         }
       );
@@ -77,7 +83,7 @@
         }
         // {
           edge = pkgs.callPackage ./nix/edge-check.nix {
-            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) server web;
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) area-db server web;
           };
 
           setup =
