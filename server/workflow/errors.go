@@ -9,6 +9,10 @@ type Code string
 const (
 	UnknownComponent   Code = "unknown_component"
 	UnknownParameter   Code = "unknown_parameter"
+	LabelRequired      Code = "label_required"
+	NameRequired       Code = "name_required"
+	NameTooLong        Code = "name_too_long"
+	InvalidCharacter   Code = "invalid_character"
 	InvalidKeyPath     Code = "invalid_key_path"
 	KeyPathNotAccepted Code = "key_path_not_accepted"
 	NotUpstream        Code = "not_upstream"
@@ -31,7 +35,7 @@ const (
 // Error is one rejection. Path says where, relative to the workflow: "trigger",
 // "reactions[1]", "then[0]", "else[2]" or "condition", followed by a dot and a
 // parameter identifier, or by "comparisons[i]" for a comparison. It is "workflow"
-// for a rule about the workflow as a whole.
+// for a rule about the workflow as a whole, and "name" for one about its name.
 type Error struct {
 	Code    Code
 	Path    string

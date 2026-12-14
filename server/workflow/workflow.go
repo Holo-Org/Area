@@ -5,6 +5,7 @@ package workflow
 const (
 	MaxNodes       = 20
 	MaxComparisons = 10
+	MaxNameLength  = 100
 )
 
 // Workflow is a trigger, the reactions that follow it, and at most one condition
@@ -21,10 +22,12 @@ type Workflow struct {
 }
 
 // Trigger is the Action a workflow waits for. Settings maps a parameter
-// identifier to what the owner typed.
+// identifier to what the owner typed, and Labels does so for the label a looked-up
+// choice had when it was chosen.
 type Trigger struct {
 	Action   string
 	Settings map[string]string
+	Labels   map[string]string
 }
 
 // Reaction is a task the workflow performs. A parameter of a text kind holds text
@@ -34,6 +37,7 @@ type Trigger struct {
 type Reaction struct {
 	REAction string
 	Settings map[string]string
+	Labels   map[string]string
 }
 
 // Condition sends a run down Then or down Else, depending on whether all of its
