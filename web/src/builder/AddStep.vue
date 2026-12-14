@@ -3,9 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 defineProps<{
-  /** Says where the step goes, for a reader who cannot see the list's layout. */
   label: string
-  /** A condition can only close the main list, and only once. */
   allowCondition: boolean
 }>()
 const emit = defineEmits<{ add: [kind: 'reaction' | 'condition'] }>()

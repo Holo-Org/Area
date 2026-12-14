@@ -10,7 +10,7 @@ import { useBuilder } from '@/builder/useBuilder'
 function renderBuilder(locale: 'en' | 'fr' = 'en') {
   const builder = useBuilder()
   const view = render(BuilderForm, {
-    props: { builder, catalogue: sampleCatalogue, connected: sampleConnected },
+    props: { builder, catalogue: sampleCatalogue(locale), connected: sampleConnected },
     global: { plugins: [createAppI18n(locale)] },
   })
   return { builder, ...view }
@@ -18,11 +18,6 @@ function renderBuilder(locale: 'en' | 'fr' = 'en') {
 
 type User = ReturnType<typeof userEvent.setup>
 
-/**
- * Presses a "+ Add a step" button. The last one of the main list also offers a
- * condition, so it opens a choice, and the helper takes the given one. The others
- * add a reaction at once.
- */
 async function addStep(user: User, where: string, kind: string | RegExp = /^(Reaction|Réaction)$/) {
   await user.click(screen.getByRole('button', { name: where }))
   const choice = screen.queryByRole('button', { name: kind })
@@ -43,6 +38,20 @@ describe('the builder form', () => {
     expect(trigger.textContent).toContain('trigger')
     expect(trigger.textContent).toContain('Choose an action')
     expect(screen.getByText('Add at least one reaction.')).toBeTruthy()
+  })
+
+  it('shows the steps and their fields in French', async () => {
+    renderBuilder('fr')
+    await userEvent.click(cards()[0]!)
+    await userEvent.selectOptions(
+      screen.getByLabelText('Action'),
+      'GitHub · Relecture demandée sur une pull request',
+    )
+    expect(screen.getByLabelText(/^Dépôt/)).toBeTruthy()
+
+    await userEvent.click(cards()[0]!)
+    const toFix = screen.getByRole('list', { name: 'À corriger' })
+    expect(within(toFix).getByText(/Dépôt/)).toBeTruthy()
   })
 
   it('opens a card in place, and closes it again', async () => {
@@ -115,10 +124,8 @@ describe('the builder form', () => {
     await addStep(user, 'Add a step after node_2')
     expect(badges()).toEqual(['trigger', 'node_2', 'node_3'])
 
-    // Between the trigger and what follows it: a click adds a reaction at once.
     await user.click(screen.getByRole('button', { name: 'Add a step after trigger' }))
     expect(badges()).toEqual(['trigger', 'node_2', 'node_3', 'node_4'])
-    // The new card is the one right under the trigger, and it is open.
     const [, second] = cards()
     expect(second!.getAttribute('aria-expanded')).toBe('true')
   })
@@ -161,7 +168,6 @@ describe('the builder form', () => {
     await user.click(screen.getByRole('button', { name: 'Add a step after node_4' }))
     await user.click(screen.getByRole('button', { name: 'Condition' }))
     expect(screen.getByRole('heading', { level: 3, name: /condition/ })).toBeTruthy()
-    // With a condition, the main list ends: its last button adds a reaction.
     await user.click(screen.getByRole('button', { name: 'Add a step after node_4' }))
     expect(screen.queryByRole('button', { name: 'Condition' })).toBeNull()
     expect(badges().filter((n) => n === 'condition')).toHaveLength(1)
@@ -205,7 +211,6 @@ describe('the builder form', () => {
       expect(within(no).queryByText(/Nothing happens/)).toBeNull()
       expect(within(yes).getAllByRole('heading', { level: 3 })).toHaveLength(1)
 
-      // Both branches continue the numbering after the same node.
       expect(yes.querySelector('.badge')?.textContent).toBe('node_3')
       expect(no.querySelector('.badge')?.textContent).toBe('node_3')
 
@@ -217,14 +222,12 @@ describe('the builder form', () => {
       await withCondition()
       await userEvent.click(screen.getByRole('button', { name: 'Add a step to “If true”' }))
       await userEvent.click(screen.getByRole('button', { name: 'Add a step to “Otherwise”' }))
-      // The condition card is still open from when it was added.
       await userEvent.click(screen.getByRole('button', { name: 'Remove the condition' }))
 
       expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
       expect(screen.getByRole('status').textContent).toBe(
         'Condition removed. The “If true” steps now always run, and 1 “Otherwise” step was dropped.',
       )
-      // The "if true" step now follows the others, and a condition can be added again.
       expect(badges()).toEqual(['trigger', 'node_2', 'node_3'])
     })
   })
@@ -235,7 +238,6 @@ describe('accessibility', () => {
 
   async function violations(container: Element) {
     const result = await axe.run(container, {
-      // jsdom has no layout, so contrast cannot be measured here.
       rules: { 'color-contrast': { enabled: false } },
     })
     return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)

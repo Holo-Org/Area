@@ -50,6 +50,13 @@ Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `a
   a test checks this.
 - `src/views/`: one component per route.
 - `src/components/`: shared components.
+- `src/builder/`: the workflow builder. `model.ts` mirrors `server/workflow` (a trigger, its reactions
+  and at most one condition ending in two branches), plus an id per step so a card keeps its place as
+  the list changes. Nodes are named as in a key path: `trigger`, then `node_2`, `node_3`; a condition
+  is not numbered, so both branches carry on from the same number. Removing the condition moves the
+  "If true" steps to the end of the main list and drops the "Otherwise" ones. Each card has its own
+  TanStack form, which reports every edit to the draft, the single source of truth. `sample.ts` is
+  a stand-in catalogue in English and French until T39 reads the server's `catalogue` query.
 - `src/platform/`: whether the code runs in the Android app.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.

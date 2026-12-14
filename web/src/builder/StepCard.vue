@@ -4,16 +4,12 @@ import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   id: string
-  /** The node's name in a key path: "trigger", "node_2", "condition". */
   name: string
   title: string
   kind: 'trigger' | 'reaction' | 'condition'
-  /** The service's name, for a step that has one. */
   service?: string
   connected?: boolean
-  /** One line of what was typed, shown while the card is closed. */
   detail?: string
-  /** What is left to fix, already in words, shown while the card is closed. */
   issues: string[]
   open: boolean
 }>()

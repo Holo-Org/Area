@@ -1,13 +1,11 @@
 import { ref } from 'vue'
 import { emptyDraft, type Draft, type Lane, type Step } from './model'
 
-/** What removing the condition did to the reactions below it. */
 export interface Removal {
   moved: number
   dropped: number
 }
 
-/** The draft of a workflow and what the builder does to it. */
 export function useBuilder(initial?: (newId: () => string) => Draft) {
   let counter = 0
   const newId = () => `step-${++counter}`
@@ -28,7 +26,6 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     )
   }
 
-  /** Adds an empty reaction at the given place of a lane, and returns it. */
   function addReaction(lane: Lane, index: number): Step {
     const step: Step = { id: newId(), component: '', settings: {} }
     const steps = list(lane)
@@ -36,7 +33,6 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     return step
   }
 
-  /** A condition ends the main list: the reactions after it belong to a branch. */
   function addCondition(): string {
     if (draft.value.condition) throw new Error('a workflow holds at most one condition')
     const id = newId()
@@ -53,10 +49,6 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     }
   }
 
-  /**
-   * Removes the condition. What was "if true" now always runs, at the end of the
-   * main list; "otherwise" is dropped, since nothing can lead there any more.
-   */
   function removeCondition(): Removal {
     const d = draft.value
     const c = d.condition
@@ -66,7 +58,6 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     return { moved: c.then.length, dropped: c.else.length }
   }
 
-  /** Choosing another component clears what was typed for the previous one. */
   function setComponent(id: string, component: string) {
     const step = find(id)
     if (step && step.component !== component) {

@@ -6,11 +6,8 @@ import { isMissing, type ComponentDef, type Step } from './model'
 const props = defineProps<{
   step: Step
   kind: 'action' | 'reaction'
-  /** The components the step can be, for the select. */
   choices: ComponentDef[]
-  /** The chosen component's definition: its parameters make the fields. */
   def?: ComponentDef
-  /** The trigger stays: a workflow always has one. */
   removable: boolean
 }>()
 const emit = defineEmits<{
@@ -20,10 +17,6 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 
-// One form per card. The draft stays the single source of truth: each edit is
-// reported to it as it happens, so that the closed card is always up to date.
-// The card is keyed by its component, so that choosing another one starts a new
-// form with the new parameters.
 const form = useForm({ defaultValues: { ...props.step.settings } as Record<string, string> })
 
 function required(label: string, param: NonNullable<typeof props.def>['params'][number]) {

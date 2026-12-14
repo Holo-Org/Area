@@ -10,7 +10,6 @@ import type { Builder } from './useBuilder'
 const props = defineProps<{
   builder: Builder
   catalogue: StepCatalogue
-  /** Whether the owner has connected a service, by the catalogue's identifier. */
   connected: (service: string) => boolean
 }>()
 const { t } = useI18n()

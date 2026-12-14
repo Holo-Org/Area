@@ -10,8 +10,8 @@ import {
 import { useBuilder } from '@/builder/useBuilder'
 import { sampleCatalogue } from '@/builder/sample'
 
-const discord = sampleCatalogue.reactions[0] as ComponentDef
-const github = sampleCatalogue.actions[0] as ComponentDef
+const discord = sampleCatalogue('en').reactions[0] as ComponentDef
+const github = sampleCatalogue('en').actions[0] as ComponentDef
 const connected = (service: string) => service === 'github'
 
 describe('nodeNames', () => {
