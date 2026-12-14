@@ -36,18 +36,20 @@ type ExternalIdentity struct {
 }
 
 type Hook struct {
-	ID         int64
-	WorkflowID int64
-	Cursor     string
-	Floor      string
-	PolledAt   pgtype.Timestamptz
-	CreatedAt  pgtype.Timestamptz
+	ID          int64
+	WorkflowID  int64
+	Cursor      string
+	Floor       string
+	PolledAt    pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	Fingerprint string
 }
 
 type HookOccurrence struct {
-	HookID     int64
-	Occurrence string
-	SeenAt     pgtype.Timestamptz
+	HookID      int64
+	Occurrence  string
+	SeenAt      pgtype.Timestamptz
+	OverlapOnly bool
 }
 
 type Node struct {
@@ -66,7 +68,7 @@ type Node struct {
 type Run struct {
 	ID            int64
 	WorkflowID    int64
-	HookID        int64
+	HookID        pgtype.Int8
 	Occurrence    string
 	Status        string
 	Reason        pgtype.Text
