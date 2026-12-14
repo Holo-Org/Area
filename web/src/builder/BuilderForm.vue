@@ -2,10 +2,24 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AddStep from './AddStep.vue'
+import ConditionEditor from './ConditionEditor.vue'
 import StepCard from './StepCard.vue'
 import StepItem from './StepItem.vue'
-import { conditionIssues, hasReaction, nodeNames, type Lane, type StepCatalogue } from './model'
+import { formatKeyPath } from './keyPath'
+import {
+  MAX_NODES,
+  comparisonCheck,
+  conditionIssues,
+  hasReaction,
+  nodeCount,
+  nodeNames,
+  upstreamOf,
+  workflowIssues,
+  type Lane,
+  type StepCatalogue,
+} from './model'
 import type { Builder } from './useBuilder'
+import { useIssueText } from './useIssueText'
 
 const props = defineProps<{
   builder: Builder
@@ -13,9 +27,39 @@ const props = defineProps<{
   connected: (service: string) => boolean
 }>()
 const { t } = useI18n()
+const { issueText, warningText } = useIssueText()
 
 const draft = props.builder.draft
 const names = computed(() => nodeNames(draft.value))
+const full = computed(() => nodeCount(draft.value) >= MAX_NODES)
+const tooMany = computed(() => workflowIssues(draft.value).map(issueText))
+
+function sourcesOf(id: string) {
+  return upstreamOf(draft.value, id, props.catalogue)
+}
+
+const conditionSources = computed(() =>
+  draft.value.condition ? sourcesOf(draft.value.condition.id) : [],
+)
+const conditionProblems = computed(() =>
+  draft.value.condition
+    ? conditionIssues(draft.value.condition, conditionSources.value, props.catalogue.comparisons)
+    : [],
+)
+const conditionWarnings = computed(() =>
+  draft.value.condition
+    ? comparisonCheck(draft.value.condition, conditionSources.value, props.catalogue.comparisons)
+        .warnings
+    : [],
+)
+
+function firstComparison() {
+  const trigger = upstreamOf(draft.value, '', props.catalogue)[0]
+  const key = trigger?.keys[0]
+  const keyPath = key ? formatKeyPath(trigger.node, key.id) : ''
+  const comparison = props.catalogue.comparisons.find((def) => !key || def.kinds.includes(key.kind))
+  return { keyPath, comparison: comparison?.id ?? '', value: '' }
+}
 const open = ref(new Set<string>())
 const status = ref('')
 
@@ -31,7 +75,7 @@ async function focusFirstField(id: string) {
 
 function add(lane: Lane, index: number, kind: 'reaction' | 'condition') {
   if (kind === 'condition') {
-    const id = props.builder.addCondition()
+    const id = props.builder.addCondition(firstComparison())
     open.value.add(id)
     status.value = t('builder.status.conditionAdded')
     void nextTick().then(() =>
@@ -91,6 +135,7 @@ const branches = computed(() => {
           @setting="(param, value) => builder.setSetting(draft.trigger.id, param, value)"
         />
         <AddStep
+          v-if="!full"
           :label="t('builder.addAfter', { step: nameOf(draft.trigger.id) })"
           :allow-condition="!draft.condition && draft.reactions.length === 0"
           @add="add('main', 0, $event)"
@@ -105,12 +150,14 @@ const branches = computed(() => {
           :catalogue="catalogue"
           :connected="connected"
           :open="open.has(step.id)"
+          :sources="sourcesOf(step.id)"
           @toggle="toggle(step.id)"
           @component="builder.setComponent(step.id, $event)"
           @setting="(param, value) => builder.setSetting(step.id, param, value)"
           @remove="remove(step.id)"
         />
         <AddStep
+          v-if="!full"
           :label="t('builder.addAfter', { step: nameOf(step.id) })"
           :allow-condition="!draft.condition && i === draft.reactions.length - 1"
           @add="add('main', i + 1, $event)"
@@ -123,16 +170,24 @@ const branches = computed(() => {
           name="condition"
           kind="condition"
           :title="t('builder.condition')"
-          :issues="
-            conditionIssues(draft.condition).map(() => t('builder.issues.bothBranchesEmpty'))
-          "
+          :issues="conditionProblems.map(issueText)"
+          :warnings="conditionWarnings.map(warningText)"
           :open="open.has(draft.condition.id)"
           @toggle="toggle(draft.condition.id)"
         >
-          <p v-if="conditionIssues(draft.condition).length" class="note">
+          <p class="note">{{ t('builder.conditionNote') }}</p>
+          <ConditionEditor
+            :builder="builder"
+            :condition="draft.condition"
+            :catalogue="catalogue"
+            :sources="conditionSources"
+          />
+          <p
+            v-if="conditionProblems.some((issue) => issue.code === 'both_branches_empty')"
+            class="note"
+          >
             {{ t('builder.issues.bothBranchesEmpty') }}
           </p>
-          <p class="note">{{ t('builder.conditionNote') }}</p>
           <button type="button" class="remove" @click="removeCondition">
             {{ t('builder.removeCondition') }}
           </button>
@@ -141,6 +196,8 @@ const branches = computed(() => {
     </ol>
 
     <p v-if="!hasReaction(draft)" class="hint-empty">{{ t('builder.issues.noReaction') }}</p>
+    <p v-for="text in tooMany" :key="text" class="hint-empty">{{ text }}</p>
+    <p v-if="full" class="hint-empty">{{ t('builder.full', { max: MAX_NODES }) }}</p>
 
     <div v-if="draft.condition" class="branches">
       <section v-for="[lane, title, steps] in branches" :key="lane" class="branch">
@@ -154,12 +211,14 @@ const branches = computed(() => {
               :catalogue="catalogue"
               :connected="connected"
               :open="open.has(step.id)"
+              :sources="sourcesOf(step.id)"
               @toggle="toggle(step.id)"
               @component="builder.setComponent(step.id, $event)"
               @setting="(param, value) => builder.setSetting(step.id, param, value)"
               @remove="remove(step.id)"
             />
             <AddStep
+              v-if="!full"
               :label="t('builder.addAfter', { step: nameOf(step.id) })"
               :allow-condition="false"
               @add="add(lane, i + 1, $event)"
@@ -169,6 +228,7 @@ const branches = computed(() => {
         <div v-if="steps.length === 0" class="empty">
           <p>{{ t('builder.emptyBranch') }}</p>
           <AddStep
+            v-if="!full"
             :label="t('builder.addToBranch', { branch: title })"
             :allow-condition="false"
             @add="add(lane, 0, $event)"

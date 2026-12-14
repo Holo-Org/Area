@@ -95,13 +95,48 @@
       "required": "“{param}” is required",
       "notConnected": "Connect {service}",
       "bothBranchesEmpty": "Both branches are empty, so the condition decides nothing",
-      "noReaction": "Add at least one reaction."
+      "noReaction": "Add at least one reaction.",
+      "invalidKeyPath": "“{param}” has a value to insert that is not written as {'{{'} node.key {'}}'}",
+      "keyPathNotAccepted": "“{param}” takes no value from an earlier step",
+      "notUpstream": "“{param}” uses {ref}, which no step before this one publishes",
+      "unknownKey": "“{param}” uses {ref}, which that step does not publish",
+      "comparedNotUpstream": "the value {ref} is not published before the condition",
+      "optionalNotAllowed": "“{param}” is required, so it cannot use {ref}: a value written with “?” may leave it empty",
+      "comparisonCount": "A condition holds 1 to {max} comparisons",
+      "leftSide": "choose the value to compare",
+      "comparisonKind": "choose a comparison for this value",
+      "emptyValue": "this comparison needs something to compare with",
+      "tooManyNodes": "A workflow holds at most {max} steps, its trigger and condition included, and this one holds {count}.",
+      "inComparison": "Comparison {position}: {text}"
     },
     "status": {
       "stepAdded": "Step added",
       "stepRemoved": "Step removed",
       "conditionAdded": "Condition added",
       "conditionRemoved": "Condition removed. The “If true” steps now always run. | Condition removed. The “If true” steps now always run, and {dropped} “Otherwise” step was dropped. | Condition removed. The “If true” steps now always run, and {dropped} “Otherwise” steps were dropped."
-    }
+    },
+    "warnings": {
+      "maybeStrict": "“{param}” uses {ref}, which may be missing: the run would stop there. Write {optional} to leave it empty instead.",
+      "maybeStrictRequired": "“{param}” uses {ref}, which may be missing: the run would stop there.",
+      "maybeNegative": "This value may be missing, and a “does not” comparison holds when it is."
+    },
+    "toCheck": "To check",
+    "insert": "Insert a value",
+    "insertInto": "Insert {key} from {source} into “{param}”",
+    "mayBeMissing": "(may be missing)",
+    "connective": "Run “If true” when",
+    "connectives": {
+      "all": "all of these hold",
+      "any": "any of these holds"
+    },
+    "comparison": "Comparison {position}",
+    "comparedValue": "Value",
+    "comparisonOperator": "Comparison",
+    "comparedWith": "Compared with",
+    "addComparison": "Add a comparison",
+    "removeComparison": "Remove comparison {position}",
+    "comparisonsFull": "A condition holds at most {max} comparisons.",
+    "full": "This workflow holds the most steps it can: {max}, its trigger and condition included.",
+    "triggerSource": "Trigger"
   }
 }

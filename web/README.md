@@ -57,6 +57,19 @@ Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `a
   "If true" steps to the end of the main list and drops the "Otherwise" ones. Each card has its own
   TanStack form, which reports every edit to the draft, the single source of truth. `sample.ts` is
   a stand-in catalogue in English and French until T39 reads the server's `catalogue` query.
+  - A field that takes earlier values offers them per step before it (`upstreamOf`); a branch sees
+    the main list but not the other branch. A button inserts `{{ node.key }}` at the caret.
+    `keyPath.ts` reads and renames these. When a step is added or removed, `useBuilder` renames the
+    key paths of each branch separately, and a path to a removed step becomes `node_0`, which no
+    step publishes, so the card says what to fix instead of pointing at the wrong step.
+  - The checks are the server's save-time rules: no key path in a destination, nothing that is not
+    published upstream, no `?` in a required field, at most 20 steps with the trigger and condition.
+    A value that may be missing and is used without `?` only gets a warning, since the run then
+    stops there rather than failing to save.
+  - A condition holds 1 to 10 comparisons joined by all or any. Each one compares a single upstream
+    value, written without `?`; the comparisons offered depend on its kind, and only contains,
+    starts with, ends with and their negations refuse an empty value. A "does not" comparison on a
+    value that may be missing gets a warning, since it holds when the value is absent.
 - `src/platform/`: whether the code runs in the Android app.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.

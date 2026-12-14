@@ -11,6 +11,7 @@ const props = defineProps<{
   connected?: boolean
   detail?: string
   issues: string[]
+  warnings?: string[]
   open: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
@@ -41,6 +42,9 @@ const bodyId = computed(() => `${props.id}-body`)
       <p v-if="detail" class="card-detail">{{ detail }}</p>
       <ul v-if="issues.length" class="issues" :aria-label="t('builder.toFix')">
         <li v-for="issue in issues" :key="issue">{{ issue }}</li>
+      </ul>
+      <ul v-if="warnings?.length" class="issues warnings" :aria-label="t('builder.toCheck')">
+        <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
       </ul>
     </template>
     <div v-else :id="bodyId" class="card-body">
@@ -112,6 +116,10 @@ const bodyId = computed(() => `${props.id}-body`)
   padding: 0 0.8rem 0.65rem 1.9rem;
   color: var(--color-heading);
   font-size: 0.9rem;
+}
+
+.warnings {
+  list-style: '⚠ ';
 }
 
 .card-body {

@@ -95,13 +95,48 @@
       "required": "« {param} » est obligatoire",
       "notConnected": "Connecter {service}",
       "bothBranchesEmpty": "Les deux branches sont vides : la condition ne décide de rien",
-      "noReaction": "Ajoutez au moins une réaction."
+      "noReaction": "Ajoutez au moins une réaction.",
+      "invalidKeyPath": "« {param} » contient une valeur à insérer qui n’est pas écrite {'{{'} étape.clé {'}}'}",
+      "keyPathNotAccepted": "« {param} » ne prend aucune valeur d’une étape précédente",
+      "notUpstream": "« {param} » utilise {ref}, qu’aucune étape avant celle-ci ne publie",
+      "unknownKey": "« {param} » utilise {ref}, que cette étape ne publie pas",
+      "comparedNotUpstream": "la valeur {ref} n’est pas publiée avant la condition",
+      "optionalNotAllowed": "« {param} » est obligatoire, il ne peut donc pas utiliser {ref} : une valeur écrite avec « ? » peut le laisser vide",
+      "comparisonCount": "Une condition contient de 1 à {max} comparaisons",
+      "leftSide": "choisissez la valeur à comparer",
+      "comparisonKind": "choisissez une comparaison pour cette valeur",
+      "emptyValue": "cette comparaison a besoin d’une valeur à comparer",
+      "tooManyNodes": "Un workflow contient au plus {max} étapes, déclencheur et condition compris, et celui-ci en contient {count}.",
+      "inComparison": "Comparaison {position} : {text}"
     },
     "status": {
       "stepAdded": "Étape ajoutée",
       "stepRemoved": "Étape supprimée",
       "conditionAdded": "Condition ajoutée",
       "conditionRemoved": "Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours. | Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours, et {dropped} étape « Sinon » a été supprimée. | Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours, et {dropped} étapes « Sinon » ont été supprimées."
-    }
+    },
+    "warnings": {
+      "maybeStrict": "« {param} » utilise {ref}, qui peut manquer : l’exécution s’arrêterait là. Écrivez {optional} pour le laisser vide à la place.",
+      "maybeStrictRequired": "« {param} » utilise {ref}, qui peut manquer : l’exécution s’arrêterait là.",
+      "maybeNegative": "Cette valeur peut manquer, et une comparaison « ne … pas » est vraie quand elle manque."
+    },
+    "toCheck": "À vérifier",
+    "insert": "Insérer une valeur",
+    "insertInto": "Insérer {key} de {source} dans « {param} »",
+    "mayBeMissing": "(peut manquer)",
+    "connective": "Exécuter « Si vrai » quand",
+    "connectives": {
+      "all": "toutes ces comparaisons sont vraies",
+      "any": "au moins une est vraie"
+    },
+    "comparison": "Comparaison {position}",
+    "comparedValue": "Valeur",
+    "comparisonOperator": "Comparaison",
+    "comparedWith": "Comparée à",
+    "addComparison": "Ajouter une comparaison",
+    "removeComparison": "Retirer la comparaison {position}",
+    "comparisonsFull": "Une condition contient au plus {max} comparaisons.",
+    "full": "Ce workflow contient le plus d’étapes possible : {max}, déclencheur et condition compris.",
+    "triggerSource": "Déclencheur"
   }
 }
