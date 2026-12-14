@@ -43,10 +43,12 @@
         pkgs:
         let
           server = pkgs.callPackage ./nix/server.nix { };
+          web = pkgs.callPackage ./nix/web.nix { };
+          area = pkgs.callPackage ./nix/area.nix { inherit server web; };
         in
         {
-          inherit server;
-          default = server;
+          inherit server web area;
+          default = area;
         }
       );
 
@@ -74,6 +76,10 @@
           toolchain = self.devShells.${pkgs.stdenv.hostPlatform.system}.database;
         }
         // {
+          edge = pkgs.callPackage ./nix/edge-check.nix {
+            inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) server web;
+          };
+
           setup =
             pkgs.runCommand "version"
               {
