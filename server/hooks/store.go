@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"area/server/db/store"
@@ -58,7 +59,7 @@ func (s *Store) Ingest(ctx context.Context, h Hook, o Occurrence) (bool, error) 
 	started := n == 1
 	if started {
 		if _, err := q.CreateRun(ctx, store.CreateRunParams{
-			WorkflowID: h.WorkflowID, HookID: h.ID, Occurrence: o.Key, TriggerValues: values,
+			WorkflowID: h.WorkflowID, HookID: pgtype.Int8{Int64: h.ID, Valid: true}, Occurrence: o.Key, TriggerValues: values,
 		}); err != nil {
 			return false, err
 		}

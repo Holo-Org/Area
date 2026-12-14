@@ -67,7 +67,7 @@ RETURNING id, workflow_id, hook_id, occurrence, status, reason, trigger_values, 
 
 type CreateRunParams struct {
 	WorkflowID    int64
-	HookID        int64
+	HookID        pgtype.Int8
 	Occurrence    string
 	TriggerValues []byte
 }

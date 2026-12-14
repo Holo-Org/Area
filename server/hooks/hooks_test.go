@@ -7,11 +7,13 @@ import (
 	"io"
 	"log/slog"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"area/server/internal/dbtest"
@@ -566,6 +568,51 @@ func TestChangingTheTriggerStartsANewHook(t *testing.T) {
 	r.Tick(ctx)
 	if src.starts != 2 {
 		t.Errorf("Start ran %d times after an unchanged tick, want 2", src.starts)
+	}
+}
+
+func TestChangingTheTriggerKeepsTheRuns(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{start: "c0", result: Result{Occurrences: []Occurrence{{Key: "e1", Cursor: "c1"}, {Key: "e2", Cursor: "c2"}}}}
+	r := runner(pool, src)
+	ctx := context.Background()
+	r.Tick(ctx)
+	if _, err := pool.Exec(ctx, `UPDATE runs SET status = 'succeeded', finished_at = now() WHERE occurrence = 'e1'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := pool.Exec(ctx, `UPDATE nodes SET settings = '{"repository": "Holo-Org/other"}'
+		WHERE workflow_id = $1 AND kind = 'trigger'`, wf); err != nil {
+		t.Fatal(err)
+	}
+	src.mu.Lock()
+	src.start, src.result = "c-new", Result{}
+	src.mu.Unlock()
+	r.Tick(ctx)
+
+	if got := count(t, pool, `SELECT count(*) FROM hook_occurrences`); got != 0 {
+		t.Errorf("%d occurrences kept from the old trigger, want 0", got)
+	}
+	rows, err := pool.Query(ctx, `SELECT occurrence, status, hook_id IS NULL FROM runs WHERE workflow_id = $1 ORDER BY occurrence`, wf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type run struct {
+		occurrence, status string
+		detached           bool
+	}
+	got, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (run, error) {
+		var r run
+		err := row.Scan(&r.occurrence, &r.status, &r.detached)
+		return r, err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []run{{"e1", "succeeded", true}, {"e2", "running", true}}
+	if !slices.Equal(got, want) {
+		t.Errorf("runs after the trigger changed = %v, want %v", got, want)
 	}
 }
 

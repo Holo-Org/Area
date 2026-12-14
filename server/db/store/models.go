@@ -68,7 +68,7 @@ type Node struct {
 type Run struct {
 	ID            int64
 	WorkflowID    int64
-	HookID        int64
+	HookID        pgtype.Int8
 	Occurrence    string
 	Status        string
 	Reason        pgtype.Text
