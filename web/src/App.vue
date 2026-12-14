@@ -1,14 +1,44 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import { loginRoute } from '@/router'
 import { useSession } from '@/session'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const session = useSession()
+const router = useRouter()
+const main = ref<HTMLElement>()
+
+async function titlePage() {
+  await nextTick()
+  const heading = main.value?.querySelector('h1')?.textContent?.trim()
+  document.title = heading ? `${heading} · AREA` : 'AREA'
+}
+
+function focusMain() {
+  main.value?.focus()
+}
+
+router.afterEach(async (to, from) => {
+  await titlePage()
+  if (from.matched.length === 0 || to.path === from.path) return
+  const heading = main.value?.querySelector<HTMLElement>('h1')
+  if (heading) {
+    heading.tabIndex = -1
+    heading.focus()
+  } else {
+    focusMain()
+  }
+})
+
+watch(locale, titlePage)
+titlePage()
 </script>
 
 <template>
+  <a href="#main" class="skip-link" @click.prevent="focusMain">{{ t('nav.skip') }}</a>
   <header>
     <RouterLink :to="{ name: 'home' }" :aria-label="t('nav.home')" class="icon-link logo-link">
       <svg
@@ -88,7 +118,7 @@ const session = useSession()
       </nav>
     </div>
   </header>
-  <main>
+  <main id="main" ref="main" tabindex="-1">
     <RouterView />
   </main>
 </template>

@@ -104,7 +104,9 @@ file's.
 - `src/i18n/`: locale setup. Every key in `locales/en.json` must exist in each other locale file, and
   a test checks this.
 - `src/views/`: one component per route.
-- `src/components/`: shared components.
+- `src/components/`: shared components. `form/` holds the text, select, checkbox and radio fields,
+  each tied to its label, its hint and its error, and the error summary that lists what to fix and
+  takes the focus; build forms from them rather than from bare inputs.
 - `src/api/`: the GraphQL client. `createAppApi` asks `/graphql` on the page's own origin, or the saved
   server's in the app, and sends the session token as `Authorization: Bearer`. `generated/` is
   written by `npm run codegen` and never edited.
@@ -161,6 +163,10 @@ These are the conditions under which Vue was chosen, in
 - `vue/no-v-html` is an error: no template renders raw HTML.
 - `eslint-plugin-vuejs-accessibility` runs its recommended rules. A label may wrap its control or point
   to it with `for`.
+- `axe-core` runs in `src/__tests__/a11y.test.ts` over every screen, in English and in French. A new
+  screen gets a line there. Colour contrast is left out, since jsdom has no layout.
+- A skip link leads to the main content, and each navigation moves the focus to the new page's `h1`
+  and names the tab after it.
 - Translations are plain text, and a test fails if a message contains `<` or `>`. Do not use
   `vue-i18n`'s HTML helpers, and keep `vue-i18n` at 11.4.26 or later.
 - A URL that comes from a user or a service is bound as `:href="safeUrl(url)"`. It keeps only absolute

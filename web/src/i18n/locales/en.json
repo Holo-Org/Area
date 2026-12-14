@@ -5,7 +5,8 @@
     "profile": "Profile",
     "options": "Options",
     "signUp": "Sign up",
-    "logIn": "Log in"
+    "logIn": "Log in",
+    "skip": "Skip to the main content"
   },
   "locale": {
     "label": "Language"
@@ -28,6 +29,11 @@
       "met": "done",
       "unmet": "missing",
       "invalid": "The password does not meet every rule below."
+    },
+    "errors": {
+      "emailMissing": "Enter your email address.",
+      "emailInvalid": "Enter an email address like name{'@'}example.com.",
+      "passwordMissing": "Enter your password."
     }
   },
   "profile": {
@@ -138,5 +144,8 @@
     "comparisonsFull": "A condition holds at most {max} comparisons.",
     "full": "This workflow holds the most steps it can: {max}, its trigger and condition included.",
     "triggerSource": "Trigger"
+  },
+  "form": {
+    "summary": "Fix this problem first: | Fix these {count} problems first:"
   }
 }

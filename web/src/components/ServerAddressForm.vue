@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import TextField from '@/components/form/TextField.vue'
 import {
   parseServerAddress,
   sendsCleartextOutside,
@@ -15,6 +16,7 @@ const id = useId()
 const draft = ref(server.address.value ?? '')
 const submitted = ref(false)
 const justSaved = ref<string | null>(null)
+const field = ref<InstanceType<typeof TextField>>()
 
 const parsed = computed(() => parseServerAddress(draft.value))
 const problem = computed(() => (submitted.value && !parsed.value.ok ? parsed.value.problem : null))
@@ -30,9 +32,13 @@ watch(draft, () => {
   submitted.value = false
 })
 
-function save() {
+async function save() {
   submitted.value = true
-  if (!parsed.value.ok) return
+  if (!parsed.value.ok) {
+    await nextTick()
+    field.value?.input?.focus()
+    return
+  }
   server.save(parsed.value.address)
   draft.value = parsed.value.address
   justSaved.value = parsed.value.address
@@ -44,25 +50,20 @@ function save() {
     <h2 :id="`${id}-title`">{{ t('server.title') }}</h2>
     <p>{{ t('server.intro') }}</p>
     <form novalidate @submit.prevent="save">
-      <label :for="`${id}-address`">{{ t('server.address') }}</label>
-      <input
+      <TextField
+        ref="field"
         :id="`${id}-address`"
         v-model="draft"
+        :label="t('server.address')"
+        :error="problem ? t(problemLabels[problem]) : undefined"
+        :warning="cleartext ? t('server.cleartext') : undefined"
         type="url"
         inputmode="url"
         autocomplete="url"
         autocapitalize="off"
         spellcheck="false"
         placeholder="https://area.example.org"
-        :aria-invalid="problem ? 'true' : undefined"
-        :aria-describedby="`${id}-problem ${id}-cleartext`"
       />
-      <p v-if="problem" :id="`${id}-problem`" class="problem" role="alert">
-        {{ t(problemLabels[problem]) }}
-      </p>
-      <p v-if="cleartext" :id="`${id}-cleartext`" class="cleartext" role="status">
-        <span aria-hidden="true">⚠</span> {{ t('server.cleartext') }}
-      </p>
       <button type="submit" class="button button-primary">{{ t('server.save') }}</button>
     </form>
     <p class="current" role="status">
@@ -91,40 +92,6 @@ form {
   flex-direction: column;
   gap: 0.4rem;
   margin-top: 1rem;
-}
-
-label {
-  color: var(--color-heading);
-}
-
-input {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 6px;
-  color: var(--color-heading);
-  caret-color: var(--color-heading);
-  background: var(--color-background);
-  font: inherit;
-}
-
-input[aria-invalid='true'] {
-  border-color: #c62828;
-}
-
-.problem {
-  color: #c62828;
-}
-
-:root[data-theme='dark'] .problem {
-  color: #ef9a9a;
-}
-
-.cleartext {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #b26a00;
-  border-radius: 6px;
-  color: var(--color-heading);
-  background: rgb(255 167 38 / 15%);
 }
 
 form .button {
