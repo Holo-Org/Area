@@ -4,7 +4,11 @@
   },
   "nav": {
     "label": "Main",
-    "home": "Home"
+    "home": "AREA, home page",
+    "profile": "Profile",
+    "options": "Options",
+    "signUp": "Sign up",
+    "logIn": "Log in"
   },
   "locale": {
     "label": "Language"
@@ -12,6 +16,40 @@
   "home": {
     "title": "Your workflows",
     "intro": "Connect your services and let workflows do the repetitive work."
+  },
+  "login": {
+    "logInTitle": "Log in",
+    "signUpTitle": "Create an account",
+    "email": "Email address",
+    "password": "Password",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "passwordRules": {
+      "length": "At least {min} characters",
+      "lowercase": "At least one lowercase letter",
+      "uppercase": "At least one uppercase letter",
+      "met": "done",
+      "unmet": "missing",
+      "invalid": "The password does not meet every rule below."
+    }
+  },
+  "profile": {
+    "title": "Your profile",
+    "intro": "Your account and the services connected to it.",
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Disconnect"
+  },
+  "connections": {
+    "title": "Connections",
+    "disconnected": "Not connected",
+    "connect": "Connect",
+    "connectTo": "Connect {service}"
+  },
+  "options": {
+    "title": "Options",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark"
   },
   "notFound": {
     "title": "Page not found",

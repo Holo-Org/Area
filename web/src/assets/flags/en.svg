@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <defs>
+    <clipPath id="top-left"><path d="M0 0H60L0 40Z"/></clipPath>
+    <clipPath id="bottom-right"><path d="M60 0V40H0Z"/></clipPath>
+    <clipPath id="uk-frame"><path d="M0 0V30H60V0Z"/></clipPath>
+    <clipPath id="uk-saltire"><path d="M30 15H60V30ZV30H0ZH0V0ZV0H60Z"/></clipPath>
+    <pattern id="stars" width="2.53" height="2.15" patternUnits="userSpaceOnUse" x="0.6" y="0.5">
+      <circle cx="0.63" cy="0.54" r="0.45" fill="#FFFFFF"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#top-left)">
+    <svg width="60" height="40" viewBox="0 0 76 40" preserveAspectRatio="xMinYMin slice">
+      <rect width="76" height="40" fill="#FFFFFF"/>
+      <rect y="0.0000" width="76" height="3.0769" fill="#B22234"/><rect y="6.1538" width="76" height="3.0769" fill="#B22234"/><rect y="12.3077" width="76" height="3.0769" fill="#B22234"/><rect y="18.4615" width="76" height="3.0769" fill="#B22234"/><rect y="24.6154" width="76" height="3.0769" fill="#B22234"/><rect y="30.7692" width="76" height="3.0769" fill="#B22234"/><rect y="36.9231" width="76" height="3.0769" fill="#B22234"/>
+      <rect width="30.4" height="21.5385" fill="#3C3B6E"/>
+      <rect width="30.4" height="21.5385" fill="url(#stars)"/>
+    </svg>
+  </g>
+  <g clip-path="url(#bottom-right)">
+    <svg width="60" height="40" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice">
+      <g clip-path="url(#uk-frame)">
+        <path d="M0 0V30H60V0Z" fill="#012169"/>
+        <path d="M0 0L60 30M60 0L0 30" stroke="#FFFFFF" stroke-width="6"/>
+        <path d="M0 0L60 30M60 0L0 30" clip-path="url(#uk-saltire)" stroke="#C8102E" stroke-width="4"/>
+        <path d="M30 0V30M0 15H60" stroke="#FFFFFF" stroke-width="10"/>
+        <path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/>
+      </g>
+    </svg>
+  </g>
+  <path d="M60 0L0 40" stroke="#FFFFFF" stroke-width="1"/>
+</svg>

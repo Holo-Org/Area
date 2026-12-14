@@ -1,25 +1,183 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import { createAppI18n, LOCALE_STORAGE_KEY } from '@/i18n'
 import { createAppRouter } from '@/router'
+import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
+import { createAppTheme, THEME_STORAGE_KEY } from '@/theme'
 
-async function renderAt(path: string, locale: 'en' | 'fr' = 'en') {
-  const router = createAppRouter(createMemoryHistory())
+async function renderAt(
+  path: string,
+  { locale = 'en', email }: { locale?: 'en' | 'fr'; email?: string } = {},
+) {
+  if (email) sessionStorage.setItem(SESSION_STORAGE_KEY, email)
+  const session = createAppSession()
+  const router = createAppRouter(session, createMemoryHistory())
   router.push(path)
   await router.isReady()
-  return render(App, { global: { plugins: [router, createAppI18n(locale)] } })
+  render(App, {
+    global: { plugins: [session, router, createAppI18n(locale), createAppTheme('light')] },
+  })
+  return router
 }
 
+const signedIn = { email: 'ada@example.com' }
+
 describe('App', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
   afterEach(cleanup)
 
   it('shows the home page at /', async () => {
     await renderAt('/')
     expect(screen.getByRole('heading', { level: 1, name: 'Your workflows' })).toBeTruthy()
+  })
+
+  it('offers sign-up and log-in instead of the profile when signed out', async () => {
+    await renderAt('/')
+    expect(screen.getByRole('link', { name: 'Sign up' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Profile' })).toBeNull()
+  })
+
+  it('opens the login page in log-in or sign-up mode', async () => {
+    await renderAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Log in' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeTruthy()
+
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign up' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Create an account' })).toBeTruthy()
+  })
+
+  it('signs in with any email and password, then shows the profile icon', async () => {
+    const router = await renderAt('/login?mode=signup')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'Anything')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByRole('link', { name: 'Profile' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('ada@example.com')
+  })
+
+  it('refuses a sign-up password that breaks a rule, and says which', async () => {
+    const router = await renderAt('/login?mode=signup')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'anything')
+
+    const rules = within(screen.getByRole('list')).getAllByRole('listitem')
+    expect(rules.map((rule) => rule.className)).toEqual(['met', 'met', 'unmet'])
+    expect(rules[2]!.textContent).toContain('At least one uppercase letter')
+    expect(rules[2]!.textContent).toContain('missing')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('does not apply the password rules when logging in', async () => {
+    const router = await renderAt('/login?mode=login')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'short')
+    expect(screen.queryByRole('list')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+  })
+
+  it('does not sign in without a valid email and a password', async () => {
+    const router = await renderAt('/login?mode=login')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'not-an-email')
+    await userEvent.type(screen.getByLabelText('Password'), 'anything')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('sends a signed-out visitor from /profile to the login page', async () => {
+    const router = await renderAt('/profile')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('shows the profile page at /profile when signed in', async () => {
+    await renderAt('/profile', signedIn)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
+    expect(screen.getByText('Signed in as ada@example.com')).toBeTruthy()
+  })
+
+  it('disconnects from the profile page', async () => {
+    const router = await renderAt('/profile', signedIn)
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Profile' })).toBeNull()
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('reaches the profile page from the navigation', async () => {
+    await renderAt('/', signedIn)
+    await userEvent.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
+  })
+
+  it('goes back home from the profile page with the logo', async () => {
+    await renderAt('/profile', signedIn)
+    await userEvent.click(await screen.findByRole('link', { name: 'AREA, home page' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your workflows' })).toBeTruthy()
+  })
+
+  it('lists GitHub, Discord and Todoist as not connected on the profile page', async () => {
+    await renderAt('/profile', signedIn)
+    const rows = within(await screen.findByRole('list')).getAllByRole('listitem')
+
+    expect(rows).toHaveLength(3)
+    ;['GitHub', 'Discord', 'Todoist'].forEach((service, index) => {
+      const row = within(rows[index]!)
+      expect(row.getByText(service)).toBeTruthy()
+      expect(row.getByText('Not connected')).toBeTruthy()
+      expect(row.getByRole('button', { name: `Connect ${service}` })).toBeTruthy()
+    })
+  })
+
+  it('has a connect button per service that changes nothing yet', async () => {
+    await renderAt('/profile', signedIn)
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect GitHub' }))
+
+    expect(screen.getByRole('button', { name: 'Connect Discord' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Connect Todoist' })).toBeTruthy()
+    expect(screen.getAllByText('Not connected')).toHaveLength(3)
+  })
+
+  it('opens the options page from the gear', async () => {
+    await renderAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Options' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Options' })).toBeTruthy()
+  })
+
+  it('switches to dark mode and back, and remembers the choice', async () => {
+    await renderAt('/options')
+    expect(document.documentElement.dataset.theme).toBe('light')
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Dark' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+  })
+
+  it('goes back home from the options page with the logo', async () => {
+    await renderAt('/options')
+    await userEvent.click(await screen.findByRole('link', { name: 'AREA, home page' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your workflows' })).toBeTruthy()
   })
 
   it('shows the not-found page on an unknown path, with a way back', async () => {
@@ -32,10 +190,24 @@ describe('App', () => {
 
   it('switches to French, updates <html lang> and remembers the choice', async () => {
     await renderAt('/')
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'fr')
+    await userEvent.click(screen.getByRole('button', { name: 'Français' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Vos workflows' })).toBeTruthy()
     expect(document.documentElement.lang).toBe('fr')
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr')
+    expect(screen.getByRole('button', { name: 'Français' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+  })
+
+  it('switches back to English with the other flag', async () => {
+    await renderAt('/', { locale: 'fr' })
+    await userEvent.click(screen.getByRole('button', { name: 'English' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your workflows' })).toBeTruthy()
+    expect(document.documentElement.lang).toBe('en')
+    expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
   })
 })

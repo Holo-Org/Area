@@ -4,5 +4,14 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { createAppI18n } from './i18n'
 import { createAppRouter } from './router'
+import { createAppSession } from './session'
+import { createAppTheme } from './theme'
 
-createApp(App).use(createAppRouter()).use(createAppI18n()).mount('#app')
+const session = createAppSession()
+
+createApp(App)
+  .use(session)
+  .use(createAppRouter(session))
+  .use(createAppI18n())
+  .use(createAppTheme())
+  .mount('#app')
