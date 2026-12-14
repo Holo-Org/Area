@@ -12,10 +12,10 @@ import (
 )
 
 const createNode = `-- name: CreateNode :one
-INSERT INTO nodes (workflow_id, parent_id, kind, branch, position, service, action, settings)
+INSERT INTO nodes (workflow_id, parent_id, kind, branch, position, service, action, settings, labels)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8)
-RETURNING id, workflow_id, parent_id, kind, branch, position, service, action, settings
+        $6, $7, $8, $9)
+RETURNING id, workflow_id, parent_id, kind, branch, position, service, action, settings, labels
 `
 
 type CreateNodeParams struct {
@@ -27,6 +27,7 @@ type CreateNodeParams struct {
 	Service    pgtype.Text
 	Action     pgtype.Text
 	Settings   []byte
+	Labels     []byte
 }
 
 func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, error) {
@@ -39,6 +40,7 @@ func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, e
 		arg.Service,
 		arg.Action,
 		arg.Settings,
+		arg.Labels,
 	)
 	var i Node
 	err := row.Scan(
@@ -51,6 +53,7 @@ func (q *Queries) CreateNode(ctx context.Context, arg CreateNodeParams) (Node, e
 		&i.Service,
 		&i.Action,
 		&i.Settings,
+		&i.Labels,
 	)
 	return i, err
 }
@@ -132,7 +135,7 @@ func (q *Queries) GetWorkflow(ctx context.Context, arg GetWorkflowParams) (Workf
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings FROM nodes WHERE workflow_id = $1 ORDER BY id
+SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings, labels FROM nodes WHERE workflow_id = $1 ORDER BY id
 `
 
 func (q *Queries) ListNodes(ctx context.Context, workflowID int64) ([]Node, error) {
@@ -154,6 +157,7 @@ func (q *Queries) ListNodes(ctx context.Context, workflowID int64) ([]Node, erro
 			&i.Service,
 			&i.Action,
 			&i.Settings,
+			&i.Labels,
 		); err != nil {
 			return nil, err
 		}
@@ -166,7 +170,7 @@ func (q *Queries) ListNodes(ctx context.Context, workflowID int64) ([]Node, erro
 }
 
 const listNodesOfWorkflows = `-- name: ListNodesOfWorkflows :many
-SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings FROM nodes WHERE workflow_id = ANY($1::bigint[]) ORDER BY workflow_id, id
+SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings, labels FROM nodes WHERE workflow_id = ANY($1::bigint[]) ORDER BY workflow_id, id
 `
 
 func (q *Queries) ListNodesOfWorkflows(ctx context.Context, workflowIds []int64) ([]Node, error) {
@@ -188,6 +192,7 @@ func (q *Queries) ListNodesOfWorkflows(ctx context.Context, workflowIds []int64)
 			&i.Service,
 			&i.Action,
 			&i.Settings,
+			&i.Labels,
 		); err != nil {
 			return nil, err
 		}
@@ -200,11 +205,19 @@ func (q *Queries) ListNodesOfWorkflows(ctx context.Context, workflowIds []int64)
 }
 
 const listWorkflows = `-- name: ListWorkflows :many
-SELECT id, owner_id, name, enabled, created_at, updated_at FROM workflows WHERE owner_id = $1 ORDER BY id
+SELECT id, owner_id, name, enabled, created_at, updated_at FROM workflows WHERE owner_id = $1 AND id > $2
+ORDER BY id
+LIMIT $3
 `
 
-func (q *Queries) ListWorkflows(ctx context.Context, ownerID int64) ([]Workflow, error) {
-	rows, err := q.db.Query(ctx, listWorkflows, ownerID)
+type ListWorkflowsParams struct {
+	OwnerID  int64
+	AfterID  int64
+	PageSize int32
+}
+
+func (q *Queries) ListWorkflows(ctx context.Context, arg ListWorkflowsParams) ([]Workflow, error) {
+	rows, err := q.db.Query(ctx, listWorkflows, arg.OwnerID, arg.AfterID, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

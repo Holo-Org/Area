@@ -60,6 +60,7 @@ type Node struct {
 	Service    pgtype.Text
 	Action     pgtype.Text
 	Settings   []byte
+	Labels     []byte
 }
 
 type Run struct {

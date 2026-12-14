@@ -6,7 +6,9 @@ RETURNING *;
 SELECT * FROM workflows WHERE id = @id AND owner_id = @owner_id;
 
 -- name: ListWorkflows :many
-SELECT * FROM workflows WHERE owner_id = @owner_id ORDER BY id;
+SELECT * FROM workflows WHERE owner_id = @owner_id AND id > @after_id
+ORDER BY id
+LIMIT @page_size;
 
 -- name: RenameWorkflow :one
 UPDATE workflows SET name = @name, updated_at = now()
@@ -22,9 +24,9 @@ RETURNING *;
 DELETE FROM workflows WHERE id = @id AND owner_id = @owner_id;
 
 -- name: CreateNode :one
-INSERT INTO nodes (workflow_id, parent_id, kind, branch, position, service, action, settings)
+INSERT INTO nodes (workflow_id, parent_id, kind, branch, position, service, action, settings, labels)
 VALUES (@workflow_id, sqlc.narg('parent_id'), @kind, sqlc.narg('branch'), @position,
-        sqlc.narg('service'), sqlc.narg('action'), @settings)
+        sqlc.narg('service'), sqlc.narg('action'), @settings, @labels)
 RETURNING *;
 
 -- name: ListNodes :many
