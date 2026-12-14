@@ -54,14 +54,14 @@ func newWorld(t *testing.T) *world {
 	w := &world{t: t, guilds: map[string]*fakeGuild{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /users/@me", func(rw http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(rw).Encode(map[string]string{"id": botID})
+		w.send(rw, map[string]string{"id": botID})
 	})
 	mux.HandleFunc("GET /users/@me/guilds", func(rw http.ResponseWriter, r *http.Request) {
 		var out []guild
 		for id, g := range w.guilds {
 			out = append(out, guild{ID: id, Name: g.Name})
 		}
-		json.NewEncoder(rw).Encode(out)
+		w.send(rw, out)
 	})
 	mux.HandleFunc("GET /guilds/{id}", func(rw http.ResponseWriter, r *http.Request) {
 		g, ok := w.guilds[r.PathValue("id")]
@@ -69,7 +69,7 @@ func newWorld(t *testing.T) *world {
 			w.fail(rw, 404, 10004, "Unknown Guild")
 			return
 		}
-		json.NewEncoder(rw).Encode(guild{ID: r.PathValue("id"), Name: g.Name, OwnerID: g.OwnerID})
+		w.send(rw, guild{ID: r.PathValue("id"), Name: g.Name, OwnerID: g.OwnerID})
 	})
 	mux.HandleFunc("GET /guilds/{id}/roles", func(rw http.ResponseWriter, r *http.Request) {
 		g := w.guilds[r.PathValue("id")]
@@ -77,10 +77,10 @@ func newWorld(t *testing.T) *world {
 		for id, p := range g.Roles {
 			out = append(out, role{ID: id, Permissions: strconv.FormatUint(p, 10)})
 		}
-		json.NewEncoder(rw).Encode(out)
+		w.send(rw, out)
 	})
 	mux.HandleFunc("GET /guilds/{id}/channels", func(rw http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(rw).Encode(w.guilds[r.PathValue("id")].Channels)
+		w.send(rw, w.guilds[r.PathValue("id")].Channels)
 	})
 	mux.HandleFunc("GET /guilds/{id}/members/{uid}", func(rw http.ResponseWriter, r *http.Request) {
 		m, ok := w.guilds[r.PathValue("id")].Members[r.PathValue("uid")]
@@ -88,14 +88,14 @@ func newWorld(t *testing.T) *world {
 			w.fail(rw, 404, 10007, "Unknown Member")
 			return
 		}
-		json.NewEncoder(rw).Encode(m)
+		w.send(rw, m)
 	})
 	mux.HandleFunc("GET /channels/{id}", func(rw http.ResponseWriter, r *http.Request) {
 		for gid, g := range w.guilds {
 			for _, ch := range g.Channels {
 				if ch.ID == r.PathValue("id") {
 					ch.GuildID = gid
-					json.NewEncoder(rw).Encode(ch)
+					w.send(rw, ch)
 					return
 				}
 			}
@@ -109,10 +109,12 @@ func newWorld(t *testing.T) *world {
 			return
 		}
 		var body map[string]any
-		json.NewDecoder(r.Body).Decode(&body)
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			w.t.Errorf("the message body is not JSON: %v", err)
+		}
 		body["channel"] = r.PathValue("id")
 		w.posted = append(w.posted, body)
-		json.NewEncoder(rw).Encode(map[string]string{"id": "1"})
+		w.send(rw, map[string]string{"id": "1"})
 	})
 	w.srv = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		w.mu.Lock()
@@ -127,7 +129,13 @@ func newWorld(t *testing.T) *world {
 
 func (w *world) fail(rw http.ResponseWriter, status, code int, msg string) {
 	rw.WriteHeader(status)
-	json.NewEncoder(rw).Encode(map[string]any{"message": msg, "code": code})
+	w.send(rw, map[string]any{"message": msg, "code": code})
+}
+
+func (w *world) send(rw http.ResponseWriter, v any) {
+	if err := json.NewEncoder(rw).Encode(v); err != nil {
+		w.t.Errorf("the fake Discord could not answer: %v", err)
+	}
 }
 
 func (w *world) connector(linked bool) *Connector {

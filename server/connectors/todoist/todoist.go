@@ -47,7 +47,7 @@ func New(token string) *Connector {
 }
 
 // ErrNotConfigured means the server has no Todoist token.
-var ErrNotConfigured = errors.New("Todoist is not configured on this server")
+var ErrNotConfigured = errors.New("this server is not configured for Todoist")
 
 // Check refuses a link that is not a web address. Nothing else depends on the
 // Owner: Todoist has no destination to choose.
@@ -118,7 +118,7 @@ func (c *Connector) Perform(ctx context.Context, call connectors.Call) (map[stri
 	if err != nil {
 		return nil, fmt.Errorf("todoist: creating a task: %w", err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
 		msg := strings.TrimSpace(string(body))

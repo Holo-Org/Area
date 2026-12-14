@@ -25,10 +25,12 @@ func server(t *testing.T, status int, reply string) (*Connector, *[]seen) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		var body map[string]any
-		json.Unmarshal(b, &body)
+		if err := json.Unmarshal(b, &body); err != nil {
+			t.Errorf("the request body is not JSON: %v", err)
+		}
 		got = append(got, seen{r.Method, r.URL.Path, r.Header.Get("Authorization"), r.Header.Get("X-Request-Id"), body})
 		w.WriteHeader(status)
-		io.WriteString(w, reply)
+		_, _ = io.WriteString(w, reply)
 	}))
 	t.Cleanup(srv.Close)
 	c := New("todo-secret")

@@ -31,7 +31,7 @@ var (
 	// ErrNotLinked means the Owner has no Discord user id stored.
 	ErrNotLinked = errors.New("no Discord account is linked to this account")
 	// ErrNotConfigured means the server has no bot token.
-	ErrNotConfigured = errors.New("Discord is not configured on this server")
+	ErrNotConfigured = errors.New("this server is not configured for Discord")
 
 	snowflake = regexp.MustCompile(`^[0-9]{1,20}$`)
 )
