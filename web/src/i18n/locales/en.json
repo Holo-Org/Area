@@ -50,5 +50,20 @@
   "notFound": {
     "title": "Page not found",
     "back": "Back to the home page"
+  },
+  "server": {
+    "title": "Server",
+    "intro": "The app talks to the AREA server at this address.",
+    "address": "Server address",
+    "save": "Save",
+    "saved": "Server address saved.",
+    "current": "Current server: {address}",
+    "none": "No server set yet.",
+    "cleartext": "This address uses http:// outside your device and local network: your password and session would travel unencrypted. Use https:// if the server offers it.",
+    "problems": {
+      "empty": "Enter the server's address.",
+      "scheme": "Start the address with https:// or http://.",
+      "invalid": "This is not a server address. Leave out any user name, password, ? or #."
+    }
   }
 }

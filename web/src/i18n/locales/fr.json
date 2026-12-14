@@ -50,5 +50,20 @@
   "notFound": {
     "title": "Page introuvable",
     "back": "Retour à l'accueil"
+  },
+  "server": {
+    "title": "Serveur",
+    "intro": "L'application contacte le serveur AREA à cette adresse.",
+    "address": "Adresse du serveur",
+    "save": "Enregistrer",
+    "saved": "Adresse du serveur enregistrée.",
+    "current": "Serveur actuel : {address}",
+    "none": "Aucun serveur défini pour l'instant.",
+    "cleartext": "Cette adresse utilise http:// hors de votre appareil et de votre réseau local : votre mot de passe et votre session circuleraient en clair. Utilisez https:// si le serveur le propose.",
+    "problems": {
+      "empty": "Saisissez l'adresse du serveur.",
+      "scheme": "Commencez l'adresse par https:// ou http://.",
+      "invalid": "Ce n'est pas une adresse de serveur. Retirez tout nom d'utilisateur, mot de passe, ? ou #."
+    }
   }
 }
