@@ -1,0 +1,46 @@
+name: Schema diff
+
+# Reports how a pull request changes server/schema.graphql, the contract the
+# clients depend on. It reports and never blocks: a breaking result under a
+# label below `major` is for a reviewer to look at (docs/public-api.md).
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Compare the schema with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          {
+            echo '## GraphQL schema diff against `'"$BASE_REF"'`'
+            echo
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            if ! git show "origin/$BASE_REF:server/schema.graphql" > "$RUNNER_TEMP/base.graphql" 2>/dev/null; then
+              echo 'The base branch has no `server/schema.graphql`: nothing to compare with.'
+            else
+              status=0
+              report=$(npx --yes @graphql-inspector/cli@8.0.0 diff \
+                "$RUNNER_TEMP/base.graphql" server/schema.graphql 2>&1) || status=$?
+              if [ "$status" -eq 0 ] && grep -q 'No changes detected' <<<"$report"; then
+                echo 'The schema is unchanged.'
+              else
+                [ "$status" -ne 0 ] && echo '**Breaking changes, or the tool failed.** Nothing is blocked; a reviewer decides.' && echo
+                echo '```'
+                echo "$report"
+                echo '```'
+              fi
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
