@@ -33,6 +33,7 @@ import (
 	"area/server/api"
 	"area/server/catalogue"
 	"area/server/graph"
+	"area/server/workflowstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -98,6 +99,7 @@ func run(log *slog.Logger) error {
 		ServerVersion: func(context.Context) (string, error) { return version, nil },
 		Accounts:      acc,
 		Registry:      registry,
+		WorkflowStore: workflowstore.New(pool, registry),
 		Owner:         ownerOf(acc),
 	}
 	srv := &http.Server{

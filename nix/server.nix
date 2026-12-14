@@ -9,7 +9,7 @@ buildGoModule (finalAttrs: {
 
   src = ../server;
 
-  vendorHash = "sha256-fQKVWwyarVgTn5Gb53AFLNci4kxwMxj4QdOpdHruEiM=";
+  vendorHash = "sha256-CE6hx1CUWb55Dypr9dLC5tIcJfgA+BkdvYxtmj2rROA=";
 
   ldflags = [ "-X main.version=${finalAttrs.version}" ];
 

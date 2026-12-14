@@ -9,7 +9,10 @@ import (
 	"area/server/accounts"
 	"area/server/catalogue"
 	"area/server/graph/model"
+	"area/server/workflow"
+	"area/server/workflowstore"
 	"context"
+	"errors"
 	"fmt"
 	"unicode/utf8"
 )
@@ -104,6 +107,56 @@ func (r *mutationResolver) ResendConfirmation(ctx context.Context) (model.Resend
 	}
 }
 
+// CreateWorkflow is the resolver for the createWorkflow field.
+func (r *mutationResolver) CreateWorkflow(ctx context.Context, input model.WorkflowInput) (model.CreateWorkflowResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	d, duplicates := draftOf(input)
+	if duplicates != nil {
+		return invalidWorkflow(append(duplicates, r.WorkflowStore.Check(d)...)), nil
+	}
+	saved, err := r.WorkflowStore.Create(ctx, p.Account.ID, d)
+	var invalid workflow.Errors
+	switch {
+	case errors.As(err, &invalid):
+		return invalidWorkflow(invalid), nil
+	case err != nil:
+		return nil, err
+	}
+	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
+}
+
+// UpdateWorkflow is the resolver for the updateWorkflow field.
+func (r *mutationResolver) UpdateWorkflow(ctx context.Context, id string, input model.WorkflowInput) (model.UpdateWorkflowResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notFound := model.WorkflowNotFound{Message: "You have no such workflow."}
+	key, ok := keyOf(id)
+	if !ok {
+		return notFound, nil
+	}
+	d, duplicates := draftOf(input)
+	if duplicates != nil {
+		return invalidWorkflow(append(duplicates, r.WorkflowStore.Check(d)...)), nil
+	}
+	saved, err := r.WorkflowStore.Update(ctx, p.Account.ID, key, d)
+	var invalid workflow.Errors
+	switch {
+	case errors.As(err, &invalid):
+		return invalidWorkflow(invalid), nil
+	case errors.Is(err, workflowstore.ErrNotFound):
+		return notFound, nil
+	case err != nil:
+		return nil, err
+	}
+	loadersFrom(ctx).nodes.Clear(saved.ID)
+	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
+}
+
 // Version is the resolver for the version field.
 func (r *queryResolver) Version(ctx context.Context) (string, error) {
 	return r.ServerVersion(ctx)
@@ -154,13 +207,90 @@ func (r *queryResolver) ParameterOptions(ctx context.Context, component string, 
 	return optionsModel(found, localeOf(locale)), nil
 }
 
+// Workflow is the resolver for the workflow field.
+func (r *queryResolver) Workflow(ctx context.Context, id string) (*model.Workflow, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := keyOf(id)
+	if !ok {
+		return nil, nil
+	}
+	w, err := r.WorkflowStore.Get(ctx, p.Account.ID, key)
+	if errors.Is(err, workflowstore.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return workflowModel(w), nil
+}
+
+// Workflows is the resolver for the workflows field.
+func (r *queryResolver) Workflows(ctx context.Context, first int32, after *string) ([]*model.Workflow, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if first < 1 || first > maxPage {
+		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
+	}
+	var afterKey int64
+	if after != nil {
+		var ok bool
+		if afterKey, ok = keyOf(*after); !ok {
+			return nil, refuse(CodeBadInput, "after must be the id of a workflow")
+		}
+	}
+	found, err := r.WorkflowStore.List(ctx, p.Account.ID, afterKey, first)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*model.Workflow, len(found))
+	for i, w := range found {
+		out[i] = workflowModel(w)
+	}
+	return out, nil
+}
+
+// Trigger is the resolver for the trigger field.
+func (r *workflowResolver) Trigger(ctx context.Context, obj *model.Workflow) (*model.WorkflowNode, error) {
+	w, err := r.nodesOf(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return nodeModel(w.Trigger.Action, nil, w.Trigger.Settings, w.Trigger.Labels), nil
+}
+
+// Reactions is the resolver for the reactions field.
+func (r *workflowResolver) Reactions(ctx context.Context, obj *model.Workflow) ([]*model.WorkflowNode, error) {
+	w, err := r.nodesOf(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return reactionsModel(w), nil
+}
+
+// Condition is the resolver for the condition field.
+func (r *workflowResolver) Condition(ctx context.Context, obj *model.Workflow) (*model.Condition, error) {
+	w, err := r.nodesOf(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	return conditionModel(w.Condition), nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+// Workflow returns WorkflowResolver implementation.
+func (r *Resolver) Workflow() WorkflowResolver { return &workflowResolver{r} }
+
 type (
 	mutationResolver struct{ *Resolver }
 	queryResolver    struct{ *Resolver }
+	workflowResolver struct{ *Resolver }
 )

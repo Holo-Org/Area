@@ -52,7 +52,7 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.
 	srv.SetRecoverFunc(recoverFunc(log))
 
 	mux := http.NewServeMux()
-	mux.Handle("POST "+Path, noStore(withCaller(bodyCap(srv, MaxBodyBytes), o.trustedProxies)))
+	mux.Handle("POST "+Path, noStore(withCaller(bodyCap(withLoaders(srv, res), MaxBodyBytes), o.trustedProxies)))
 	mux.Handle("GET "+Path, graphiQL("AREA", Path))
 	mux.Handle("POST "+ReportsPath, bodyCap(cspReports(log), MaxReportBytes))
 	return withRequestID(mux)
@@ -76,6 +76,14 @@ func noStore(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
+	})
+}
+
+// withLoaders gives each request dataloaders of its own, so that nothing loaded
+// for one account is served to another.
+func withLoaders(next http.Handler, res *graph.Resolver) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(res.WithLoaders(r.Context())))
 	})
 }
 

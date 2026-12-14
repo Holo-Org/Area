@@ -13,6 +13,10 @@ type ConfirmEmailResult interface {
 	IsConfirmEmailResult()
 }
 
+type CreateWorkflowResult interface {
+	IsCreateWorkflowResult()
+}
+
 // The `message` of a result is an English fallback. Clients choose their own text
 // from the type.
 type RegisterResult interface {
@@ -25,6 +29,10 @@ type ResendConfirmationResult interface {
 
 type SignInResult interface {
 	IsSignInResult()
+}
+
+type UpdateWorkflowResult interface {
+	IsUpdateWorkflowResult()
 }
 
 type Account struct {
@@ -77,6 +85,33 @@ type Comparison struct {
 	Units []Unit `json:"units"`
 }
 
+type ComparisonInput struct {
+	KeyPath    string  `json:"keyPath"`
+	Comparison string  `json:"comparison"`
+	Value      *string `json:"value,omitempty"`
+}
+
+type Condition struct {
+	Connective  Connective             `json:"connective"`
+	Comparisons []*ConditionComparison `json:"comparisons"`
+}
+
+// One test of a condition.
+type ConditionComparison struct {
+	// Written alone, such as `{{ trigger.title }}`.
+	KeyPath string `json:"keyPath"`
+	// The identifier of a comparison of the catalogue.
+	Comparison string  `json:"comparison"`
+	Value      *string `json:"value,omitempty"`
+}
+
+type ConditionInput struct {
+	Connective  Connective         `json:"connective"`
+	Comparisons []*ComparisonInput `json:"comparisons"`
+	Then        []*NodeInput       `json:"then"`
+	Else        []*NodeInput       `json:"else"`
+}
+
 type ConfirmationSent struct {
 	Email string `json:"email"`
 }
@@ -102,6 +137,16 @@ type InvalidInput struct {
 
 func (InvalidInput) IsRegisterResult() {}
 
+// Nothing was saved.
+type InvalidWorkflow struct {
+	// The rules the workflow breaks, the first 50 of them.
+	Errors []*WorkflowError `json:"errors"`
+}
+
+func (InvalidWorkflow) IsCreateWorkflowResult() {}
+
+func (InvalidWorkflow) IsUpdateWorkflowResult() {}
+
 // A value a node may publish for the nodes after it.
 type Key struct {
 	// Unique within its Action or REAction.
@@ -112,6 +157,12 @@ type Key struct {
 }
 
 type Mutation struct {
+}
+
+type NodeInput struct {
+	// The identifier of an Action for the trigger, of a REAction otherwise.
+	Component string          `json:"component"`
+	Settings  []*SettingInput `json:"settings"`
 }
 
 type Option struct {
@@ -184,6 +235,21 @@ type Service struct {
 	Reactions []*REAction `json:"reactions"`
 }
 
+// What the owner chose or typed for one parameter.
+type Setting struct {
+	Parameter string `json:"parameter"`
+	Value     string `json:"value"`
+	// The label a looked-up choice had when it was chosen; null for any other parameter.
+	Label *string `json:"label,omitempty"`
+}
+
+type SettingInput struct {
+	Parameter string `json:"parameter"`
+	Value     string `json:"value"`
+	// Required with the value of a looked-up choice, and ignored for any other parameter.
+	Label *string `json:"label,omitempty"`
+}
+
 type SignInInput struct {
 	// A username, or the confirmed address of the account.
 	Login    string `json:"login"`
@@ -214,11 +280,169 @@ type UsernameTaken struct {
 
 func (UsernameTaken) IsRegisterResult() {}
 
+// One broken rule of a workflow.
+type WorkflowError struct {
+	Code WorkflowErrorCode `json:"code"`
+	// Where, in the input: `name`, `trigger`, `reactions[1]`, `then[0]`, `else[2]` or
+	// `condition`, followed by a dot and a parameter identifier, or by
+	// `comparisons[i]` for a comparison. It is `workflow` for a rule about the
+	// workflow as a whole.
+	Path string `json:"path"`
+	// An English fallback. Clients choose their own text from the code.
+	Message string `json:"message"`
+}
+
+// A workflow as its owner built it. It may be saved with required parameters still
+// empty.
+type WorkflowInput struct {
+	// At most 100 characters once the spaces around it are removed, and not empty.
+	Name    string     `json:"name"`
+	Trigger *NodeInput `json:"trigger"`
+	// The reactions before the condition, or all of them when there is none.
+	Reactions []*NodeInput    `json:"reactions"`
+	Condition *ConditionInput `json:"condition,omitempty"`
+}
+
+// A trigger or a reaction of a workflow.
+type WorkflowNode struct {
+	// The identifier of its Action or REAction in the catalogue.
+	Component string `json:"component"`
+	// The branch of the condition the node is in; null for the trigger and before the condition.
+	Branch   *Branch    `json:"branch,omitempty"`
+	Settings []*Setting `json:"settings"`
+}
+
+// The signed-in account owns no workflow with this id.
+type WorkflowNotFound struct {
+	Message string `json:"message"`
+}
+
+func (WorkflowNotFound) IsUpdateWorkflowResult() {}
+
+type WorkflowSaved struct {
+	Workflow *Workflow `json:"workflow"`
+}
+
+func (WorkflowSaved) IsCreateWorkflowResult() {}
+
+func (WorkflowSaved) IsUpdateWorkflowResult() {}
+
 type WrongCode struct {
 	AttemptsLeft int32 `json:"attemptsLeft"`
 }
 
 func (WrongCode) IsConfirmEmailResult() {}
+
+type Branch string
+
+const (
+	BranchThen Branch = "THEN"
+	BranchElse Branch = "ELSE"
+)
+
+var AllBranch = []Branch{
+	BranchThen,
+	BranchElse,
+}
+
+func (e Branch) IsValid() bool {
+	switch e {
+	case BranchThen, BranchElse:
+		return true
+	}
+	return false
+}
+
+func (e Branch) String() string {
+	return string(e)
+}
+
+func (e *Branch) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Branch(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Branch", str)
+	}
+	return nil
+}
+
+func (e Branch) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Branch) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Branch) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// Whether all the comparisons of a condition must hold, or any of them.
+type Connective string
+
+const (
+	ConnectiveAll Connective = "ALL"
+	ConnectiveAny Connective = "ANY"
+)
+
+var AllConnective = []Connective{
+	ConnectiveAll,
+	ConnectiveAny,
+}
+
+func (e Connective) IsValid() bool {
+	switch e {
+	case ConnectiveAll, ConnectiveAny:
+		return true
+	}
+	return false
+}
+
+func (e Connective) String() string {
+	return string(e)
+}
+
+func (e *Connective) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Connective(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Connective", str)
+	}
+	return nil
+}
+
+func (e Connective) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Connective) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Connective) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
 
 type InputField string
 
@@ -636,6 +860,107 @@ func (e *Unit) UnmarshalJSON(b []byte) error {
 }
 
 func (e Unit) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// The rule a workflow breaks. A client that meets a code it does not know shows the
+// message.
+type WorkflowErrorCode string
+
+const (
+	WorkflowErrorCodeNameRequired       WorkflowErrorCode = "NAME_REQUIRED"
+	WorkflowErrorCodeNameTooLong        WorkflowErrorCode = "NAME_TOO_LONG"
+	WorkflowErrorCodeInvalidCharacter   WorkflowErrorCode = "INVALID_CHARACTER"
+	WorkflowErrorCodeUnknownComponent   WorkflowErrorCode = "UNKNOWN_COMPONENT"
+	WorkflowErrorCodeUnknownParameter   WorkflowErrorCode = "UNKNOWN_PARAMETER"
+	WorkflowErrorCodeDuplicateParameter WorkflowErrorCode = "DUPLICATE_PARAMETER"
+	WorkflowErrorCodeLabelRequired      WorkflowErrorCode = "LABEL_REQUIRED"
+	WorkflowErrorCodeInvalidKeyPath     WorkflowErrorCode = "INVALID_KEY_PATH"
+	WorkflowErrorCodeKeyPathNotAccepted WorkflowErrorCode = "KEY_PATH_NOT_ACCEPTED"
+	WorkflowErrorCodeNotUpstream        WorkflowErrorCode = "NOT_UPSTREAM"
+	WorkflowErrorCodeUnknownKey         WorkflowErrorCode = "UNKNOWN_KEY"
+	WorkflowErrorCodeKindMismatch       WorkflowErrorCode = "KIND_MISMATCH"
+	WorkflowErrorCodeOptionalNotAllowed WorkflowErrorCode = "OPTIONAL_NOT_ALLOWED"
+	WorkflowErrorCodeComparisonCount    WorkflowErrorCode = "COMPARISON_COUNT"
+	WorkflowErrorCodeUnknownConnective  WorkflowErrorCode = "UNKNOWN_CONNECTIVE"
+	WorkflowErrorCodeLeftSide           WorkflowErrorCode = "LEFT_SIDE"
+	WorkflowErrorCodeUnknownComparison  WorkflowErrorCode = "UNKNOWN_COMPARISON"
+	WorkflowErrorCodeComparisonKind     WorkflowErrorCode = "COMPARISON_KIND"
+	WorkflowErrorCodeValueRequired      WorkflowErrorCode = "VALUE_REQUIRED"
+	WorkflowErrorCodeValueNotAllowed    WorkflowErrorCode = "VALUE_NOT_ALLOWED"
+	WorkflowErrorCodeEmptyValue         WorkflowErrorCode = "EMPTY_VALUE"
+	WorkflowErrorCodeBothBranchesEmpty  WorkflowErrorCode = "BOTH_BRANCHES_EMPTY"
+	WorkflowErrorCodeNoReaction         WorkflowErrorCode = "NO_REACTION"
+	WorkflowErrorCodeTooManyNodes       WorkflowErrorCode = "TOO_MANY_NODES"
+)
+
+var AllWorkflowErrorCode = []WorkflowErrorCode{
+	WorkflowErrorCodeNameRequired,
+	WorkflowErrorCodeNameTooLong,
+	WorkflowErrorCodeInvalidCharacter,
+	WorkflowErrorCodeUnknownComponent,
+	WorkflowErrorCodeUnknownParameter,
+	WorkflowErrorCodeDuplicateParameter,
+	WorkflowErrorCodeLabelRequired,
+	WorkflowErrorCodeInvalidKeyPath,
+	WorkflowErrorCodeKeyPathNotAccepted,
+	WorkflowErrorCodeNotUpstream,
+	WorkflowErrorCodeUnknownKey,
+	WorkflowErrorCodeKindMismatch,
+	WorkflowErrorCodeOptionalNotAllowed,
+	WorkflowErrorCodeComparisonCount,
+	WorkflowErrorCodeUnknownConnective,
+	WorkflowErrorCodeLeftSide,
+	WorkflowErrorCodeUnknownComparison,
+	WorkflowErrorCodeComparisonKind,
+	WorkflowErrorCodeValueRequired,
+	WorkflowErrorCodeValueNotAllowed,
+	WorkflowErrorCodeEmptyValue,
+	WorkflowErrorCodeBothBranchesEmpty,
+	WorkflowErrorCodeNoReaction,
+	WorkflowErrorCodeTooManyNodes,
+}
+
+func (e WorkflowErrorCode) IsValid() bool {
+	switch e {
+	case WorkflowErrorCodeNameRequired, WorkflowErrorCodeNameTooLong, WorkflowErrorCodeInvalidCharacter, WorkflowErrorCodeUnknownComponent, WorkflowErrorCodeUnknownParameter, WorkflowErrorCodeDuplicateParameter, WorkflowErrorCodeLabelRequired, WorkflowErrorCodeInvalidKeyPath, WorkflowErrorCodeKeyPathNotAccepted, WorkflowErrorCodeNotUpstream, WorkflowErrorCodeUnknownKey, WorkflowErrorCodeKindMismatch, WorkflowErrorCodeOptionalNotAllowed, WorkflowErrorCodeComparisonCount, WorkflowErrorCodeUnknownConnective, WorkflowErrorCodeLeftSide, WorkflowErrorCodeUnknownComparison, WorkflowErrorCodeComparisonKind, WorkflowErrorCodeValueRequired, WorkflowErrorCodeValueNotAllowed, WorkflowErrorCodeEmptyValue, WorkflowErrorCodeBothBranchesEmpty, WorkflowErrorCodeNoReaction, WorkflowErrorCodeTooManyNodes:
+		return true
+	}
+	return false
+}
+
+func (e WorkflowErrorCode) String() string {
+	return string(e)
+}
+
+func (e *WorkflowErrorCode) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = WorkflowErrorCode(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid WorkflowErrorCode", str)
+	}
+	return nil
+}
+
+func (e WorkflowErrorCode) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *WorkflowErrorCode) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e WorkflowErrorCode) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

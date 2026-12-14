@@ -3,6 +3,7 @@ package graph
 import (
 	"area/server/catalogue"
 	"area/server/graph/model"
+	"area/server/workflow"
 )
 
 // Complexity installs the cost hooks gqlgen generates. A list multiplies the
@@ -51,6 +52,13 @@ func Complexity(c *ComplexityRoot, reg *catalogue.Registry) {
 	c.Query.ParameterOptions = func(child int, _, _, _ string, first int32, _ model.Locale) int {
 		return times(int(first))(child)
 	}
+	c.Query.Workflows = func(child int, first int32, _ *string) int {
+		return times(int(first))(child)
+	}
+	c.Workflow.Reactions = times(workflow.MaxNodes - 1)
+	c.WorkflowNode.Settings = times(params)
+	c.Condition.Comparisons = times(workflow.MaxComparisons)
+	c.InvalidWorkflow.Errors = times(maxWorkflowErrors)
 }
 
 func times(n int) func(child int) int {
