@@ -1,0 +1,14 @@
+[jj-vet]
+version = 1
+toolchain = ".#database"
+
+[filesets]
+DATABASE = 'root-glob:"server/db/migrations/**" | root-glob:"nix/database/**"'
+
+[checks.database-roles]
+command = ["nix/database/check-roles.nu"]
+paths = ["DATABASE"]
+pass-files = false
+requires = ["area-db", "psql"]
+stages = ["push", "ci"]
+doc = "The migrations apply, roll back and apply again, and the application role cannot change the schema"

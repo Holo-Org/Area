@@ -21,11 +21,14 @@ let
 
       env = lib.mergeAttrsList (map (area: area.env or { }) areas);
 
-      shellHook = jj-vet.shellHook + ''
-        if ! jj-vet doctor --strict > /dev/null 2>&1; then
-          echo "jj-vet: setup is incomplete, run \`jj-vet doctor\` for details" >&2
-        fi
-      '';
+      shellHook =
+        jj-vet.shellHook
+        + ''
+          if ! jj-vet doctor --strict > /dev/null 2>&1; then
+            echo "jj-vet: setup is incomplete, run \`jj-vet doctor\` for details" >&2
+          fi
+        ''
+        + lib.concatMapStrings (area: area.shellHook or "") areas;
     };
 in
 {

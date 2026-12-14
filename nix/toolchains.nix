@@ -13,6 +13,8 @@ let
 
   android = pkgs.callPackage ./android.nix { };
   androidHome = "${android.sdk}/libexec/android-sdk";
+
+  area-db = pkgs.callPackage ./database { };
 in
 {
   server.packages = [
@@ -20,11 +22,20 @@ in
     sqlc
   ];
 
-  database.packages = [
-    postgresql_18
-    goose
-    mailpit
-  ];
+  database = {
+    packages = [
+      postgresql_18
+      goose
+      mailpit
+      area-db
+    ];
+
+    shellHook = ''
+      while IFS='=' read -r name value || [ -n "$name" ]; do
+        export "$name=$value"
+      done < <(area-db env)
+    '';
+  };
 
   web.packages = [ nodejs ];
 

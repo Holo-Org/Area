@@ -47,23 +47,39 @@
         }
       );
 
-      checks = forEachSystem (pkgs: {
-        setup =
-          pkgs.runCommand "version"
-            {
-              nativeBuildInputs = [
-                pkgs.jujutsu
-                pkgs.nushell
-                pkgs.jj-vet
-              ];
-            }
-            ''
-              jj --version
-              printf "nu "; nu --version
-              jj-vet --version
-              touch $out
-            '';
+      apps = forEachSystem (pkgs: {
+        database = {
+          type = "app";
+          program = lib.getExe (pkgs.callPackage ./nix/database { });
+          meta.description = "Start PostgreSQL 18 for this workspace and apply the migrations";
+        };
       });
+
+      checks = forEachSystem (
+        pkgs:
+        jj-vet.lib.checks {
+          inherit pkgs;
+          src = jj-vet.lib.source ./.;
+          toolchain = self.devShells.${pkgs.stdenv.hostPlatform.system}.database;
+        }
+        // {
+          setup =
+            pkgs.runCommand "version"
+              {
+                nativeBuildInputs = [
+                  pkgs.jujutsu
+                  pkgs.nushell
+                  pkgs.jj-vet
+                ];
+              }
+              ''
+                jj --version
+                printf "nu "; nu --version
+                jj-vet --version
+                touch $out
+              '';
+        }
+      );
     };
 
 }
