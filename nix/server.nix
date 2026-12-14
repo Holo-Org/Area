@@ -1,7 +1,7 @@
-{ buildGoModule }:
+{ buildGoModule, version }:
 buildGoModule (finalAttrs: {
   pname = "area-server";
-  version = "0.1.0";
+  inherit version;
 
   src = ../server;
 
