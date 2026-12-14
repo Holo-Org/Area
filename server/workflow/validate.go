@@ -3,11 +3,28 @@ package workflow
 import (
 	"fmt"
 	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"area/server/catalogue"
 )
 
-// Validate returns every rule the workflow breaks, or nil when it may be saved.
+// CheckName returns the rule a workflow's name breaks, or nil.
+func CheckName(name string) Errors {
+	v := &validator{}
+	switch n := utf8.RuneCountInString(name); {
+	case n == 0:
+		v.fail("name", NameRequired, "a workflow needs a name")
+	case n > MaxNameLength:
+		v.fail("name", NameTooLong, "a name holds at most %d characters", MaxNameLength)
+	default:
+		v.storable("name", name)
+	}
+	return v.errs
+}
+
+// Validate returns every rule the workflow breaks, or nil when it may be saved. A
+// workflow over MaxNodes is refused for that alone, without reading its nodes.
 // It does not check that a required parameter is filled in, nor the value of a
 // choice: a draft may be saved incomplete.
 func Validate(reg *catalogue.Registry, w Workflow) Errors {
@@ -50,12 +67,13 @@ func (v *validator) workflow(w Workflow) {
 	}
 	if nodes > MaxNodes {
 		v.fail("workflow", TooManyNodes, "a workflow holds at most %d nodes, this one holds %d", MaxNodes, nodes)
+		return
 	}
 
 	var trigger published
 	if a, ok := v.reg.Action(w.Trigger.Action); ok {
 		trigger = published{resolved: true, keys: a.Keys}
-		v.settings("trigger", a.Params, w.Trigger.Settings, nil)
+		v.settings("trigger", a.Params, w.Trigger.Settings, w.Trigger.Labels, nil)
 	} else {
 		v.fail("trigger", UnknownComponent, "no action is named %q", w.Trigger.Action)
 	}
@@ -82,7 +100,7 @@ func (v *validator) chain(name string, reactions []Reaction, sc scope, number in
 		var p published
 		if a, ok := v.reg.REAction(r.REAction); ok {
 			p = published{resolved: true, keys: a.Keys}
-			v.settings(path, a.Params, r.Settings, sc)
+			v.settings(path, a.Params, r.Settings, r.Labels, sc)
 		} else {
 			v.fail(path, UnknownComponent, "no reaction is named %q", r.REAction)
 		}
@@ -92,7 +110,7 @@ func (v *validator) chain(name string, reactions []Reaction, sc scope, number in
 	return sc, number
 }
 
-func (v *validator) settings(path string, params []catalogue.Param, settings map[string]string, sc scope) {
+func (v *validator) settings(path string, params []catalogue.Param, settings, labels map[string]string, sc scope) {
 	ids := make([]string, 0, len(settings))
 	for id := range settings {
 		ids = append(ids, id)
@@ -105,11 +123,22 @@ func (v *validator) settings(path string, params []catalogue.Param, settings map
 			v.fail(at, UnknownParameter, "no parameter is named %q", id)
 			continue
 		}
-		v.parameter(at, params[i], settings[id], sc)
+		v.parameter(at, params[i], settings[id], labels[id], sc)
 	}
 }
 
-func (v *validator) parameter(path string, p catalogue.Param, value string, sc scope) {
+func (v *validator) storable(path, text string) bool {
+	if strings.ContainsRune(text, 0) {
+		v.fail(path, InvalidCharacter, "a text cannot hold the NUL character")
+		return false
+	}
+	return true
+}
+
+func (v *validator) parameter(path string, p catalogue.Param, value, label string, sc scope) {
+	if !v.storable(path, value) || !v.storable(path, label) {
+		return
+	}
 	parts, err := parse(value)
 	if err != nil {
 		v.fail(path, InvalidKeyPath, "%v", err)
@@ -122,6 +151,9 @@ func (v *validator) parameter(path string, p catalogue.Param, value string, sc s
 		}
 	}
 	if len(refs) == 0 {
+		if p.Lookup != nil && value != "" && label == "" {
+			v.fail(path, LabelRequired, "a looked-up choice is saved with the label it was shown with")
+		}
 		return
 	}
 	switch {
@@ -198,6 +230,9 @@ func (v *validator) condition(c *Condition, sc scope) {
 }
 
 func (v *validator) comparison(path string, c Comparison, sc scope) {
+	if c.Value != nil && !v.storable(path, *c.Value) {
+		return
+	}
 	var kind catalogue.Kind
 	var known bool
 	parts, err := parse(c.KeyPath)
