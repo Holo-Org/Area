@@ -76,6 +76,7 @@
   "builder": {
     "title": "Nouveau workflow",
     "intro": "Un workflow commence par un déclencheur, puis fait une ou plusieurs choses. Ouvrez une étape pour la configurer.",
+    "steps": "Étapes",
     "action": "Action",
     "reaction": "Réaction",
     "condition": "Condition",

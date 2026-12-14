@@ -224,7 +224,7 @@ describe('the builder form', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add a step to “Otherwise”' }))
       await userEvent.click(screen.getByRole('button', { name: 'Remove the condition' }))
 
-      expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+      expect(screen.queryByRole('heading', { level: 2, name: 'If true' })).toBeNull()
       expect(screen.getByRole('status').textContent).toBe(
         'Condition removed. The “If true” steps now always run, and 1 “Otherwise” step was dropped.',
       )

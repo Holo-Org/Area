@@ -76,6 +76,7 @@
   "builder": {
     "title": "New workflow",
     "intro": "A workflow starts with a trigger and then does one or more things. Open a step to set it up.",
+    "steps": "Steps",
     "action": "Action",
     "reaction": "Reaction",
     "condition": "Condition",

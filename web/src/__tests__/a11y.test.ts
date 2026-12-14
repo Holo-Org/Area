@@ -37,6 +37,22 @@ const SCREENS: Screen[] = [
       await userEvent.type(screen.getByRole('textbox'), 'http://203.0.113.5:8080')
     },
   },
+  {
+    name: 'workflow builder, with a condition',
+    path: '/workflows/new',
+    signedIn: true,
+    act: async () => {
+      const add = () => screen.getAllByRole('button', { name: /^(Add a step|Ajouter une étape)/ })
+      await userEvent.click(add()[0]!)
+      const reaction = screen.queryByRole('button', { name: /^(Reaction|Réaction)$/ })
+      if (reaction) await userEvent.click(reaction)
+      await userEvent.click(add()[1]!)
+      await userEvent.click(screen.getByRole('button', { name: 'Condition' }))
+      await userEvent.click(
+        screen.getAllByRole('heading', { level: 3 })[0]!.querySelector('button')!,
+      )
+    },
+  },
   { name: 'not found', path: '/no/such/page' },
 ]
 
