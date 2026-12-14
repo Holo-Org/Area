@@ -60,13 +60,16 @@ export type Rendered = { ok: true; text: string } | { ok: false; missing: Refere
 export function render(text: string, values: Values): Rendered {
   const parsed = parseText(text)
   if (!parsed.ok) return { ok: true, text }
-  let result = text
+  let result = ''
+  let from = 0
   for (const ref of parsed.references) {
     const value = values[ref.node]?.[ref.key]
     if (value === undefined && !ref.optional) return { ok: false, missing: ref }
-    result = result.replace(ref.text, value ?? '')
+    const at = text.indexOf(ref.text, from)
+    result += text.slice(from, at) + (value ?? '')
+    from = at + ref.text.length
   }
-  return { ok: true, text: result }
+  return { ok: true, text: result + text.slice(from) }
 }
 
 function valueAt(keyPath: string, values: Values): string | null {

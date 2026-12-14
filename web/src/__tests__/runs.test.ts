@@ -47,6 +47,14 @@ describe('rendering a value', () => {
     })
   })
 
+  it('puts a value in as it is, whatever characters it holds', () => {
+    const odd = { trigger: { pr_title: 'Cost $& and $$5 {{ trigger.pr_url }}', pr_url: 'U' } }
+    expect(render('See {{ trigger.pr_title }} / {{ trigger.pr_url }}', odd)).toEqual({
+      ok: true,
+      text: 'See Cost $& and $$5 {{ trigger.pr_url }} / U',
+    })
+  })
+
   it('stops at the first value that is missing', () => {
     expect(render('{{ trigger.requested_reviewer }}', values)).toMatchObject({
       ok: false,
