@@ -56,7 +56,7 @@ describe('App', () => {
   it('signs in with any email and password, then shows the profile icon', async () => {
     const router = await renderAt('/login?mode=signup')
     await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'Anything')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery')
     await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
 
     expect(await screen.findByRole('link', { name: 'Profile' })).toBeTruthy()
@@ -68,12 +68,17 @@ describe('App', () => {
   it('refuses a sign-up password that breaks a rule, and says which', async () => {
     const router = await renderAt('/login?mode=signup')
     await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'anything')
+    await userEvent.type(screen.getByLabelText('Password'), 'Short But Mixed1')
 
     const rules = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(rules.map((rule) => rule.className)).toEqual(['met', 'met', 'unmet'])
-    expect(rules[2]!.textContent).toContain('At least one uppercase letter')
-    expect(rules[2]!.textContent).toContain('missing')
+    expect(rules.map((rule) => rule.className)).toEqual(['met', 'met'])
+
+    await userEvent.clear(screen.getByLabelText('Password'))
+    await userEvent.type(screen.getByLabelText('Password'), 'Mixed Case 1!')
+    expect(rules.map((rule) => rule.className)).toEqual(['unmet', 'met'])
+    expect(rules[0]!.textContent).toContain('At least 15 characters')
+    expect(rules[0]!.textContent).toContain('missing')
+    expect(rules[1]!.textContent).toContain('At most 128 characters')
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
     expect(router.currentRoute.value.name).toBe('login')

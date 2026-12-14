@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RULES,
   unmetPasswordRules,
@@ -23,9 +24,8 @@ const passwordInput = ref<HTMLInputElement>()
 
 const unmetRules = computed(() => unmetPasswordRules(password.value))
 const ruleLabels: Record<PasswordRule, `login.passwordRules.${PasswordRule}`> = {
-  length: 'login.passwordRules.length',
-  lowercase: 'login.passwordRules.lowercase',
-  uppercase: 'login.passwordRules.uppercase',
+  minLength: 'login.passwordRules.minLength',
+  maxLength: 'login.passwordRules.maxLength',
 }
 
 function submit(event: Event) {
@@ -74,7 +74,7 @@ function submit(event: Event) {
           :class="unmetRules.includes(rule) ? 'unmet' : 'met'"
         >
           <span class="mark" aria-hidden="true">{{ unmetRules.includes(rule) ? '✗' : '✓' }}</span>
-          {{ t(ruleLabels[rule], { min: PASSWORD_MIN_LENGTH }) }}
+          {{ t(ruleLabels[rule], { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH }) }}
           <span class="visually-hidden">
             {{
               unmetRules.includes(rule)

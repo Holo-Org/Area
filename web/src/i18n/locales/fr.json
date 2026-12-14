@@ -22,9 +22,8 @@
     "noAccount": "Pas encore de compte ?",
     "haveAccount": "Déjà un compte ?",
     "passwordRules": {
-      "length": "Au moins {min} caractères",
-      "lowercase": "Au moins une lettre minuscule",
-      "uppercase": "Au moins une lettre majuscule",
+      "minLength": "Au moins {min} caractères",
+      "maxLength": "Au plus {max} caractères",
       "met": "respecté",
       "unmet": "manquant",
       "invalid": "Le mot de passe ne respecte pas toutes les règles ci-dessous."

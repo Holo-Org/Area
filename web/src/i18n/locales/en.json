@@ -22,9 +22,8 @@
     "noAccount": "No account yet?",
     "haveAccount": "Already have an account?",
     "passwordRules": {
-      "length": "At least {min} characters",
-      "lowercase": "At least one lowercase letter",
-      "uppercase": "At least one uppercase letter",
+      "minLength": "At least {min} characters",
+      "maxLength": "At most {max} characters",
       "met": "done",
       "unmet": "missing",
       "invalid": "The password does not meet every rule below."
