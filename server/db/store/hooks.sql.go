@@ -31,6 +31,7 @@ func (q *Queries) AdvanceCursor(ctx context.Context, arg AdvanceCursorParams) (i
 const createHook = `-- name: CreateHook :one
 INSERT INTO hooks (workflow_id, cursor, floor)
 VALUES ($1, $2, $2)
+ON CONFLICT (workflow_id) DO NOTHING
 RETURNING id, workflow_id, cursor, floor, polled_at, created_at
 `
 
@@ -39,6 +40,8 @@ type CreateHookParams struct {
 	Cursor     string
 }
 
+// A new hook's first cursor is also its floor. No row comes back when the
+// workflow already has a hook.
 func (q *Queries) CreateHook(ctx context.Context, arg CreateHookParams) (Hook, error) {
 	row := q.db.QueryRow(ctx, createHook, arg.WorkflowID, arg.Cursor)
 	var i Hook
@@ -129,6 +132,26 @@ func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (Run, erro
 	return i, err
 }
 
+const getHookCheckedAt = `-- name: GetHookCheckedAt :one
+SELECT hooks.polled_at FROM hooks
+JOIN workflows ON workflows.id = hooks.workflow_id
+WHERE hooks.workflow_id = $1 AND workflows.owner_id = $2
+`
+
+type GetHookCheckedAtParams struct {
+	WorkflowID int64
+	OwnerID    int64
+}
+
+// When the hook of one of the owner's workflows was last checked. No row means
+// the workflow is not the owner's, or has no hook yet.
+func (q *Queries) GetHookCheckedAt(ctx context.Context, arg GetHookCheckedAtParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, getHookCheckedAt, arg.WorkflowID, arg.OwnerID)
+	var polled_at pgtype.Timestamptz
+	err := row.Scan(&polled_at)
+	return polled_at, err
+}
+
 const getHookForWorkflow = `-- name: GetHookForWorkflow :one
 SELECT id, workflow_id, cursor, floor, polled_at, created_at FROM hooks WHERE workflow_id = $1
 `
@@ -209,6 +232,58 @@ func (q *Queries) ListHooksToPoll(ctx context.Context) ([]Hook, error) {
 	return items, nil
 }
 
+const listPollTargets = `-- name: ListPollTargets :many
+SELECT hooks.id AS hook_id, hooks.workflow_id, hooks.cursor, hooks.floor,
+       workflows.owner_id, nodes.service, nodes.action, nodes.settings
+FROM hooks
+JOIN workflows ON workflows.id = hooks.workflow_id
+JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
+WHERE workflows.enabled
+ORDER BY hooks.polled_at NULLS FIRST, hooks.id
+`
+
+type ListPollTargetsRow struct {
+	HookID     int64
+	WorkflowID int64
+	Cursor     string
+	Floor      string
+	OwnerID    int64
+	Service    pgtype.Text
+	Action     pgtype.Text
+	Settings   []byte
+}
+
+// Every enabled workflow that has a hook, with what its trigger asks for, least
+// recently checked first.
+func (q *Queries) ListPollTargets(ctx context.Context) ([]ListPollTargetsRow, error) {
+	rows, err := q.db.Query(ctx, listPollTargets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPollTargetsRow
+	for rows.Next() {
+		var i ListPollTargetsRow
+		if err := rows.Scan(
+			&i.HookID,
+			&i.WorkflowID,
+			&i.Cursor,
+			&i.Floor,
+			&i.OwnerID,
+			&i.Service,
+			&i.Action,
+			&i.Settings,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRuns = `-- name: ListRuns :many
 SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
@@ -253,20 +328,79 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]Run, erro
 	return items, nil
 }
 
+const listWorkflowsWithoutHook = `-- name: ListWorkflowsWithoutHook :many
+SELECT workflows.id AS workflow_id, workflows.owner_id,
+       nodes.service, nodes.action, nodes.settings
+FROM workflows
+JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
+LEFT JOIN hooks ON hooks.workflow_id = workflows.id
+WHERE workflows.enabled AND hooks.id IS NULL
+ORDER BY workflows.id
+`
+
+type ListWorkflowsWithoutHookRow struct {
+	WorkflowID int64
+	OwnerID    int64
+	Service    pgtype.Text
+	Action     pgtype.Text
+	Settings   []byte
+}
+
+// Enabled workflows still waiting for their hook to be created.
+func (q *Queries) ListWorkflowsWithoutHook(ctx context.Context) ([]ListWorkflowsWithoutHookRow, error) {
+	rows, err := q.db.Query(ctx, listWorkflowsWithoutHook)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWorkflowsWithoutHookRow
+	for rows.Next() {
+		var i ListWorkflowsWithoutHookRow
+		if err := rows.Scan(
+			&i.WorkflowID,
+			&i.OwnerID,
+			&i.Service,
+			&i.Action,
+			&i.Settings,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recordOccurrence = `-- name: RecordOccurrence :execrows
-INSERT INTO hook_occurrences (hook_id, occurrence)
-VALUES ($1, $2)
+INSERT INTO hook_occurrences (hook_id, occurrence, overlap_only)
+VALUES ($1, $2, $3)
 ON CONFLICT (hook_id, occurrence) DO NOTHING
 `
 
 type RecordOccurrenceParams struct {
-	HookID     int64
-	Occurrence string
+	HookID      int64
+	Occurrence  string
+	OverlapOnly bool
 }
 
 // Zero rows affected means the occurrence was seen already.
 func (q *Queries) RecordOccurrence(ctx context.Context, arg RecordOccurrenceParams) (int64, error) {
-	result, err := q.db.Exec(ctx, recordOccurrence, arg.HookID, arg.Occurrence)
+	result, err := q.db.Exec(ctx, recordOccurrence, arg.HookID, arg.Occurrence, arg.OverlapOnly)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const touchHook = `-- name: TouchHook :execrows
+UPDATE hooks SET polled_at = now() WHERE id = $1
+`
+
+// A poll that read nothing new still counts as a check.
+func (q *Queries) TouchHook(ctx context.Context, id int64) (int64, error) {
+	result, err := q.db.Exec(ctx, touchHook, id)
 	if err != nil {
 		return 0, err
 	}

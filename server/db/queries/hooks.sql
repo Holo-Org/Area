@@ -1,6 +1,9 @@
+-- A new hook's first cursor is also its floor. No row comes back when the
+-- workflow already has a hook.
 -- name: CreateHook :one
 INSERT INTO hooks (workflow_id, cursor, floor)
 VALUES (@workflow_id, @cursor, @cursor)
+ON CONFLICT (workflow_id) DO NOTHING
 RETURNING *;
 
 -- name: GetHookForWorkflow :one
@@ -12,14 +15,46 @@ JOIN workflows ON workflows.id = hooks.workflow_id
 WHERE workflows.enabled
 ORDER BY hooks.polled_at NULLS FIRST, hooks.id;
 
+-- Every enabled workflow that has a hook, with what its trigger asks for, least
+-- recently checked first.
+-- name: ListPollTargets :many
+SELECT hooks.id AS hook_id, hooks.workflow_id, hooks.cursor, hooks.floor,
+       workflows.owner_id, nodes.service, nodes.action, nodes.settings
+FROM hooks
+JOIN workflows ON workflows.id = hooks.workflow_id
+JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
+WHERE workflows.enabled
+ORDER BY hooks.polled_at NULLS FIRST, hooks.id;
+
+-- Enabled workflows still waiting for their hook to be created.
+-- name: ListWorkflowsWithoutHook :many
+SELECT workflows.id AS workflow_id, workflows.owner_id,
+       nodes.service, nodes.action, nodes.settings
+FROM workflows
+JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
+LEFT JOIN hooks ON hooks.workflow_id = workflows.id
+WHERE workflows.enabled AND hooks.id IS NULL
+ORDER BY workflows.id;
+
 -- Zero rows affected means the occurrence was seen already.
 -- name: RecordOccurrence :execrows
-INSERT INTO hook_occurrences (hook_id, occurrence)
-VALUES (@hook_id, @occurrence)
+INSERT INTO hook_occurrences (hook_id, occurrence, overlap_only)
+VALUES (@hook_id, @occurrence, @overlap_only)
 ON CONFLICT (hook_id, occurrence) DO NOTHING;
 
 -- name: AdvanceCursor :execrows
 UPDATE hooks SET cursor = @cursor, polled_at = now() WHERE id = @id;
+
+-- A poll that read nothing new still counts as a check.
+-- name: TouchHook :execrows
+UPDATE hooks SET polled_at = now() WHERE id = @id;
+
+-- When the hook of one of the owner's workflows was last checked. No row means
+-- the workflow is not the owner's, or has no hook yet.
+-- name: GetHookCheckedAt :one
+SELECT hooks.polled_at FROM hooks
+JOIN workflows ON workflows.id = hooks.workflow_id
+WHERE hooks.workflow_id = @workflow_id AND workflows.owner_id = @owner_id;
 
 -- name: DeleteHook :execrows
 DELETE FROM hooks WHERE id = @id;

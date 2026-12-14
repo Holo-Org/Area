@@ -45,9 +45,10 @@ type Hook struct {
 }
 
 type HookOccurrence struct {
-	HookID     int64
-	Occurrence string
-	SeenAt     pgtype.Timestamptz
+	HookID      int64
+	Occurrence  string
+	SeenAt      pgtype.Timestamptz
+	OverlapOnly bool
 }
 
 type Node struct {
