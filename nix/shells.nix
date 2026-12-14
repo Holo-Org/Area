@@ -47,4 +47,11 @@ in
   ];
 
   database = mkShell [ toolchains.database ];
+
+  checks = mkShell [
+    toolchains.server
+    toolchains.database
+    toolchains.web
+    toolchains.lint
+  ];
 }

@@ -1,0 +1,59 @@
+name: Checks
+
+# Runs the `ci` stage of jj-vet.toml, one job and one status per check. There is
+# no `on.paths` filter: a required check that never starts stays pending, and a
+# check whose files did not change passes on its own.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+      revisions: ${{ steps.plan.outputs.revisions }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        uses: renman-ymd/jj-vet/plan@d51816d3753f5bf1773252f1235843fb526d5bdb # v2.4.0
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: check / ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      # Until the release bucket exists, the CI cache is the Actions cache (#76).
+      - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        with:
+          use-flakehub: disabled
+          use-gha-cache: enabled
+          diagnostic-endpoint: ''
+      - uses: renman-ymd/jj-vet@d51816d3753f5bf1773252f1235843fb526d5bdb # v2.4.0
+        with:
+          only: ${{ matrix.check }}
+          revisions: ${{ needs.plan.outputs.revisions }}
+          verbose: true

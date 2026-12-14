@@ -1,17 +1,33 @@
 [jj-vet]
 version = 1
-toolchain = ".#server"
+toolchain = ".#checks"
 
 [filesets]
 DATABASE = 'root-glob:"server/db/migrations/**" | root-glob:"nix/database/**"'
 GO_MODULE = 'root-glob:"server/**/*.go" | root-file:"server/go.mod" | root-file:"server/go.sum"'
+SERVER = 'root-glob:"server/**"'
+WEB = 'root-glob:"web/**"'
+NIX = 'root-glob:"**/*.nix"'
+
+# The `checks` devShell holds the web client's node_modules in the store. Each
+# entry is linked rather than the whole directory, since vue-tsc writes in
+# node_modules/.tmp.
+[bootstrap]
+command = '''
+rm --recursive --force web/node_modules
+mkdir web/node_modules
+ls --all --full-paths $env.AREA_WEB_NODE_MODULES | each {|entry| ^ln -s $entry.name web/node_modules/ } | ignore
+'''
+
+# The stages: `push` runs before `jj push`, `ci` in GitHub Actions with one
+# status per check, and `flake` is what `nix flake check` runs in the sandbox.
 
 [checks.database-roles]
 command = ["nix/database/check-roles.nu"]
 paths = ["DATABASE"]
 pass-files = false
 requires = ["area-db", "psql"]
-stages = ["push", "ci"]
+stages = ["push", "ci", "flake"]
 doc = "The migrations apply, roll back and apply again, and the application role cannot change the schema"
 
 [checks.go-mod-tidy]
@@ -19,4 +35,119 @@ command = ["go", "-C", "server", "mod", "tidy", "-diff"]
 paths = ["GO_MODULE"]
 pass-files = false
 requires = ["go"]
+stages = ["push", "ci"]
 doc = "server/go.mod and server/go.sum are as go mod tidy leaves them"
+
+[checks.gofmt]
+command = '''
+let unformatted = gofmt -l server | lines
+if ($unformatted | is-not-empty) {
+  error make --unspanned { msg: $"not formatted by gofmt: ($unformatted | str join ', ')" }
+}
+'''
+paths = ["SERVER"]
+pass-files = false
+requires = ["gofmt"]
+stages = ["push", "ci"]
+doc = "The server's Go code is formatted by gofmt"
+
+[checks.go-vet]
+command = ["go", "-C", "server", "vet", "./..."]
+paths = ["SERVER"]
+pass-files = false
+requires = ["go"]
+stages = ["push", "ci"]
+doc = "go vet finds nothing in the server"
+
+[checks.golangci-lint]
+command = 'cd server; golangci-lint run ./...'
+paths = ["SERVER"]
+pass-files = false
+requires = ["golangci-lint"]
+stages = ["push", "ci"]
+doc = "golangci-lint's default linters find nothing in the server"
+
+[checks.eslint]
+command = ["npm", "--prefix", "web", "run", "lint"]
+paths = ["WEB"]
+pass-files = false
+requires = ["npm"]
+stages = ["push", "ci"]
+doc = "ESLint finds nothing in the web client"
+
+[checks.prettier]
+command = ["npm", "--prefix", "web", "run", "format:check"]
+paths = ["WEB"]
+pass-files = false
+requires = ["npm"]
+stages = ["push", "ci"]
+doc = "The web client is formatted by Prettier"
+
+[checks.vue-tsc]
+command = ["npm", "--prefix", "web", "run", "type-check"]
+paths = ["WEB"]
+pass-files = false
+requires = ["npm"]
+stages = ["push", "ci"]
+doc = "The web client type-checks with vue-tsc"
+
+[checks.nixfmt]
+command = '''
+let present = $files | where { path exists }
+if ($present | is-not-empty) { nixfmt --check ...$present }
+'''
+paths = ["NIX"]
+requires = ["nixfmt"]
+stages = ["push", "ci"]
+doc = "The Nix files are formatted by nixfmt"
+
+# Unit tests before a push. In CI, the server and web builds below run them, and
+# the server's store tests on PostgreSQL too.
+
+[checks.go-test]
+command = ["go", "-C", "server", "test", "./..."]
+paths = ["SERVER"]
+pass-files = false
+requires = ["go"]
+doc = "The server's tests pass, the schema regeneration check included; store tests need AREA_TEST_DATABASE_URL"
+
+[checks.web-test]
+command = ["npm", "--prefix", "web", "test"]
+paths = ["WEB"]
+pass-files = false
+requires = ["npm"]
+doc = "The web client's Vitest suite passes"
+
+# The flake's derivations, in the sandbox and without network. No `paths`: each
+# reads only its own source, so one whose source did not change comes from the
+# cache.
+
+[checks.server]
+command = ["nix/build-check.nu", "server"]
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The server builds, and its tests pass with the store tests on PostgreSQL 18"
+
+[checks.schema]
+command = ["nix/build-check.nu", "schema"]
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The running server describes schema.graphql, and generating again changes nothing and leaves no stub"
+
+[checks.web]
+command = ["nix/build-check.nu", "web"]
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The web client builds, and its Vitest suite passes"
+
+[checks.apk]
+command = ["nix/build-check.nu", "apk"]
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The Android APK builds"
+
+[checks.edge]
+command = ["nix/build-check.nu", "edge"]
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The edge serves the web client and the API on one origin"
