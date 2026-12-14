@@ -12,7 +12,8 @@
   },
   "home": {
     "title": "Your workflows",
-    "intro": "Connect your services and let workflows do the repetitive work."
+    "intro": "Connect your services and let workflows do the repetitive work.",
+    "newWorkflow": "New workflow"
   },
   "login": {
     "logInTitle": "Log in",
@@ -64,6 +65,43 @@
       "empty": "Enter the server's address.",
       "scheme": "Start the address with https:// or http://.",
       "invalid": "This is not a server address. Leave out any user name, password, ? or #."
+    }
+  },
+  "builder": {
+    "title": "New workflow",
+    "intro": "A workflow starts with a trigger and then does one or more things. Open a step to set it up.",
+    "action": "Action",
+    "reaction": "Reaction",
+    "condition": "Condition",
+    "choose": "Choose…",
+    "required": "required",
+    "optional": "optional",
+    "notConnected": "not connected",
+    "toFix": "To fix",
+    "add": "Add a step",
+    "addReaction": "Reaction",
+    "addCondition": "Condition",
+    "addAfter": "Add a step after {step}",
+    "addToBranch": "Add a step to “{branch}”",
+    "remove": "Remove this step",
+    "removeCondition": "Remove the condition",
+    "conditionNote": "The condition splits the workflow in two: the steps under “If true” run when it holds, the others when it does not.",
+    "ifTrue": "If true",
+    "otherwise": "Otherwise",
+    "emptyBranch": "Nothing happens. The run ends here and succeeds.",
+    "issues": {
+      "chooseAction": "Choose an action",
+      "chooseReaction": "Choose a reaction",
+      "required": "“{param}” is required",
+      "notConnected": "Connect {service}",
+      "bothBranchesEmpty": "Both branches are empty, so the condition decides nothing",
+      "noReaction": "Add at least one reaction."
+    },
+    "status": {
+      "stepAdded": "Step added",
+      "stepRemoved": "Step removed",
+      "conditionAdded": "Condition added",
+      "conditionRemoved": "Condition removed. The “If true” steps now always run. | Condition removed. The “If true” steps now always run, and {dropped} “Otherwise” step was dropped. | Condition removed. The “If true” steps now always run, and {dropped} “Otherwise” steps were dropped."
     }
   }
 }

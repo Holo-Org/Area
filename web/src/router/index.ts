@@ -35,6 +35,12 @@ export function createAppRouter(
         component: () => import('@/views/ProfileView.vue'),
         meta: { requiresSignIn: true },
       },
+      {
+        path: '/workflows/new',
+        name: 'builder',
+        component: () => import('@/views/BuilderView.vue'),
+        meta: { requiresSignIn: true },
+      },
       { path: '/options', name: 'options', component: () => import('@/views/OptionsView.vue') },
       {
         path: '/:pathMatch(.*)*',

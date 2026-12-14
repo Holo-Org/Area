@@ -12,7 +12,8 @@
   },
   "home": {
     "title": "Vos workflows",
-    "intro": "Connectez vos services et laissez les workflows faire le travail répétitif."
+    "intro": "Connectez vos services et laissez les workflows faire le travail répétitif.",
+    "newWorkflow": "Nouveau workflow"
   },
   "login": {
     "logInTitle": "Se connecter",
@@ -64,6 +65,43 @@
       "empty": "Saisissez l'adresse du serveur.",
       "scheme": "Commencez l'adresse par https:// ou http://.",
       "invalid": "Ce n'est pas une adresse de serveur. Retirez tout nom d'utilisateur, mot de passe, ? ou #."
+    }
+  },
+  "builder": {
+    "title": "Nouveau workflow",
+    "intro": "Un workflow commence par un déclencheur, puis fait une ou plusieurs choses. Ouvrez une étape pour la configurer.",
+    "action": "Action",
+    "reaction": "Réaction",
+    "condition": "Condition",
+    "choose": "Choisir…",
+    "required": "obligatoire",
+    "optional": "facultatif",
+    "notConnected": "non connecté",
+    "toFix": "À corriger",
+    "add": "Ajouter une étape",
+    "addReaction": "Réaction",
+    "addCondition": "Condition",
+    "addAfter": "Ajouter une étape après {step}",
+    "addToBranch": "Ajouter une étape à « {branch} »",
+    "remove": "Supprimer cette étape",
+    "removeCondition": "Supprimer la condition",
+    "conditionNote": "La condition sépare le workflow en deux : les étapes sous « Si vrai » s’exécutent quand elle est remplie, les autres sinon.",
+    "ifTrue": "Si vrai",
+    "otherwise": "Sinon",
+    "emptyBranch": "Il ne se passe rien. L’exécution se termine ici et réussit.",
+    "issues": {
+      "chooseAction": "Choisir une action",
+      "chooseReaction": "Choisir une réaction",
+      "required": "« {param} » est obligatoire",
+      "notConnected": "Connecter {service}",
+      "bothBranchesEmpty": "Les deux branches sont vides : la condition ne décide de rien",
+      "noReaction": "Ajoutez au moins une réaction."
+    },
+    "status": {
+      "stepAdded": "Étape ajoutée",
+      "stepRemoved": "Étape supprimée",
+      "conditionAdded": "Condition ajoutée",
+      "conditionRemoved": "Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours. | Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours, et {dropped} étape « Sinon » a été supprimée. | Condition supprimée. Les étapes « Si vrai » s’exécutent désormais toujours, et {dropped} étapes « Sinon » ont été supprimées."
     }
   }
 }
