@@ -1,5 +1,5 @@
 // Package api is the HTTP surface of the server: the GraphQL endpoint, GraphiQL
-// on it, and the limits that bound every request.
+// on it, the endpoint for CSP reports, and the limits that bound every request.
 package api
 
 import "time"
