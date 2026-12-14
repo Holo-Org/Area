@@ -1,0 +1,117 @@
+[
+  {
+    "id": 38911554706,
+    "event": "closed",
+    "created_at": "2026-12-10T16:11:45Z",
+    "actor": {
+      "login": "renman-ymd"
+    },
+    "requested_reviewer": null,
+    "review_requester": null,
+    "issue": {
+      "number": 16,
+      "title": "probe: closed, two (throwaway)",
+      "state": "closed",
+      "html_url": "https://github.com/Holo-Org/playground/pull/16",
+      "pull_request": {
+        "html_url": "https://github.com/Holo-Org/playground/pull/16"
+      }
+    }
+  },
+  {
+    "id": 38416154278,
+    "event": "review_request_removed",
+    "created_at": "2026-12-06T21:24:44Z",
+    "actor": {
+      "login": "renman-ymd"
+    },
+    "requested_reviewer": {
+      "login": "renman-ymd",
+      "type": "User"
+    },
+    "review_requester": {
+      "login": "renman-ymd"
+    },
+    "issue": {
+      "number": 6,
+      "title": "hooks-probe 6 (prototype, throwaway)",
+      "state": "open",
+      "html_url": "https://github.com/Holo-Org/playground/pull/6",
+      "pull_request": {
+        "html_url": "https://github.com/Holo-Org/playground/pull/6"
+      }
+    }
+  },
+  {
+    "id": 38416002819,
+    "event": "review_requested",
+    "created_at": "2026-12-06T21:21:59Z",
+    "actor": {
+      "login": "renman-ymd"
+    },
+    "requested_reviewer": {
+      "login": "renman-ymd",
+      "type": "User"
+    },
+    "review_requester": {
+      "login": "renman-ymd"
+    },
+    "issue": {
+      "number": 6,
+      "title": "hooks-probe 6 (prototype, throwaway)",
+      "state": "open",
+      "html_url": "https://github.com/Holo-Org/playground/pull/6",
+      "pull_request": {
+        "html_url": "https://github.com/Holo-Org/playground/pull/6"
+      }
+    }
+  },
+  {
+    "id": 38416000881,
+    "event": "review_requested",
+    "created_at": "2026-12-06T21:21:57Z",
+    "actor": {
+      "login": "renman-ymd"
+    },
+    "requested_reviewer": {
+      "login": "renman-ymd",
+      "type": "User"
+    },
+    "review_requester": {
+      "login": "renman-ymd"
+    },
+    "issue": {
+      "number": 5,
+      "title": "hooks-probe 5 (prototype, throwaway)",
+      "state": "open",
+      "html_url": "https://github.com/Holo-Org/playground/pull/5",
+      "pull_request": {
+        "html_url": "https://github.com/Holo-Org/playground/pull/5"
+      }
+    }
+  },
+  {
+    "id": 38415989715,
+    "event": "review_requested",
+    "created_at": "2026-12-06T21:21:45Z",
+    "actor": {
+      "login": "renman-ymd"
+    },
+    "requested_reviewer": {
+      "login": "renman-ymd",
+      "type": "User"
+    },
+    "review_requester": {
+      "login": "renman-ymd"
+    },
+    "issue": {
+      "number": 3,
+      "title": "hooks-probe 3 (prototype, throwaway)",
+      "state": "open",
+      "html_url": "https://github.com/Holo-Org/playground/pull/3",
+      "pull_request": {
+        "html_url": "https://github.com/Holo-Org/playground/pull/3"
+      }
+    }
+  }
+]
