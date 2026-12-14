@@ -13,6 +13,8 @@ import { sampleCatalogue } from '@/builder/sample'
 const discord = sampleCatalogue('en').reactions[0] as ComponentDef
 const github = sampleCatalogue('en').actions[0] as ComponentDef
 const connected = (service: string) => service === 'github'
+const comparisons = sampleCatalogue('en').comparisons
+const sources = [{ node: 'trigger', title: github.label, keys: github.keys }]
 
 describe('nodeNames', () => {
   it('names the trigger, then each reaction from node_2', () => {
@@ -138,11 +140,13 @@ describe('the draft', () => {
   it('needs a reaction somewhere, and a condition needs one in a branch', () => {
     const b = useBuilder()
     expect(hasReaction(b.draft.value)).toBe(false)
-    b.addCondition()
+    b.addCondition({ keyPath: '{{ trigger.pr_title }}', comparison: 'text.equals', value: '' })
     expect(hasReaction(b.draft.value)).toBe(false)
-    expect(conditionIssues(b.draft.value.condition!)).toEqual([{ code: 'both_branches_empty' }])
+    expect(conditionIssues(b.draft.value.condition!, sources, comparisons)).toEqual([
+      { code: 'both_branches_empty' },
+    ])
     b.addReaction('else', 0)
     expect(hasReaction(b.draft.value)).toBe(true)
-    expect(conditionIssues(b.draft.value.condition!)).toEqual([])
+    expect(conditionIssues(b.draft.value.condition!, sources, comparisons)).toEqual([])
   })
 })
