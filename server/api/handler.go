@@ -34,7 +34,7 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.
 		opt(&o)
 	}
 	cfg := graph.Config{Resolvers: res}
-	graph.Complexity(&cfg.Complexity)
+	graph.Complexity(&cfg.Complexity, res.Registry)
 	srv := handler.New(graph.NewExecutableSchema(cfg))
 	srv.AddTransport(transport.POST{})
 	srv.SetParserTokenLimit(TokenLimit)

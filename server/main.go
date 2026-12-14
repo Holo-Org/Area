@@ -31,6 +31,7 @@ import (
 
 	"area/server/accounts"
 	"area/server/api"
+	"area/server/catalogue"
 	"area/server/graph"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -89,9 +90,15 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
+	registry, err := catalogue.New()
+	if err != nil {
+		return err
+	}
 	res := &graph.Resolver{
 		ServerVersion: func(context.Context) (string, error) { return version, nil },
 		Accounts:      acc,
+		Registry:      registry,
+		Owner:         ownerOf(acc),
 	}
 	srv := &http.Server{
 		Addr:              addr,
@@ -137,4 +144,16 @@ func mailerFromEnv(mode api.Mode) (accounts.Mailer, error) {
 		Host: host, Port: port, From: from,
 		Username: os.Getenv("AREA_SMTP_USER"), Password: os.Getenv("AREA_SMTP_PASSWORD"),
 	}, nil
+}
+
+// ownerOf tells the queries that need an account who is signed in. A failure to
+// check the session counts as signed out: those queries then refuse the request.
+func ownerOf(acc *accounts.Service) func(context.Context) (int64, bool) {
+	return func(ctx context.Context) (int64, bool) {
+		p, err := acc.Authenticate(ctx, accounts.RequestFrom(ctx).Token)
+		if err != nil {
+			return 0, false
+		}
+		return p.Account.ID, true
+	}
 }

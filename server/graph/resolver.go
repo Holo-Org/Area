@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"area/server/accounts"
+	"area/server/catalogue"
 )
 
 // This file will not be regenerated automatically.
@@ -16,4 +17,10 @@ type Resolver struct {
 
 	// Accounts serves the account operations. Nil in tests that do not use them.
 	Accounts *accounts.Service
+
+	Registry *catalogue.Registry
+
+	// Owner is the account the request is signed in as. While it is nil, the
+	// queries that need an account refuse every request.
+	Owner func(ctx context.Context) (id int64, signedIn bool)
 }

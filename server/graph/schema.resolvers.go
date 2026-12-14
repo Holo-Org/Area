@@ -7,8 +7,11 @@ package graph
 
 import (
 	"area/server/accounts"
+	"area/server/catalogue"
 	"area/server/graph/model"
 	"context"
+	"fmt"
+	"unicode/utf8"
 )
 
 // Register is the resolver for the register field.
@@ -115,6 +118,40 @@ func (r *queryResolver) Me(ctx context.Context) (*model.Account, error) {
 		return nil, err
 	}
 	return account(p.Account), nil
+}
+
+// Catalogue is the resolver for the catalogue field.
+func (r *queryResolver) Catalogue(ctx context.Context, locale model.Locale) (*model.Catalogue, error) {
+	return catalogueModel(r.Registry, localeOf(locale)), nil
+}
+
+// ParameterOptions is the resolver for the parameterOptions field.
+func (r *queryResolver) ParameterOptions(ctx context.Context, component string, parameter string, search string, first int32, locale model.Locale) ([]*model.Option, error) {
+	if r.Owner == nil {
+		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+	}
+	owner, signedIn := r.Owner(ctx)
+	if !signedIn {
+		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+	}
+	if first < 1 || first > catalogue.MaxLookupLimit {
+		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", catalogue.MaxLookupLimit))
+	}
+	if utf8.RuneCountInString(search) > catalogue.MaxSearchLength {
+		return nil, refuse(CodeBadInput, fmt.Sprintf("search is at most %d characters", catalogue.MaxSearchLength))
+	}
+	p, ok := parameterOf(r.Registry, component, parameter)
+	if !ok || p.Lookup == nil {
+		return nil, refuse(CodeNotFound, "no such parameter with looked-up options")
+	}
+	found, err := p.Lookup(ctx, catalogue.LookupQuery{Owner: owner, Search: search, Limit: int(first)})
+	if err != nil {
+		return nil, err
+	}
+	if len(found) > int(first) {
+		found = found[:first]
+	}
+	return optionsModel(found, localeOf(locale)), nil
 }
 
 // Mutation returns MutationResolver implementation.
