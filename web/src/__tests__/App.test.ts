@@ -5,8 +5,12 @@ import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
 import { createAppI18n, LOCALE_STORAGE_KEY } from '@/i18n'
 import { createAppRouter } from '@/router'
+import { createServerAddress, SERVER_ADDRESS_STORAGE_KEY } from '@/server'
 import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createAppTheme, THEME_STORAGE_KEY } from '@/theme'
+
+const platform = vi.hoisted(() => ({ native: false }))
+vi.mock('@/platform', () => ({ isNativeApp: () => platform.native }))
 
 async function renderAt(
   path: string,
@@ -18,7 +22,15 @@ async function renderAt(
   router.push(path)
   await router.isReady()
   render(App, {
-    global: { plugins: [session, router, createAppI18n(locale), createAppTheme('light')] },
+    global: {
+      plugins: [
+        session,
+        router,
+        createAppI18n(locale),
+        createAppTheme('light'),
+        createServerAddress(),
+      ],
+    },
   })
   return router
 }
@@ -29,6 +41,7 @@ describe('App', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    platform.native = false
   })
   afterEach(cleanup)
 
@@ -183,6 +196,61 @@ describe('App', () => {
     await renderAt('/options')
     await userEvent.click(await screen.findByRole('link', { name: 'AREA, home page' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Your workflows' })).toBeTruthy()
+  })
+
+  it('asks for the server address only in the Android app', async () => {
+    await renderAt('/options')
+    expect(screen.queryByLabelText('Server address')).toBeNull()
+    cleanup()
+
+    platform.native = true
+    await renderAt('/options')
+    expect(await screen.findByLabelText('Server address')).toBeTruthy()
+    expect(screen.getByText('No server set yet.')).toBeTruthy()
+  })
+
+  it('keeps the server address for the next start', async () => {
+    platform.native = true
+    await renderAt('/options')
+    await userEvent.type(await screen.findByLabelText('Server address'), 'http://10.0.2.2:8080/')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByText('Server address saved.')).toBeTruthy()
+    expect(localStorage.getItem(SERVER_ADDRESS_STORAGE_KEY)).toBe('http://10.0.2.2:8080')
+    cleanup()
+
+    await renderAt('/options')
+    expect((screen.getByLabelText('Server address') as HTMLInputElement).value).toBe(
+      'http://10.0.2.2:8080',
+    )
+    expect(screen.getByText('Current server: http://10.0.2.2:8080')).toBeTruthy()
+  })
+
+  it('refuses an address without http or https', async () => {
+    platform.native = true
+    await renderAt('/options')
+    await userEvent.type(await screen.findByLabelText('Server address'), 'area.example.org')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('https://')
+    expect(localStorage.getItem(SERVER_ADDRESS_STORAGE_KEY)).toBeNull()
+  })
+
+  it('warns about cleartext http outside loopback and private networks', async () => {
+    platform.native = true
+    await renderAt('/options')
+    const input = await screen.findByLabelText('Server address')
+
+    await userEvent.type(input, 'http://192.168.1.20:8080')
+    expect(screen.queryByText(/travel unencrypted/)).toBeNull()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'http://area.example.org')
+    expect(screen.getByText(/travel unencrypted/)).toBeTruthy()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'https://area.example.org')
+    expect(screen.queryByText(/travel unencrypted/)).toBeNull()
   })
 
   it('shows the not-found page on an unknown path, with a way back', async () => {
