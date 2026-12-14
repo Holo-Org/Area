@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -22,7 +22,7 @@ const session = useSession()
 const isSignUp = computed(() => route.query.mode === ('signup' satisfies LoginMode))
 const email = ref('')
 const password = ref('')
-const attempted = ref(false)
+const errors = ref<FormError[]>([])
 const summary = ref<InstanceType<typeof ErrorSummary>>()
 
 const unmetRules = computed(() => unmetPasswordRules(password.value))
@@ -33,23 +33,29 @@ const ruleLabels: Record<PasswordRule, `login.passwordRules.${PasswordRule}`> = 
 
 const FIELD_IDS = { email: 'login-email', password: 'login-password' } as const
 
-const emailError = computed(() => {
+// The pattern an <input type="email"> checks, from the HTML standard.
+const EMAIL =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/
+
+function emailError() {
   const value = email.value.trim()
   if (value === '') return t('login.errors.emailMissing')
-  if (!/^[^\s@]+@[^\s@]+$/.test(value)) return t('login.errors.emailInvalid')
+  if (!EMAIL.test(value)) return t('login.errors.emailInvalid')
   return undefined
-})
-const passwordError = computed(() => {
+}
+
+function passwordError() {
   if (password.value === '') return t('login.errors.passwordMissing')
   if (isSignUp.value && unmetRules.value.length > 0) return t('login.passwordRules.invalid')
   return undefined
-})
-const errors = computed<FormError[]>(() => {
-  if (!attempted.value) return []
-  const found: FormError[] = []
-  if (emailError.value) found.push({ key: FIELD_IDS.email, message: emailError.value })
-  if (passwordError.value) found.push({ key: FIELD_IDS.password, message: passwordError.value })
-  return found
+}
+
+function errorOf(key: string) {
+  return errors.value.find((error) => error.key === key)?.message
+}
+
+watch(isSignUp, () => {
+  errors.value = []
 })
 
 function focusField(id: string) {
@@ -57,8 +63,13 @@ function focusField(id: string) {
 }
 
 async function submit() {
-  attempted.value = true
-  if (errors.value.length > 0) {
+  const found: FormError[] = []
+  const emailProblem = emailError()
+  if (emailProblem) found.push({ key: FIELD_IDS.email, message: emailProblem })
+  const passwordProblem = passwordError()
+  if (passwordProblem) found.push({ key: FIELD_IDS.password, message: passwordProblem })
+  errors.value = found
+  if (found.length > 0) {
     await nextTick()
     summary.value?.focus()
     return
@@ -83,7 +94,7 @@ async function submit() {
         :id="FIELD_IDS.email"
         v-model="email"
         :label="t('login.email')"
-        :error="attempted ? emailError : undefined"
+        :error="errorOf(FIELD_IDS.email)"
         type="email"
         name="email"
         autocomplete="email"
@@ -93,7 +104,7 @@ async function submit() {
         :id="FIELD_IDS.password"
         v-model="password"
         :label="t('login.password')"
-        :error="attempted ? passwordError : undefined"
+        :error="errorOf(FIELD_IDS.password)"
         :described-by="isSignUp ? 'login-password-rules' : undefined"
         type="password"
         name="password"

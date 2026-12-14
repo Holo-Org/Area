@@ -77,7 +77,9 @@ defineExpose({ input })
       @input="model = ($event.target as HTMLInputElement).value"
     />
     <p v-if="error" :id="errorId" class="field-error">{{ error }}</p>
-    <p v-if="warning" :id="warningId" class="field-warning">{{ warning }}</p>
+    <div aria-live="polite">
+      <p v-if="warning" :id="warningId" class="field-warning">{{ warning }}</p>
+    </div>
     <slot />
   </div>
 </template>

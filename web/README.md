@@ -104,9 +104,10 @@ file's.
 - `src/i18n/`: locale setup. Every key in `locales/en.json` must exist in each other locale file, and
   a test checks this.
 - `src/views/`: one component per route.
-- `src/components/`: shared components. `form/` holds the text, select, checkbox and radio fields,
-  each tied to its label, its hint and its error, and the error summary that lists what to fix and
-  takes the focus; build forms from them rather than from bare inputs.
+- `src/components/`: shared components. `form/` holds the fields and the error summary. A text field
+  is tied to its label, hint, error and warning, a select field to its label and error, a checkbox
+  or a radio group to its label. The summary lists what to fix and takes the focus on a failed
+  submit. Build forms from them rather than from bare inputs.
 - `src/api/`: the GraphQL client. `createAppApi` asks `/graphql` on the page's own origin, or the saved
   server's in the app, and sends the session token as `Authorization: Bearer`. `generated/` is
   written by `npm run codegen` and never edited.

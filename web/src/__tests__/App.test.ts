@@ -118,6 +118,37 @@ describe('App', () => {
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
   })
 
+  it('refuses an email address the browser would refuse', async () => {
+    const router = await renderAt('/login?mode=login')
+    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example,com')
+    await userEvent.type(screen.getByLabelText('Password'), 'anything')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('Enter an email address like')
+    expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('keeps the error summary as it was at submit while the fields change', async () => {
+    await renderAt('/login?mode=login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    const before = screen.getByRole('alert').textContent
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'a')
+    expect(screen.getByRole('alert').textContent).toBe(before)
+  })
+
+  it('forgets the errors of one mode when switching to the other', async () => {
+    await renderAt('/login?mode=login')
+    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    expect(screen.getByRole('alert')).toBeTruthy()
+
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Sign up' }))
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Create an account' })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Email address').getAttribute('aria-invalid')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading))
+  })
+
   it('sends a signed-out visitor from /profile to the login page', async () => {
     const router = await renderAt('/profile')
     expect(router.currentRoute.value.name).toBe('login')
@@ -241,6 +272,18 @@ describe('App', () => {
     expect(localStorage.getItem(SERVER_ADDRESS_STORAGE_KEY)).toBeNull()
   })
 
+  it('announces a refused address even when Enter is pressed in the field', async () => {
+    platform.native = true
+    await renderAt('/options')
+    await userEvent.type(await screen.findByLabelText('Server address'), 'area.example.org{Enter}')
+
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Start the address with https:// or http://.',
+      ),
+    )
+  })
+
   it('warns about cleartext http outside loopback and private networks', async () => {
     platform.native = true
     await renderAt('/options')
@@ -251,7 +294,7 @@ describe('App', () => {
 
     await userEvent.clear(input)
     await userEvent.type(input, 'http://area.example.org')
-    expect(screen.getByText(/travel unencrypted/)).toBeTruthy()
+    expect(screen.getByText(/travel unencrypted/).closest('[aria-live="polite"]')).toBeTruthy()
 
     await userEvent.clear(input)
     await userEvent.type(input, 'https://area.example.org')

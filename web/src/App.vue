@@ -23,7 +23,7 @@ function focusMain() {
 
 router.afterEach(async (to, from) => {
   await titlePage()
-  if (from.matched.length === 0 || to.path === from.path) return
+  if (from.matched.length === 0 || to.fullPath === from.fullPath) return
   const heading = main.value?.querySelector<HTMLElement>('h1')
   if (heading) {
     heading.tabIndex = -1

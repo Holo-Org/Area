@@ -17,6 +17,7 @@ const draft = ref(server.address.value ?? '')
 const submitted = ref(false)
 const justSaved = ref<string | null>(null)
 const field = ref<InstanceType<typeof TextField>>()
+const announcement = ref('')
 
 const parsed = computed(() => parseServerAddress(draft.value))
 const problem = computed(() => (submitted.value && !parsed.value.ok ? parsed.value.problem : null))
@@ -30,13 +31,17 @@ const problemLabels: Record<ServerAddressProblem, `server.problems.${ServerAddre
 
 watch(draft, () => {
   submitted.value = false
+  announcement.value = ''
 })
 
 async function save() {
   submitted.value = true
+  announcement.value = ''
   if (!parsed.value.ok) {
     await nextTick()
     field.value?.input?.focus()
+    // Focusing a field that already has the focus announces nothing.
+    announcement.value = t(problemLabels[parsed.value.problem])
     return
   }
   server.save(parsed.value.address)
@@ -65,6 +70,7 @@ async function save() {
         placeholder="https://area.example.org"
       />
       <button type="submit" class="button button-primary">{{ t('server.save') }}</button>
+      <p class="visually-hidden" role="alert">{{ announcement }}</p>
     </form>
     <p class="current" role="status">
       <template v-if="justSaved === draft">{{ t('server.saved') }}</template>
