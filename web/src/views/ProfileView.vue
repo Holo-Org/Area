@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useSession } from '@/session'
@@ -7,10 +8,14 @@ const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 
-function signOut() {
-  session.signOut()
-  router.push({ name: 'home' })
+async function signOut() {
+  await session.signOut()
+  await router.push({ name: 'home' })
 }
+
+onMounted(() => {
+  session.refresh().catch(() => undefined)
+})
 
 const connections = [
   { id: 'github', name: 'GitHub' },
@@ -25,7 +30,17 @@ const connections = [
     <p>{{ t('profile.intro') }}</p>
 
     <div class="account">
-      <p>{{ t('profile.signedInAs', { email: session.email.value }) }}</p>
+      <p v-if="session.account.value">
+        {{
+          t('profile.signedInAs', {
+            username: session.account.value.username,
+            email: session.account.value.email,
+          })
+        }}
+      </p>
+      <p v-if="session.account.value && !session.account.value.emailConfirmed">
+        <RouterLink :to="{ name: 'confirm' }">{{ t('profile.confirm') }}</RouterLink>
+      </p>
       <button type="button" class="button button-secondary" @click="signOut">
         {{ t('profile.signOut') }}
       </button>

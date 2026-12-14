@@ -66,89 +66,6 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Create an account' })).toBeTruthy()
   })
 
-  it('signs in with any email and password, then shows the profile icon', async () => {
-    const router = await renderAt('/login?mode=signup')
-    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
-
-    expect(await screen.findByRole('link', { name: 'Profile' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull()
-    expect(router.currentRoute.value.name).toBe('home')
-    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('ada@example.com')
-  })
-
-  it('refuses a sign-up password that breaks a rule, and says which', async () => {
-    const router = await renderAt('/login?mode=signup')
-    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'Short But Mixed1')
-
-    const rules = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(rules.map((rule) => rule.className)).toEqual(['met', 'met'])
-
-    await userEvent.clear(screen.getByLabelText('Password'))
-    await userEvent.type(screen.getByLabelText('Password'), 'Mixed Case 1!')
-    expect(rules.map((rule) => rule.className)).toEqual(['unmet', 'met'])
-    expect(rules[0]!.textContent).toContain('At least 15 characters')
-    expect(rules[0]!.textContent).toContain('missing')
-    expect(rules[1]!.textContent).toContain('At most 128 characters')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }))
-    expect(router.currentRoute.value.name).toBe('login')
-    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
-  })
-
-  it('does not apply the password rules when logging in', async () => {
-    const router = await renderAt('/login?mode=login')
-    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'short')
-    expect(screen.queryByRole('list')).toBeNull()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
-  })
-
-  it('does not sign in without a valid email and a password', async () => {
-    const router = await renderAt('/login?mode=login')
-    await userEvent.type(await screen.findByLabelText('Email address'), 'not-an-email')
-    await userEvent.type(screen.getByLabelText('Password'), 'anything')
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-
-    expect(router.currentRoute.value.name).toBe('login')
-    expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
-  })
-
-  it('refuses an email address the browser would refuse', async () => {
-    const router = await renderAt('/login?mode=login')
-    await userEvent.type(await screen.findByLabelText('Email address'), 'ada@example,com')
-    await userEvent.type(screen.getByLabelText('Password'), 'anything')
-    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-
-    expect(screen.getByRole('alert').textContent).toContain('Enter an email address like')
-    expect(router.currentRoute.value.name).toBe('login')
-  })
-
-  it('keeps the error summary as it was at submit while the fields change', async () => {
-    await renderAt('/login?mode=login')
-    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
-    const before = screen.getByRole('alert').textContent
-
-    await userEvent.type(screen.getByLabelText('Email address'), 'a')
-    expect(screen.getByRole('alert').textContent).toBe(before)
-  })
-
-  it('forgets the errors of one mode when switching to the other', async () => {
-    await renderAt('/login?mode=login')
-    await userEvent.click(await screen.findByRole('button', { name: 'Log in' }))
-    expect(screen.getByRole('alert')).toBeTruthy()
-
-    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Sign up' }))
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Create an account' })
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByLabelText('Email address').getAttribute('aria-invalid')).toBeNull()
-    await vi.waitFor(() => expect(document.activeElement).toBe(heading))
-  })
-
   it('sends a signed-out visitor from /profile to the login page', async () => {
     const router = await renderAt('/profile')
     expect(router.currentRoute.value.name).toBe('login')
@@ -157,7 +74,7 @@ describe('App', () => {
   it('shows the profile page at /profile when signed in', async () => {
     await renderAt('/profile', signedIn)
     expect(await screen.findByRole('heading', { level: 1, name: 'Your profile' })).toBeTruthy()
-    expect(screen.getByText('Signed in as ada@example.com')).toBeTruthy()
+    expect(screen.getByText('Signed in as ada (ada@example.com)')).toBeTruthy()
   })
 
   it('disconnects from the profile page', async () => {

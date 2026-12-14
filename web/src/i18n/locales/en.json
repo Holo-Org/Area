@@ -14,7 +14,9 @@
   "home": {
     "title": "Your workflows",
     "intro": "Connect your services and let workflows do the repetitive work.",
-    "newWorkflow": "New workflow"
+    "newWorkflow": "New workflow",
+    "unconfirmed": "Confirm your email address to build workflows.",
+    "confirmNow": "Confirm it now"
   },
   "login": {
     "logInTitle": "Log in",
@@ -28,19 +30,52 @@
       "maxLength": "At most {max} characters",
       "met": "done",
       "unmet": "missing",
-      "invalid": "The password does not meet every rule below."
+      "invalid": "The password does not meet every rule below.",
+      "advice": "A common password, or one containing your username, is refused."
     },
     "errors": {
       "emailMissing": "Enter your email address.",
       "emailInvalid": "Enter an email address like name{'@'}example.com.",
-      "passwordMissing": "Enter your password."
-    }
+      "passwordMissing": "Enter your password.",
+      "usernameMissing": "Enter a username.",
+      "usernameInvalid": "Use 3 to 32 letters, digits, _ . or -, starting with a letter or a digit.",
+      "loginMissing": "Enter your username or email address.",
+      "invalidCredentials": "This username or email address and this password do not match.",
+      "usernameTaken": "This username is taken. Choose another one.",
+      "wait": "Too many attempts. Try again in {seconds} second. | Too many attempts. Try again in {seconds} seconds.",
+      "reasons": {
+        "username": {
+          "TOO_SHORT": "The username needs at least 3 characters.",
+          "TOO_LONG": "The username has at most 32 characters.",
+          "INVALID_FORMAT": "Use 3 to 32 letters, digits, _ . or -, starting with a letter or a digit."
+        },
+        "email": {
+          "TOO_LONG": "This email address is too long.",
+          "INVALID_FORMAT": "Enter an email address like name{'@'}example.com."
+        },
+        "password": {
+          "TOO_SHORT": "The password needs at least 15 characters.",
+          "TOO_LONG": "The password has at most 128 characters.",
+          "INVALID_FORMAT": "The password holds characters that cannot be used.",
+          "COMMON_PASSWORD": "This password is too common. Choose another one.",
+          "CONTAINS_USERNAME": "The password must not contain your username."
+        }
+      }
+    },
+    "username": "Username",
+    "usernameHint": "3 to 32 letters, digits, _ . or -, starting with a letter or a digit.",
+    "login": "Username or email address",
+    "emailHint": "A 6-digit code is sent there to confirm it.",
+    "pending": "Please wait…",
+    "ended": "Your session has ended. Log in again to go back where you were.",
+    "checkInbox": "If {email} can be used, a code is on its way there. Log in to type it."
   },
   "profile": {
     "title": "Your profile",
     "intro": "Your account and the services connected to it.",
-    "signedInAs": "Signed in as {email}",
-    "signOut": "Disconnect"
+    "signedInAs": "Signed in as {username} ({email})",
+    "signOut": "Disconnect",
+    "confirm": "Confirm your email address"
   },
   "connections": {
     "title": "Connections",
@@ -222,6 +257,34 @@
         "failed": "The service returned an error",
         "notReached": "Not reached"
       }
+    }
+  },
+  "confirm": {
+    "title": "Confirm your email address",
+    "intro": "A 6-digit code was sent to {email}. Type it below.",
+    "code": "Code",
+    "codeHint": "6 digits, valid for a limited time.",
+    "submit": "Confirm",
+    "sent": "A new code was sent to {email}. The previous one no longer works.",
+    "done": "{email} is confirmed.",
+    "noCode": "No code received?",
+    "resend": "Send a new code",
+    "wrongAddress": "Wrong address?",
+    "startOver": "Log out and sign up again with the right one",
+    "errors": {
+      "missing": "Enter the code from the email.",
+      "format": "The code is 6 digits.",
+      "wrong": "This code is wrong. {left} attempt left. | This code is wrong. {left} attempts left.",
+      "expired": "This code no longer works. Send a new code."
+    }
+  },
+  "api": {
+    "errors": {
+      "no-server": "Set the server's address on the options page first.",
+      "network": "The server cannot be reached. Check your connection, or the server's address on the options page.",
+      "unauthenticated": "Your session has ended. Log in again.",
+      "graphql": "The server could not answer. Try again in a moment.",
+      "http": "The server could not answer. Try again in a moment."
     }
   }
 }

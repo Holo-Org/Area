@@ -4,19 +4,27 @@ import type { Session } from '@/session'
 
 export type LoginMode = 'login' | 'signup'
 
-export function loginRoute(mode: LoginMode) {
-  return { name: 'login', query: { mode } } as const
+export function loginRoute(mode: LoginMode, from?: string, ended = false) {
+  return {
+    name: 'login',
+    query: { mode, ...(from ? { from } : {}), ...(ended ? { ended: '1' } : {}) },
+  } as const
+}
+
+export function safeReturn(value: unknown): string | null {
+  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : null
 }
 
 declare module 'vue-router' {
   interface RouteMeta {
     requiresSignIn?: boolean
+    requiresConfirmed?: boolean
     guestOnly?: boolean
   }
 }
 
 export function createAppRouter(
-  session: Pick<Session, 'isSignedIn'>,
+  session: Pick<Session, 'isSignedIn' | 'account' | 'onEnded'>,
   history: RouterHistory = createWebHistory(import.meta.env.BASE_URL),
 ) {
   const router = createRouter({
@@ -39,13 +47,19 @@ export function createAppRouter(
         path: '/workflows/new',
         name: 'builder',
         component: () => import('@/views/BuilderView.vue'),
+        meta: { requiresSignIn: true, requiresConfirmed: true },
+      },
+      {
+        path: '/confirm',
+        name: 'confirm',
+        component: () => import('@/views/ConfirmView.vue'),
         meta: { requiresSignIn: true },
       },
       {
         path: '/workflows/:id/edit',
         name: 'workflow-edit',
         component: () => import('@/views/BuilderView.vue'),
-        meta: { requiresSignIn: true },
+        meta: { requiresSignIn: true, requiresConfirmed: true },
       },
       {
         path: '/workflows/:id',
@@ -64,9 +78,19 @@ export function createAppRouter(
 
   router.beforeEach((to) => {
     if (to.meta.requiresSignIn && !session.isSignedIn.value) {
-      return loginRoute('login')
+      return loginRoute('login', to.fullPath)
     }
     if (to.meta.guestOnly && session.isSignedIn.value) return { name: 'home' }
+    const account = session.account.value
+    if (to.meta.requiresConfirmed && account && !account.emailConfirmed) {
+      return { name: 'confirm', query: { from: to.fullPath } }
+    }
+  })
+
+  session.onEnded(() => {
+    const current = router.currentRoute.value
+    if (current.name === 'login') return
+    router.push(loginRoute('login', current.fullPath, true))
   })
 
   return router

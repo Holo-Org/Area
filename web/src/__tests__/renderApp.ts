@@ -4,20 +4,35 @@ import App from '@/App.vue'
 import { createAppI18n } from '@/i18n'
 import { createAppRouter } from '@/router'
 import { createServerAddress } from '@/server'
-import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
+import { ACCOUNT_STORAGE_KEY, createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createAppTheme } from '@/theme'
 import { createWorkflowStore } from '@/workflows'
+import { fakeServer, type FakeServer } from './fakeServer'
+
+export interface RenderOptions {
+  locale?: 'en' | 'fr'
+  email?: string
+  confirmed?: boolean
+  server?: FakeServer
+}
 
 export async function renderAt(
   path: string,
-  { locale = 'en', email }: { locale?: 'en' | 'fr'; email?: string } = {},
+  { locale = 'en', email, confirmed = true, server = fakeServer() }: RenderOptions = {},
 ) {
-  if (email) sessionStorage.setItem(SESSION_STORAGE_KEY, email)
-  const session = createAppSession()
+  if (email) {
+    const account = server.add(email.split('@')[0]!, email, 'a long enough password', confirmed)
+    sessionStorage.setItem(SESSION_STORAGE_KEY, server.open(account))
+    sessionStorage.setItem(
+      ACCOUNT_STORAGE_KEY,
+      JSON.stringify({ username: account.username, email, emailConfirmed: confirmed }),
+    )
+  }
+  const session = createAppSession(server.connect)
   const router = createAppRouter(session, createMemoryHistory())
   router.push(path)
   await router.isReady()
-  render(App, {
+  const view = render(App, {
     global: {
       plugins: [
         session,
@@ -29,7 +44,7 @@ export async function renderAt(
       ],
     },
   })
-  return router
+  return Object.assign(router, { container: view.container })
 }
 
 export const signedIn = { email: 'ada@example.com' }
