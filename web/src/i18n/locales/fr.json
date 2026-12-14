@@ -1,0 +1,54 @@
+{
+  "nav": {
+    "label": "Principale",
+    "home": "AREA, page d'accueil",
+    "profile": "Profil",
+    "options": "Options",
+    "signUp": "S'inscrire",
+    "logIn": "Se connecter"
+  },
+  "locale": {
+    "label": "Langue"
+  },
+  "home": {
+    "title": "Vos workflows",
+    "intro": "Connectez vos services et laissez les workflows faire le travail répétitif."
+  },
+  "login": {
+    "logInTitle": "Se connecter",
+    "signUpTitle": "Créer un compte",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Déjà un compte ?",
+    "passwordRules": {
+      "minLength": "Au moins {min} caractères",
+      "maxLength": "Au plus {max} caractères",
+      "met": "respecté",
+      "unmet": "manquant",
+      "invalid": "Le mot de passe ne respecte pas toutes les règles ci-dessous."
+    }
+  },
+  "profile": {
+    "title": "Votre profil",
+    "intro": "Votre compte et les services qui y sont connectés.",
+    "signedInAs": "Connecté en tant que {email}",
+    "signOut": "Se déconnecter"
+  },
+  "connections": {
+    "title": "Connexions",
+    "disconnected": "Non connecté",
+    "connect": "Connecter",
+    "connectTo": "Connecter {service}"
+  },
+  "options": {
+    "title": "Options",
+    "theme": "Thème",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l'accueil"
+  }
+}

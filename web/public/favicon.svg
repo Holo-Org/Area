@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    .square { fill: #2c3e50; }
+    .symbol { stroke: #ffffff; }
+    .reaction { fill: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .square { fill: #ffffff; }
+      .symbol { stroke: #181818; }
+      .reaction { fill: #181818; }
+    }
+  </style>
+  <rect class="square" width="48" height="48" rx="12"/>
+  <g class="symbol" stroke-width="3.5">
+    <circle cx="12" cy="24" r="5.5"/>
+    <path d="M21 24H31M26.5 19L31.5 24L26.5 29"/>
+    <circle class="reaction" cx="37" cy="24" r="5"/>
+  </g>
+</svg>
