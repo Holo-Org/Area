@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"area/server/api"
+	"area/server/catalogue"
 	"area/server/graph"
 )
 
@@ -40,7 +41,14 @@ func run(log *slog.Logger) error {
 		addr = "127.0.0.1:8080"
 	}
 
-	res := &graph.Resolver{ServerVersion: func(context.Context) (string, error) { return version, nil }}
+	registry, err := catalogue.New()
+	if err != nil {
+		return err
+	}
+	res := &graph.Resolver{
+		ServerVersion: func(context.Context) (string, error) { return version, nil },
+		Registry:      registry,
+	}
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           api.New(res, mode, log),

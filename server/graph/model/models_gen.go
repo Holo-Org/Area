@@ -2,7 +2,397 @@
 
 package model
 
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"strconv"
+)
+
+// A kind of thing happening in a service that a workflow waits for.
+type Action struct {
+	// The full identifier, such as `github.review_requested`.
+	ID          string       `json:"id"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	Parameters  []*Parameter `json:"parameters"`
+	Keys        []*Key       `json:"keys"`
+}
+
+type Catalogue struct {
+	Services    []*Service    `json:"services"`
+	Comparisons []*Comparison `json:"comparisons"`
+}
+
+// One test a condition can make. A comparison on a missing value holds only if it
+// is `any.is_absent` or one of the negations.
+type Comparison struct {
+	// Stable and never reused, such as `text.starts_with`.
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// The kinds of key path it applies to.
+	Kinds     []Kind    `json:"kinds"`
+	RightSide RightSide `json:"rightSide"`
+	// The units an amount is counted in; empty unless `rightSide` is AMOUNT.
+	Units []Unit `json:"units"`
+}
+
+// A value a node may publish for the nodes after it.
+type Key struct {
+	// Unique within its Action or REAction.
+	ID       string   `json:"id"`
+	Label    string   `json:"label"`
+	Kind     Kind     `json:"kind"`
+	Presence Presence `json:"presence"`
+}
+
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+// A setting an Action or a REAction asks the owner of a workflow for.
+type Parameter struct {
+	// Unique within its Action or REAction.
+	ID              string `json:"id"`
+	Label           string `json:"label"`
+	Kind            Kind   `json:"kind"`
+	Required        bool   `json:"required"`
+	AcceptsKeyPaths bool   `json:"acceptsKeyPaths"`
+	// Decides where AREA sends content. It never accepts a key path.
+	Destination bool `json:"destination"`
+	// The options a choice declares; empty for any other parameter and for a looked-up choice.
+	Options []*Option `json:"options"`
+	// True when the options depend on the account and come from `parameterOptions`.
+	LookedUp bool `json:"lookedUp"`
+}
+
 // The contract between the server and its clients. T11 makes this file the
 // committed source the server is generated from.
 type Query struct {
+}
+
+// A kind of task a workflow performs in a service.
+type REAction struct {
+	// The full identifier, such as `discord.post_message`.
+	ID          string       `json:"id"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	Parameters  []*Parameter `json:"parameters"`
+	Keys        []*Key       `json:"keys"`
+}
+
+// An outside product AREA can watch or act in. Identifiers are stable and never
+// reused.
+type Service struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	// Who grants the connection to link, such as `google`; null when none is needed.
+	Provider  *string     `json:"provider,omitempty"`
+	Actions   []*Action   `json:"actions"`
+	Reactions []*REAction `json:"reactions"`
+}
+
+// The type of a value. A client that meets a kind it does not know shows the value
+// as unsupported.
+type Kind string
+
+const (
+	KindText     Kind = "TEXT"
+	KindLongText Kind = "LONG_TEXT"
+	KindNumber   Kind = "NUMBER"
+	KindBoolean  Kind = "BOOLEAN"
+	KindDate     Kind = "DATE"
+	KindDatetime Kind = "DATETIME"
+	KindURL      Kind = "URL"
+	KindChoice   Kind = "CHOICE"
+	KindFile     Kind = "FILE"
+)
+
+var AllKind = []Kind{
+	KindText,
+	KindLongText,
+	KindNumber,
+	KindBoolean,
+	KindDate,
+	KindDatetime,
+	KindURL,
+	KindChoice,
+	KindFile,
+}
+
+func (e Kind) IsValid() bool {
+	switch e {
+	case KindText, KindLongText, KindNumber, KindBoolean, KindDate, KindDatetime, KindURL, KindChoice, KindFile:
+		return true
+	}
+	return false
+}
+
+func (e Kind) String() string {
+	return string(e)
+}
+
+func (e *Kind) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Kind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Kind", str)
+	}
+	return nil
+}
+
+func (e Kind) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Kind) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Kind) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// The languages the labels and descriptions of the catalogue come in.
+type Locale string
+
+const (
+	LocaleEn Locale = "EN"
+	LocaleFr Locale = "FR"
+)
+
+var AllLocale = []Locale{
+	LocaleEn,
+	LocaleFr,
+}
+
+func (e Locale) IsValid() bool {
+	switch e {
+	case LocaleEn, LocaleFr:
+		return true
+	}
+	return false
+}
+
+func (e Locale) String() string {
+	return string(e)
+}
+
+func (e *Locale) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Locale(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Locale", str)
+	}
+	return nil
+}
+
+func (e Locale) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Locale) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Locale) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// Whether a node publishes a key every time it runs, or only sometimes.
+type Presence string
+
+const (
+	PresenceAlways Presence = "ALWAYS"
+	PresenceMaybe  Presence = "MAYBE"
+)
+
+var AllPresence = []Presence{
+	PresenceAlways,
+	PresenceMaybe,
+}
+
+func (e Presence) IsValid() bool {
+	switch e {
+	case PresenceAlways, PresenceMaybe:
+		return true
+	}
+	return false
+}
+
+func (e Presence) String() string {
+	return string(e)
+}
+
+func (e *Presence) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Presence(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Presence", str)
+	}
+	return nil
+}
+
+func (e Presence) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Presence) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Presence) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// What a comparison takes after the key path.
+type RightSide string
+
+const (
+	// Nothing.
+	RightSideNone RightSide = "NONE"
+	// A literal of the key path's kind; for a URL or a long text, any text.
+	RightSideSameKind RightSide = "SAME_KIND"
+	// One of the options the key path declares.
+	RightSideOption RightSide = "OPTION"
+	// A number counted in one of the comparison's units.
+	RightSideAmount RightSide = "AMOUNT"
+)
+
+var AllRightSide = []RightSide{
+	RightSideNone,
+	RightSideSameKind,
+	RightSideOption,
+	RightSideAmount,
+}
+
+func (e RightSide) IsValid() bool {
+	switch e {
+	case RightSideNone, RightSideSameKind, RightSideOption, RightSideAmount:
+		return true
+	}
+	return false
+}
+
+func (e RightSide) String() string {
+	return string(e)
+}
+
+func (e *RightSide) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = RightSide(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid RightSide", str)
+	}
+	return nil
+}
+
+func (e RightSide) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *RightSide) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e RightSide) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// What an amount is counted in.
+type Unit string
+
+const (
+	UnitDays  Unit = "DAYS"
+	UnitHours Unit = "HOURS"
+)
+
+var AllUnit = []Unit{
+	UnitDays,
+	UnitHours,
+}
+
+func (e Unit) IsValid() bool {
+	switch e {
+	case UnitDays, UnitHours:
+		return true
+	}
+	return false
+}
+
+func (e Unit) String() string {
+	return string(e)
+}
+
+func (e *Unit) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Unit(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Unit", str)
+	}
+	return nil
+}
+
+func (e Unit) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Unit) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Unit) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
