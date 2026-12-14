@@ -1,9 +1,10 @@
 [jj-vet]
 version = 1
-toolchain = ".#database"
+toolchain = ".#server"
 
 [filesets]
 DATABASE = 'root-glob:"server/db/migrations/**" | root-glob:"nix/database/**"'
+GO_MODULE = 'root-glob:"server/**/*.go" | root-file:"server/go.mod" | root-file:"server/go.sum"'
 
 [checks.database-roles]
 command = ["nix/database/check-roles.nu"]
@@ -12,3 +13,10 @@ pass-files = false
 requires = ["area-db", "psql"]
 stages = ["push", "ci"]
 doc = "The migrations apply, roll back and apply again, and the application role cannot change the schema"
+
+[checks.go-mod-tidy]
+command = ["go", "-C", "server", "mod", "tidy", "-diff"]
+paths = ["GO_MODULE"]
+pass-files = false
+requires = ["go"]
+doc = "server/go.mod and server/go.sum are as go mod tidy leaves them"
