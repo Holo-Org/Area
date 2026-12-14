@@ -118,7 +118,7 @@ create a release tag is a property of the repository's rules, the same for every
 Scenario: a running host's reported version leads back to one commit and one store path.
 
 This is reproduced, independently of the scheme, by
-[`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback/Bootstrap/spikes/release/rollback-vm).
+[`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback).
 Its stub server answers `{ version { tag commit storePath } }`; release v2 is built from a stale checkout
 and reports v1's commit, so the post-deployment check fails on the commit and the host goes back to v1. Rerun
 on x86_64-linux or aarch64-linux with KVM: `nix build -L .#checks.x86_64-linux.rollback` from that
@@ -200,7 +200,7 @@ same.
   <https://semantic-release.gitbook.io/semantic-release/>; changesets, <https://github.com/changesets/changesets>.
 - graphql-inspector, <https://github.com/graphql-hive/graphql-inspector>, CLI 7.0.11, `packages/core/src/diff/changes/`.
 - GitHub Advisory Database, queried 7 December 2026: `gh api /advisories -f ecosystem=npm -f affects=<package>`.
-- [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback/Bootstrap/spikes/release/rollback-vm).
+- [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback).
 - Tickets [19](https://github.com/Holo-Org/Area/issues/19), [26](https://github.com/Holo-Org/Area/issues/26),
   [30](https://github.com/Holo-Org/Area/issues/30), [42](https://github.com/Holo-Org/Area/issues/42),
   [44](https://github.com/Holo-Org/Area/issues/44).

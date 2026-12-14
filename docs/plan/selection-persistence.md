@@ -64,7 +64,7 @@ time, which the two-writer prototype measured:
   timeout is shorter; on PostgreSQL, writes elsewhere take 3 ms;
 - it has no roles: an authorizer can refuse schema changes, but the process it restricts sets it, and can
   remove it or open another connection
-  ([`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role/Bootstrap/spikes/persistence/app-role)).
+  ([`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role)).
 
 SQLite would be the right choice for a single process. **A document store** is set aside because users,
 subscriptions, workflows, nodes and runs reference each other. MongoDB has the unique indexes and the
@@ -80,7 +80,7 @@ role can drop the unique index: in the same prototype, a duplicate went in once 
 - **Roles.** An owner role runs the migrations; the server and the worker share one application role with
   data rights only, so a compromised application cannot change the schema. On PostgreSQL 18.7 that role
   was refused every schema change, but three grants need care
-  ([`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role/Bootstrap/spikes/persistence/app-role)):
+  ([`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role)):
   `PUBLIC` keeps `TEMPORARY` on the database until the owner revokes it, a `serial` column needs a grant on
   its sequence (an identity column does not), and tables created by later migrations need
   `ALTER DEFAULT PRIVILEGES`.
@@ -102,10 +102,10 @@ role can drop the unique index: in the same prototype, a duplicate went in once 
 
 - [Does PostgreSQL hold when the hooks prototype's store runs on it?](https://github.com/Holo-Org/Area/issues/8):
   experiment C, an 8-way race and two kinds of crash on PostgreSQL
-  ([`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store/hooks-poc)).
+  ([`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store)).
 - The two-writer prototype: SQLite and PostgreSQL with the server and the worker as two processes, a race
   between 8 processes, a long transaction, a hot backup and a crash
-  ([`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers/hooks-poc),
+  ([`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers),
   `RESULTS_WRITERS.md`).
 - Both ran Python against the databases, not the Go store; the Go store passes the same four scenarios
   before it is merged.

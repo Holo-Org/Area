@@ -86,7 +86,7 @@ under GraphQL; their list and its test cover them.
 ### Fits the shape of the data: a workflow with its nodes, its latest runs and its services in one read (decisive)
 
 GraphQL: one query. In
-[`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit)
+[`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost)
 (gqlgen v0.17.98, the decided limits), the builder's read of a workflow with 20 nodes, its last 10 runs and
 the services costs 84 of the 1,000 allowed; a page of 20 workflows with their nodes costs 861.
 
@@ -138,7 +138,7 @@ scenario tests.
 
 Scenario: a query nested too deep is rejected by the cost limit.
 
-Reproduced in [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit),
+Reproduced in [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost),
 gqlgen v0.17.98 and gqlparser v2.5.64, with the limits of #75 and without them. Rerun with
 `nix develop path:. -c ./run.sh` in that directory, about a minute.
 
@@ -244,7 +244,7 @@ timeouts and rate limiting remain. The callbacks and webhooks are routes in the 
 - tRPC, <https://trpc.io/docs/openapi>; grpc-web README; Connect, <https://connectrpc.com/docs/introduction>.
 - OWASP GraphQL Cheat Sheet, <https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html>; OWASP
   API Security Top 10 2023.
-- [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost/Bootstrap/spikes/backend-graphql/cost-limit),
+- [`prototype/graphql-cost`](https://github.com/Holo-Org/Area/tree/prototype/graphql-cost),
   evidence files `01` to `08`.
 - Advisory record: [`evidence/advisories/server-contract-build/`](evidence/advisories/server-contract-build/),
   `advisories.md` and the script that rebuilds it; GHSA-2hmf-46v7-v6fx, GHSA-r277-6w6q-xmqw,

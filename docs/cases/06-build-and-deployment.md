@@ -52,7 +52,7 @@ Nix does better, measured.
 
 ### A failed post-deployment check brings the previous release back with no human action (decisive)
 
-**Nix**: measured in [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback/Bootstrap/spikes/release/rollback-vm)
+**Nix**: measured in [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback)
 (#42): a NixOS VM test in which the host pulls each release from a signed cache, switches, runs the check, and
 switches back by itself when the check fails, for a release reporting the wrong commit and for one whose
 database query fails, on `x86_64-linux` and `aarch64-darwin`. It works when the host returns to the system path
@@ -98,7 +98,7 @@ checked before any of that parsing was not established.
 Scenario: the host refuses a release closure that the binary cache's key did not sign, and never builds
 anything itself.
 
-**Reproduced** in [`prototype/signed-closures`](https://github.com/Holo-Org/Area/tree/prototype/signed-closures/Bootstrap/spikes/release/signed-closures),
+**Reproduced** in [`prototype/signed-closures`](https://github.com/Holo-Org/Area/tree/prototype/signed-closures),
 stacked on the rollback prototype, on 7 December 2026 with Lix 2.95.4: CI signs one release with the team's
 key, publishes one unsigned and one signed by another key, and leaves one unbuilt; a host with
 `require-sigs = true`, the team's key only, the cache as its only substituter and `max-jobs = 0` pulls each by
@@ -190,6 +190,6 @@ Android SDK, without the bit-for-bit guarantee #16 measured.
   (progress deadline).
 - Advisory record: [`evidence/advisories/server-contract-build/`](evidence/advisories/server-contract-build/),
   `advisories.md` and the script that rebuilds it.
-- Prototypes: [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback/Bootstrap/spikes/release/rollback-vm),
-  [`prototype/signed-closures`](https://github.com/Holo-Org/Area/tree/prototype/signed-closures/Bootstrap/spikes/release/signed-closures),
-  [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk/Bootstrap/spikes/mobile/nix-apk).
+- Prototypes: [`prototype/release-rollback`](https://github.com/Holo-Org/Area/tree/prototype/release-rollback),
+  [`prototype/signed-closures`](https://github.com/Holo-Org/Area/tree/prototype/signed-closures),
+  [`prototype/nix-apk`](https://github.com/Holo-Org/Area/tree/prototype/nix-apk).

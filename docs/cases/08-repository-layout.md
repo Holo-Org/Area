@@ -91,7 +91,7 @@ What limits the reach is the same in either layout: keep the release key in a de
 `main` may use, with a required reviewer; give the default token read access only; pin every action and
 reusable workflow by commit; and let each organisation secret reach only the repositories that use it. The
 detailed audit of Area's current settings, and the experiment behind the observation above, are on the
-unpublished `prototype/ci-reach` bookmark, held back until the team decides what to publish.
+unpublished `private/ci-reach-never-push` bookmark, held back until the team decides what to publish.
 
 Splitting adds no protection that these settings do not give in one repository, and adds places to forget them.
 

@@ -132,7 +132,7 @@ Strawberry fixed on 1 December.
 
 Scenario: an unexpected error reaches the client masked, with nothing of the server's internals.
 
-**Reproduced** in [`prototype/error-masking`](https://github.com/Holo-Org/Area/tree/prototype/error-masking/Bootstrap/spikes/backend-graphql/error-masking),
+**Reproduced** in [`prototype/error-masking`](https://github.com/Holo-Org/Area/tree/prototype/error-masking),
 on 7 December 2026, with each stack at the version its Bootstrap spike pins. One query, three cases:
 `leak`, a resolver error carrying a database driver's message
 (`pq: password authentication failed for user "area_app" (10.0.0.5:5432)`); `crash`, a nil dereference or
@@ -244,7 +244,7 @@ The team writes TypeScript everywhere.
 - nixpkgs manual: Go (`vendorHash`), JavaScript (`importNpmLock`), Maven and Gradle; nixpkgs-unstable package
   versions read 7 December 2026.
 - Node.js, "Don't Block the Event Loop (or the Worker Pool)", <https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop>.
-- [`prototype/error-masking`](https://github.com/Holo-Org/Area/tree/prototype/error-masking/Bootstrap/spikes/backend-graphql/error-masking),
+- [`prototype/error-masking`](https://github.com/Holo-Org/Area/tree/prototype/error-masking),
   its `evidence/` directory.
 - Advisory record: [`evidence/advisories/server-contract-build/`](evidence/advisories/server-contract-build/),
   `advisories.md` and the script that rebuilds it.

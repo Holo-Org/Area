@@ -40,12 +40,12 @@ fixed only in 19; whether 19 carries a security change 18 lacks was not establis
 
 ### An occurrence starts its workflow at most once, with the hook's cursor written in the same transaction (decisive)
 
-- **PostgreSQL**: passed. [`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store/hooks-poc)
+- **PostgreSQL**: passed. [`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store)
   ran the hooks store on it: experiment C (a restart with occurrences in between), an 8-way race and two kinds
-  of crash ([#8](https://github.com/Holo-Org/Area/issues/8)). [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split/Bootstrap/spikes/backend/process-split)
+  of crash ([#8](https://github.com/Holo-Org/Area/issues/8)). [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split)
   then killed each process during a catch-up of 20,000 occurrences: every run ended with each occurrence
   once and each cursor matching its rows (case 7).
-- **SQLite**: passed the same scenarios in [`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers/hooks-poc):
+- **SQLite**: passed the same scenarios in [`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers):
   300 occurrences presented by 8 processes at once, each started exactly one workflow.
 - **MongoDB**: has unique indexes and multi-document transactions, but transactions need a replica set: run on
   8.3.17, a standalone server refused them, and a one-node replica set (`rs.initiate()`) ran them. The hooks
@@ -97,7 +97,7 @@ completely fixed.
 
 Scenario: the application's role cannot change the schema.
 
-**Reproduced** in [`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role/Bootstrap/spikes/persistence/app-role),
+**Reproduced** in [`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role),
 PostgreSQL 18.7, SQLite through Python and both Go drivers, MongoDB 8.3.17. Rerun with `./run.sh` in that
 directory, about 40 seconds.
 
@@ -170,7 +170,7 @@ the online backup API. Nix ships it as a library, with no service to configure.
   `advisories.md` and the script that rebuilds it, from the PostgreSQL, SQLite (with NVD) and MongoDB vendor
   pages, and the GitHub Advisory Database and OSV for pgx, `mattn/go-sqlite3`, `modernc.org/sqlite` and the
   MongoDB Go driver; window 7 December 2023 to 7 December 2026.
-- Prototypes: [`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store/hooks-poc),
-  [`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers/hooks-poc)
-  (`RESULTS_WRITERS.md`), [`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role/Bootstrap/spikes/persistence/app-role),
-  [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split/Bootstrap/spikes/backend/process-split).
+- Prototypes: [`prototype/pg-hooks-store`](https://github.com/Holo-Org/Area/tree/prototype/pg-hooks-store),
+  [`prototype/sqlite-writers`](https://github.com/Holo-Org/Area/tree/prototype/sqlite-writers)
+  (`RESULTS_WRITERS.md`), [`prototype/app-role`](https://github.com/Holo-Org/Area/tree/prototype/app-role),
+  [`prototype/process-split`](https://github.com/Holo-Org/Area/tree/prototype/process-split).
