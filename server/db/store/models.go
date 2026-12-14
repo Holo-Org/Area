@@ -15,6 +15,16 @@ type Account struct {
 	PasswordHash     pgtype.Text
 	PasswordPepperID int16
 	CreatedAt        pgtype.Timestamptz
+	Username         pgtype.Text
+}
+
+type EmailCode struct {
+	AccountID int64
+	Salt      []byte
+	CodeHash  []byte
+	Attempts  int16
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
 }
 
 type ExternalIdentity struct {
@@ -62,6 +72,17 @@ type Run struct {
 	TriggerValues []byte
 	StartedAt     pgtype.Timestamptz
 	FinishedAt    pgtype.Timestamptz
+}
+
+type Session struct {
+	ID              int64
+	AccountID       int64
+	Verifier        []byte
+	Kind            string
+	AuthenticatedAt pgtype.Timestamptz
+	LastSeenAt      pgtype.Timestamptz
+	ExpiresAt       pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
 }
 
 type Subscription struct {

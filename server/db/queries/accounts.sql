@@ -1,13 +1,27 @@
 -- name: CreateAccount :one
-INSERT INTO accounts (email, password_hash, password_pepper_id)
-VALUES (@email, sqlc.narg('password_hash'), @password_pepper_id)
+INSERT INTO accounts (username, email, password_hash, password_pepper_id)
+VALUES (sqlc.narg('username'), @email, sqlc.narg('password_hash'), @password_pepper_id)
 RETURNING *;
 
 -- name: GetAccount :one
 SELECT * FROM accounts WHERE id = @id;
 
--- name: GetAccountByEmail :one
-SELECT * FROM accounts WHERE lower(email) = lower(@email);
+-- name: GetAccountByUsername :one
+SELECT * FROM accounts WHERE lower(username) = lower(@username);
+
+-- name: GetConfirmedAccountByEmail :one
+SELECT * FROM accounts
+WHERE lower(email) = lower(@email) AND email_confirmed_at IS NOT NULL;
+
+-- After one account confirms an address, the other sign-ups for it are void.
+-- name: DeleteOtherUnconfirmedByEmail :execrows
+DELETE FROM accounts
+WHERE lower(email) = lower(@email) AND email_confirmed_at IS NULL AND id <> @id;
+
+-- Unconfirmed accounts are deleted after a week.
+-- name: DeleteStaleUnconfirmedAccounts :execrows
+DELETE FROM accounts
+WHERE email_confirmed_at IS NULL AND created_at < @older_than;
 
 -- name: ConfirmAccountEmail :one
 UPDATE accounts SET email_confirmed_at = now()
