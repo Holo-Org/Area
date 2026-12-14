@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BuilderForm from '@/builder/BuilderForm.vue'
+import TextField from '@/components/form/TextField.vue'
 import { blockingIssues, hasReaction } from '@/builder/model'
 import { useBuilder } from '@/builder/useBuilder'
 import { useCatalogue } from '@/builder/useCatalogue'
@@ -22,7 +23,7 @@ const name = ref(saved?.name ?? '')
 const nameError = ref('')
 const problem = ref('')
 const problemRef = ref<HTMLElement>()
-const nameRef = ref<HTMLInputElement>()
+const nameField = ref<InstanceType<typeof TextField>>()
 
 const title = computed(() =>
   saved ? t('workflows.editTitle', { name: saved.name }) : t('builder.title'),
@@ -35,7 +36,7 @@ async function save() {
   problem.value = count ? t('workflows.notReady', { count }, count) : ''
   if (nameError.value || problem.value) {
     await nextTick()
-    if (nameError.value) nameRef.value?.focus()
+    if (nameError.value) nameField.value?.input?.focus()
     else problemRef.value?.focus()
     return
   }
@@ -56,18 +57,15 @@ async function save() {
     <h1>{{ title }}</h1>
     <p class="intro">{{ t('builder.intro') }}</p>
     <form class="name" novalidate @submit.prevent="save">
-      <label for="workflow-name">{{ t('workflows.name') }}</label>
-      <input
+      <TextField
         id="workflow-name"
-        ref="nameRef"
+        ref="nameField"
         v-model="name"
-        type="text"
+        :label="t('workflows.name')"
+        :error="nameError || undefined"
         autocomplete="off"
         required
-        :aria-invalid="nameError ? true : undefined"
-        :aria-describedby="nameError ? 'workflow-name-error' : undefined"
       />
-      <p v-if="nameError" id="workflow-name-error" class="error">{{ nameError }}</p>
     </form>
     <BuilderForm :builder="builder" :catalogue="catalogue" :connected="connected" />
     <div class="save">
@@ -86,25 +84,8 @@ async function save() {
 }
 
 .name {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
   max-width: 28rem;
   margin-bottom: 1.5rem;
-}
-
-.name label {
-  color: var(--color-heading);
-  font-weight: 600;
-}
-
-.name input {
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 6px;
-  background: var(--color-background);
-  color: var(--color-heading);
-  font: inherit;
 }
 
 .error {

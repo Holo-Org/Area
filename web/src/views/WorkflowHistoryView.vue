@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { nodeNames, type Step } from '@/builder/model'
 import { useCatalogue } from '@/builder/useCatalogue'
+import SelectField from '@/components/form/SelectField.vue'
+import TextField from '@/components/form/TextField.vue'
 import { useWorkflows } from '@/workflows'
 import type { RunReason, RunStep, TriggerEvent } from '@/workflows/runs'
 import { usePolling } from '@/workflows/usePolling'
@@ -51,6 +53,10 @@ const failOptions = computed(() => {
     label: `${names.get(step.id)} · ${componentLabel(step.component)}`,
   }))
 })
+const failChoices = computed(() => [
+  { value: '', label: t('workflows.history.failNone') },
+  ...failOptions.value,
+])
 
 function simulate() {
   const sent = Object.fromEntries(
@@ -113,28 +119,22 @@ function laneText(step: ReactionStep) {
       <fieldset>
         <legend>{{ t('workflows.history.simulate') }}</legend>
         <div class="event">
-          <div v-for="key in keys" :key="key.id" class="field">
-            <label :for="`event-${key.id}`">{{ key.label }}</label>
-            <input
-              :id="`event-${key.id}`"
-              v-model="event[key.id]"
-              type="text"
-              :aria-describedby="key.presence === 'maybe' ? `event-${key.id}-hint` : undefined"
-            />
-            <p v-if="key.presence === 'maybe'" :id="`event-${key.id}-hint`" class="hint">
-              {{ t('workflows.history.maybeHint') }}
-            </p>
-          </div>
+          <TextField
+            v-for="key in keys"
+            :id="`event-${key.id}`"
+            :key="key.id"
+            v-model="event[key.id]"
+            :label="key.label"
+            :hint="key.presence === 'maybe' ? t('workflows.history.maybeHint') : undefined"
+          />
         </div>
-        <div v-if="failOptions.length" class="field">
-          <label for="fail-at">{{ t('workflows.history.failAt') }}</label>
-          <select id="fail-at" v-model="failAt">
-            <option value="">{{ t('workflows.history.failNone') }}</option>
-            <option v-for="option in failOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
+        <SelectField
+          v-if="failOptions.length"
+          id="fail-at"
+          v-model="failAt"
+          :label="t('workflows.history.failAt')"
+          :options="failChoices"
+        />
         <p v-if="!workflow.enabled" id="run-disabled" class="disabled">
           {{ t('workflows.history.disabled') }}
         </p>
@@ -268,31 +268,6 @@ legend {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.75rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.field label {
-  color: var(--color-heading);
-  font-weight: 600;
-}
-
-input,
-select {
-  padding: 0.45rem 0.55rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 6px;
-  background: var(--color-background);
-  color: var(--color-heading);
-  font: inherit;
-}
-
-.hint {
-  font-size: 0.85rem;
 }
 
 .disabled,
