@@ -5,6 +5,9 @@
 // It reads these environment variables:
 //
 //	AREA_DATABASE_URL        how to reach PostgreSQL, as the role area_app; required
+//	AREA_GITHUB_TOKEN        a personal access token that reads the issues of the
+//	                         watched repositories; without it GitHub triggers are
+//	                         skipped (replaced by delegated tokens in T57)
 //	AREA_HOOKS_POLL_INTERVAL how often each hook is polled, as a Go duration such
 //	                         as "30s"; default 60s
 package main
@@ -62,7 +65,7 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 
 	log.Info("the hook runner starts", "interval", interval)
-	r := &hooks.Runner{Pool: pool, Sources: sources(), Interval: interval, Log: log}
+	r := &hooks.Runner{Pool: pool, Sources: sources(log), Interval: interval, Log: log}
 	if err := r.Run(ctx); err != nil {
 		return err
 	}

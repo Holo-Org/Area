@@ -32,6 +32,7 @@ import (
 	"area/server/accounts"
 	"area/server/api"
 	"area/server/catalogue"
+	"area/server/connectors/github"
 	"area/server/graph"
 	"area/server/workflowstore"
 
@@ -91,7 +92,7 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
-	registry, err := catalogue.New()
+	registry, err := catalogue.New(github.Service())
 	if err != nil {
 		return err
 	}
