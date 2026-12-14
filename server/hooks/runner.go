@@ -75,6 +75,9 @@ func (r *Runner) init() {
 // ErrAlreadyRunning without polling anything when another runner holds the lock,
 // and stops with an error when its own connection, which holds the lock, is lost: a
 // database restart frees the lock, and another runner may have taken it by then.
+// It checks before each turn, so a turn under way when the lock goes still finishes
+// and may poll what the other runner polls too. That costs quota and nothing more,
+// since a run is started once per occurrence whoever ingests it.
 func (r *Runner) Run(ctx context.Context) error {
 	r.init()
 	conn, err := r.Pool.Acquire(ctx)
