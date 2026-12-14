@@ -12,14 +12,12 @@ const languages: Record<Locale, { name: string; flag: string }> = {
   fr: { name: 'Français', flag: frFlag },
 }
 
-watch(
-  locale,
-  (value) => {
-    applyDocumentLocale(value as Locale)
-    localStorage.setItem(LOCALE_STORAGE_KEY, value)
-  },
-  { immediate: true },
-)
+applyDocumentLocale(locale.value as Locale)
+
+watch(locale, (value) => {
+  applyDocumentLocale(value as Locale)
+  localStorage.setItem(LOCALE_STORAGE_KEY, value)
+})
 </script>
 
 <template>

@@ -188,6 +188,12 @@ describe('App', () => {
     )
   })
 
+  it('follows the browser language until one is chosen, without saving it', async () => {
+    await renderAt('/', { locale: 'fr' })
+    expect(document.documentElement.lang).toBe('fr')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+  })
+
   it('switches to French, updates <html lang> and remembers the choice', async () => {
     await renderAt('/')
     await userEvent.click(screen.getByRole('button', { name: 'Français' }))
