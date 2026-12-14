@@ -107,11 +107,14 @@ func nonNil(m map[string]string) map[string]string {
 // owner's.
 func LastChecked(ctx context.Context, db store.DBTX, owner, workflow int64) (*time.Time, error) {
 	at, err := store.New(db).GetHookCheckedAt(ctx, store.GetHookCheckedAtParams{WorkflowID: workflow, OwnerID: owner})
-	if errors.Is(err, pgx.ErrNoRows) || !at.Valid {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read when the hook was last checked: %w", err)
+	}
+	if !at.Valid {
+		return nil, nil
 	}
 	return &at.Time, nil
 }

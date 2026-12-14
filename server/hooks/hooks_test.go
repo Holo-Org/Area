@@ -55,7 +55,9 @@ func newHook(t *testing.T, pool *pgxpool.Pool, wf int64, cursor string) Hook {
 	var h Hook
 	h.WorkflowID = wf
 	if err := pool.QueryRow(context.Background(),
-		`INSERT INTO hooks (workflow_id, cursor, floor) VALUES ($1, $2, $2) RETURNING id`, wf, cursor).Scan(&h.ID); err != nil {
+		`INSERT INTO hooks (workflow_id, cursor, floor, fingerprint)
+		 SELECT $1, $2, $2, nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text
+		 FROM nodes WHERE nodes.workflow_id = $1 AND nodes.kind = 'trigger' RETURNING id`, wf, cursor).Scan(&h.ID); err != nil {
 		t.Fatal(err)
 	}
 	return h
@@ -237,22 +239,29 @@ func TestRepeatedCrashesStartEachOccurrenceExactlyOnce(t *testing.T) {
 }
 
 type fake struct {
-	mu      sync.Mutex
-	start   string
-	starts  int
-	polls   int
-	result  Result
-	err     error
-	seen    []Cursor
-	started []Hook
+	mu       sync.Mutex
+	start    string
+	startErr error // what Start fails with
+	hang     bool  // Start waits for its context to end
+	starts   int
+	polls    int
+	result   Result
+	err      error
+	seen     []Cursor
+	started  []Hook
 }
 
-func (f *fake) Start(_ context.Context, h Hook) (string, error) {
+func (f *fake) Start(ctx context.Context, h Hook) (string, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.starts++
 	f.started = append(f.started, h)
-	return f.start, nil
+	hang, err, start := f.hang, f.startErr, f.start
+	f.mu.Unlock()
+	if hang {
+		<-ctx.Done()
+		return "", ctx.Err()
+	}
+	return start, err
 }
 
 func (f *fake) Poll(_ context.Context, _ Hook, c Cursor) (Result, error) {
@@ -506,5 +515,195 @@ func TestOnlyOneRunnerRunsAtATime(t *testing.T) {
 	defer stop2()
 	if err := runner(pool, &fake{start: "c0"}).Run(ctx2); err != nil {
 		t.Errorf("a runner after the first stopped = %v, want it to run", err)
+	}
+}
+
+func TestChangingTheTriggerStartsANewHook(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{start: "c0", result: Result{Occurrences: []Occurrence{{Key: "e1", Cursor: "c1"}}}}
+	r := runner(pool, src)
+	ctx := context.Background()
+
+	r.Tick(ctx)
+	if src.starts != 1 || count(t, pool, `SELECT count(*) FROM hook_occurrences`) != 1 {
+		t.Fatalf("started %d times, want 1 hook that has seen e1", src.starts)
+	}
+	var old int64
+	if err := pool.QueryRow(ctx, `SELECT id FROM hooks WHERE workflow_id = $1`, wf).Scan(&old); err != nil {
+		t.Fatal(err)
+	}
+
+	// The owner points the trigger at another repository, as an update of the workflow does.
+	if _, err := pool.Exec(ctx, `UPDATE nodes SET settings = '{"repository": "Holo-Org/other"}'
+		WHERE workflow_id = $1 AND kind = 'trigger'`, wf); err != nil {
+		t.Fatal(err)
+	}
+	src.mu.Lock()
+	src.start, src.result = "c-new", Result{}
+	src.mu.Unlock()
+	r.Tick(ctx)
+
+	if src.starts != 2 {
+		t.Fatalf("Start ran %d times, want 2: once for each trigger", src.starts)
+	}
+	if got := src.started[1].Settings["repository"]; got != "Holo-Org/other" {
+		t.Errorf("the new hook was started for %q", got)
+	}
+	var id int64
+	var cursor, floor string
+	if err := pool.QueryRow(ctx, `SELECT id, cursor, floor FROM hooks WHERE workflow_id = $1`, wf).Scan(&id, &cursor, &floor); err != nil {
+		t.Fatal(err)
+	}
+	if id == old || cursor != "c-new" || floor != "c-new" {
+		t.Errorf("hook %d (was %d) stands at %q, %q; want a new hook that starts from the new trigger", id, old, cursor, floor)
+	}
+	if got := count(t, pool, `SELECT count(*) FROM hook_occurrences`); got != 0 {
+		t.Errorf("%d occurrences kept from the old trigger, want 0", got)
+	}
+
+	// Left alone, the hook is not replaced again.
+	r.Tick(ctx)
+	if src.starts != 2 {
+		t.Errorf("Start ran %d times after an unchanged tick, want 2", src.starts)
+	}
+}
+
+func TestAHookMadeBeforeFingerprintsIsReplacedOnce(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	if _, err := pool.Exec(context.Background(), `INSERT INTO hooks (workflow_id, cursor, floor) VALUES ($1, 'old', 'old')`, wf); err != nil {
+		t.Fatal(err)
+	}
+	src := &fake{start: "c0"}
+	r := runner(pool, src)
+	r.Tick(context.Background())
+	r.Tick(context.Background())
+	if src.starts != 1 {
+		t.Errorf("Start ran %d times, want 1", src.starts)
+	}
+	if c := cursorOf(t, pool, hookOf(t, pool, wf)); c != "c0" {
+		t.Errorf("cursor = %q, want the new hook's", c)
+	}
+}
+
+func hookOf(t *testing.T, pool *pgxpool.Pool, wf int64) int64 {
+	t.Helper()
+	var id int64
+	if err := pool.QueryRow(context.Background(), `SELECT id FROM hooks WHERE workflow_id = $1`, wf).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestAHungStartDoesNotHoldUpTheOtherHooks(t *testing.T) {
+	pool := dbtest.New(t)
+	_, hung := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	_, healthy := seed(t, pool, 0, "b@example.org", "github.review_requested", true)
+	newHook(t, pool, healthy, "c0")
+	src := &fake{start: "c0", hang: true}
+	r := runner(pool, src)
+	r.Timeout = 300 * time.Millisecond
+
+	began := time.Now()
+	r.Tick(context.Background())
+	if took := time.Since(began); took > 3*time.Second {
+		t.Errorf("a tick took %v with a hung Start, want about the timeout", took)
+	}
+	if src.polls != 1 {
+		t.Errorf("polled %d times, want 1: the healthy hook is polled while the other Start hangs", src.polls)
+	}
+	if got := count(t, pool, `SELECT count(*) FROM hooks WHERE workflow_id = $1`, hung); got != 0 {
+		t.Errorf("a hook was created for the workflow whose Start never answered")
+	}
+}
+
+func TestAFailingStartWaitsBeforeTryingAgain(t *testing.T) {
+	pool := dbtest.New(t)
+	seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{startErr: &RetryLater{After: time.Hour, Err: errors.New("429")}}
+	r := runner(pool, src)
+	ctx := context.Background()
+
+	for range 3 {
+		r.Tick(ctx)
+	}
+	if src.starts != 1 {
+		t.Errorf("Start ran %d times in three ticks, want 1 while the service asks for an hour", src.starts)
+	}
+
+	src.mu.Lock()
+	src.startErr = errors.New("boom")
+	src.mu.Unlock()
+	for id := range r.startLater {
+		r.startLater[id] = time.Time{}
+	}
+	r.Tick(ctx)
+	r.Tick(ctx)
+	if src.starts != 2 {
+		t.Errorf("Start ran %d times, want 2: a plain failure backs off as well", src.starts)
+	}
+}
+
+func TestARunnerStopsWhenItLosesTheLock(t *testing.T) {
+	pool := dbtest.New(t)
+	r := runner(pool, &fake{start: "c0"})
+	r.Interval = 40 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel) // runs before the pool closes, so a runner that never stops cannot hold it
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+
+	locked := func() int {
+		return count(t, pool, `SELECT count(*) FROM pg_locks
+			WHERE locktype = 'advisory' AND granted AND ((classid::bigint << 32) | objid::bigint) = $1`, lockKey)
+	}
+	for deadline := time.Now().Add(5 * time.Second); locked() != 1; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the runner never took the lock")
+		}
+	}
+	// The database drops the connection that holds the lock, as a restart would.
+	if _, err := pool.Exec(context.Background(), `SELECT pg_terminate_backend(pid) FROM pg_locks
+		WHERE locktype = 'advisory' AND granted AND ((classid::bigint << 32) | objid::bigint) = $1`, lockKey); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("the runner stopped without saying the lock was lost")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the runner kept running without its lock")
+	}
+}
+
+func TestLastCheckedReportsADatabaseError(t *testing.T) {
+	pool := dbtest.New(t)
+	owner, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if at, err := LastChecked(ctx, pool, owner, wf); err == nil {
+		t.Errorf("LastChecked on a cancelled context = %v, nil; want the error", at)
+	}
+}
+
+func TestAHookIsPolledOnceAnIntervalEvenWhenThePollIsSlow(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{start: "c0"}
+	r := runner(pool, src)
+	r.Interval = 4 * time.Second // a tick is a second
+	r.Tick(context.Background())
+	id := hookOf(t, pool, wf)
+	// Next poll is due when the interval has passed since the poll began, less half a tick.
+	r.mu.Lock()
+	next := r.later[id]
+	r.mu.Unlock()
+	if !r.due(id, next.Add(-400*time.Millisecond)) {
+		t.Error("a hook just short of its time was left for the following tick")
+	}
+	if r.due(id, next.Add(-time.Second)) {
+		t.Error("a hook a whole tick early was polled")
 	}
 }

@@ -1,8 +1,9 @@
--- A new hook's first cursor is also its floor. No row comes back when the
--- workflow already has a hook.
+-- A new hook's first cursor is also its floor, and its fingerprint is the one
+-- ListWorkflowsWithoutHook gave. No row comes back when the workflow already has a
+-- hook.
 -- name: CreateHook :one
-INSERT INTO hooks (workflow_id, cursor, floor)
-VALUES (@workflow_id, @cursor, @cursor)
+INSERT INTO hooks (workflow_id, cursor, floor, fingerprint)
+VALUES (@workflow_id, @cursor, @cursor, @fingerprint)
 ON CONFLICT (workflow_id) DO NOTHING
 RETURNING *;
 
@@ -26,10 +27,12 @@ JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
 WHERE workflows.enabled
 ORDER BY hooks.polled_at NULLS FIRST, hooks.id;
 
--- Enabled workflows still waiting for their hook to be created.
+-- Enabled workflows still waiting for their hook to be created. The fingerprint is
+-- what the hook will be made for: the trigger's service, action and settings.
 -- name: ListWorkflowsWithoutHook :many
 SELECT workflows.id AS workflow_id, workflows.owner_id,
-       nodes.service, nodes.action, nodes.settings
+       nodes.service, nodes.action, nodes.settings,
+       (nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text)::text AS fingerprint
 FROM workflows
 JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
 LEFT JOIN hooks ON hooks.workflow_id = workflows.id
@@ -55,6 +58,14 @@ UPDATE hooks SET polled_at = now() WHERE id = @id;
 SELECT hooks.polled_at FROM hooks
 JOIN workflows ON workflows.id = hooks.workflow_id
 WHERE hooks.workflow_id = @workflow_id AND workflows.owner_id = @owner_id;
+
+-- Deletes the hook of every workflow whose trigger is no longer the one the hook was
+-- made for, with the occurrences it has seen, and returns those workflows.
+-- name: DeleteStaleHooks :many
+DELETE FROM hooks USING nodes
+WHERE nodes.workflow_id = hooks.workflow_id AND nodes.kind = 'trigger'
+  AND hooks.fingerprint <> (nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text)
+RETURNING hooks.workflow_id;
 
 -- name: DeleteHook :execrows
 DELETE FROM hooks WHERE id = @id;

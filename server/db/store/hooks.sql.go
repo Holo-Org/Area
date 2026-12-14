@@ -29,21 +29,23 @@ func (q *Queries) AdvanceCursor(ctx context.Context, arg AdvanceCursorParams) (i
 }
 
 const createHook = `-- name: CreateHook :one
-INSERT INTO hooks (workflow_id, cursor, floor)
-VALUES ($1, $2, $2)
+INSERT INTO hooks (workflow_id, cursor, floor, fingerprint)
+VALUES ($1, $2, $2, $3)
 ON CONFLICT (workflow_id) DO NOTHING
-RETURNING id, workflow_id, cursor, floor, polled_at, created_at
+RETURNING id, workflow_id, cursor, floor, polled_at, created_at, fingerprint
 `
 
 type CreateHookParams struct {
-	WorkflowID int64
-	Cursor     string
+	WorkflowID  int64
+	Cursor      string
+	Fingerprint string
 }
 
-// A new hook's first cursor is also its floor. No row comes back when the
-// workflow already has a hook.
+// A new hook's first cursor is also its floor, and its fingerprint is the one
+// ListWorkflowsWithoutHook gave. No row comes back when the workflow already has a
+// hook.
 func (q *Queries) CreateHook(ctx context.Context, arg CreateHookParams) (Hook, error) {
-	row := q.db.QueryRow(ctx, createHook, arg.WorkflowID, arg.Cursor)
+	row := q.db.QueryRow(ctx, createHook, arg.WorkflowID, arg.Cursor, arg.Fingerprint)
 	var i Hook
 	err := row.Scan(
 		&i.ID,
@@ -52,6 +54,7 @@ func (q *Queries) CreateHook(ctx context.Context, arg CreateHookParams) (Hook, e
 		&i.Floor,
 		&i.PolledAt,
 		&i.CreatedAt,
+		&i.Fingerprint,
 	)
 	return i, err
 }
@@ -101,6 +104,35 @@ func (q *Queries) DeleteHook(ctx context.Context, id int64) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteStaleHooks = `-- name: DeleteStaleHooks :many
+DELETE FROM hooks USING nodes
+WHERE nodes.workflow_id = hooks.workflow_id AND nodes.kind = 'trigger'
+  AND hooks.fingerprint <> (nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text)
+RETURNING hooks.workflow_id
+`
+
+// Deletes the hook of every workflow whose trigger is no longer the one the hook was
+// made for, with the occurrences it has seen, and returns those workflows.
+func (q *Queries) DeleteStaleHooks(ctx context.Context) ([]int64, error) {
+	rows, err := q.db.Query(ctx, deleteStaleHooks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []int64
+	for rows.Next() {
+		var workflow_id int64
+		if err := rows.Scan(&workflow_id); err != nil {
+			return nil, err
+		}
+		items = append(items, workflow_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const finishRun = `-- name: FinishRun :one
@@ -153,7 +185,7 @@ func (q *Queries) GetHookCheckedAt(ctx context.Context, arg GetHookCheckedAtPara
 }
 
 const getHookForWorkflow = `-- name: GetHookForWorkflow :one
-SELECT id, workflow_id, cursor, floor, polled_at, created_at FROM hooks WHERE workflow_id = $1
+SELECT id, workflow_id, cursor, floor, polled_at, created_at, fingerprint FROM hooks WHERE workflow_id = $1
 `
 
 func (q *Queries) GetHookForWorkflow(ctx context.Context, workflowID int64) (Hook, error) {
@@ -166,6 +198,7 @@ func (q *Queries) GetHookForWorkflow(ctx context.Context, workflowID int64) (Hoo
 		&i.Floor,
 		&i.PolledAt,
 		&i.CreatedAt,
+		&i.Fingerprint,
 	)
 	return i, err
 }
@@ -199,7 +232,7 @@ func (q *Queries) GetRun(ctx context.Context, arg GetRunParams) (Run, error) {
 }
 
 const listHooksToPoll = `-- name: ListHooksToPoll :many
-SELECT hooks.id, hooks.workflow_id, hooks.cursor, hooks.floor, hooks.polled_at, hooks.created_at FROM hooks
+SELECT hooks.id, hooks.workflow_id, hooks.cursor, hooks.floor, hooks.polled_at, hooks.created_at, hooks.fingerprint FROM hooks
 JOIN workflows ON workflows.id = hooks.workflow_id
 WHERE workflows.enabled
 ORDER BY hooks.polled_at NULLS FIRST, hooks.id
@@ -221,6 +254,7 @@ func (q *Queries) ListHooksToPoll(ctx context.Context) ([]Hook, error) {
 			&i.Floor,
 			&i.PolledAt,
 			&i.CreatedAt,
+			&i.Fingerprint,
 		); err != nil {
 			return nil, err
 		}
@@ -330,7 +364,8 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]Run, erro
 
 const listWorkflowsWithoutHook = `-- name: ListWorkflowsWithoutHook :many
 SELECT workflows.id AS workflow_id, workflows.owner_id,
-       nodes.service, nodes.action, nodes.settings
+       nodes.service, nodes.action, nodes.settings,
+       (nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text)::text AS fingerprint
 FROM workflows
 JOIN nodes ON nodes.workflow_id = workflows.id AND nodes.kind = 'trigger'
 LEFT JOIN hooks ON hooks.workflow_id = workflows.id
@@ -339,14 +374,16 @@ ORDER BY workflows.id
 `
 
 type ListWorkflowsWithoutHookRow struct {
-	WorkflowID int64
-	OwnerID    int64
-	Service    pgtype.Text
-	Action     pgtype.Text
-	Settings   []byte
+	WorkflowID  int64
+	OwnerID     int64
+	Service     pgtype.Text
+	Action      pgtype.Text
+	Settings    []byte
+	Fingerprint string
 }
 
-// Enabled workflows still waiting for their hook to be created.
+// Enabled workflows still waiting for their hook to be created. The fingerprint is
+// what the hook will be made for: the trigger's service, action and settings.
 func (q *Queries) ListWorkflowsWithoutHook(ctx context.Context) ([]ListWorkflowsWithoutHookRow, error) {
 	rows, err := q.db.Query(ctx, listWorkflowsWithoutHook)
 	if err != nil {
@@ -362,6 +399,7 @@ func (q *Queries) ListWorkflowsWithoutHook(ctx context.Context) ([]ListWorkflows
 			&i.Service,
 			&i.Action,
 			&i.Settings,
+			&i.Fingerprint,
 		); err != nil {
 			return nil, err
 		}

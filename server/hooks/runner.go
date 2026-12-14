@@ -36,13 +36,19 @@ type Runner struct {
 	// Sources maps "service.action" to the connector that polls it.
 	Sources  map[string]Source
 	Interval time.Duration // DefaultInterval when zero
-	Log      *slog.Logger  // slog.Default() when nil
+	// Timeout bounds each Start and each Poll, so one hung service never holds up the
+	// others. pollTimeout when zero.
+	Timeout time.Duration
+	Log     *slog.Logger // slog.Default() when nil
 
 	store *Store
 	mu    sync.Mutex
 	later map[int64]time.Time // hook id -> not before
 	fails map[int64]int       // hook id -> consecutive failures
-	warn  map[string]bool     // a missing source is reported once
+	// A workflow whose Start failed waits the same way, before it has a hook.
+	startLater map[int64]time.Time // workflow id -> not before
+	startFails map[int64]int       // workflow id -> consecutive failures
+	warn       map[string]bool     // a missing source is reported once
 }
 
 func (r *Runner) init() {
@@ -50,10 +56,15 @@ func (r *Runner) init() {
 		r.store = NewStore(r.Pool)
 		r.later = map[int64]time.Time{}
 		r.fails = map[int64]int{}
+		r.startLater = map[int64]time.Time{}
+		r.startFails = map[int64]int{}
 		r.warn = map[string]bool{}
 	}
 	if r.Interval <= 0 {
 		r.Interval = DefaultInterval
+	}
+	if r.Timeout <= 0 {
+		r.Timeout = pollTimeout
 	}
 	if r.Log == nil {
 		r.Log = slog.Default()
@@ -61,7 +72,9 @@ func (r *Runner) init() {
 }
 
 // Run takes the lock and runs Tick every interval until ctx ends. It returns
-// ErrAlreadyRunning without polling anything when another runner holds the lock.
+// ErrAlreadyRunning without polling anything when another runner holds the lock,
+// and stops with an error when its own connection, which holds the lock, is lost: a
+// database restart frees the lock, and another runner may have taken it by then.
 func (r *Runner) Run(ctx context.Context) error {
 	r.init()
 	conn, err := r.Pool.Acquire(ctx)
@@ -95,6 +108,12 @@ func (r *Runner) Run(ctx context.Context) error {
 	t := time.NewTicker(r.tick())
 	defer t.Stop()
 	for {
+		if _, err := conn.Exec(ctx, `SELECT 1`); err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return fmt.Errorf("the runner lock is lost: %w", err)
+		}
 		r.Tick(ctx)
 		select {
 		case <-ctx.Done():
@@ -108,69 +127,120 @@ func (r *Runner) Run(ctx context.Context) error {
 // its own time has come, so this only bounds how late that can be.
 func (r *Runner) tick() time.Duration { return max(r.Interval/4, time.Second) }
 
-// Tick is one turn: it creates the hook of every enabled workflow that lacks one,
-// then polls each hook that is due.
+// Tick is one turn: it drops the hook of every workflow whose trigger changed,
+// creates the hook of every enabled workflow that lacks one, then polls each hook
+// that is due.
 func (r *Runner) Tick(ctx context.Context) {
 	r.init()
-	r.createHooks(ctx)
+	r.dropStaleHooks(ctx)
+
+	starts, err := r.store.q.ListWorkflowsWithoutHook(ctx)
+	if err != nil {
+		r.Log.Error("list the workflows without a hook", "err", err)
+		return
+	}
+	// A Start and a Poll are bounded by the same timeout, and a Start that fails
+	// waits before its next try, so a service that hangs delays one turn by at most
+	// that timeout.
+	r.each(len(starts), func(i int) bool { return r.dueStart(starts[i].WorkflowID, time.Now()) },
+		func(i int) { r.startOne(ctx, starts[i]) })
 
 	targets, err := r.store.q.ListPollTargets(ctx)
 	if err != nil {
 		r.Log.Error("list the hooks", "err", err)
 		return
 	}
-	now := time.Now()
+	r.each(len(targets), func(i int) bool { return r.due(targets[i].HookID, time.Now()) },
+		func(i int) { r.pollOne(ctx, targets[i]) })
+}
+
+// each runs job for every index that is due, a few at a time, and waits for them.
+func (r *Runner) each(n int, due func(int) bool, job func(int)) {
 	sem := make(chan struct{}, concurrently)
 	var wg sync.WaitGroup
-	for _, t := range targets {
-		if !r.due(t.HookID, now) {
+	for i := range n {
+		if !due(i) {
 			continue
 		}
 		sem <- struct{}{}
 		wg.Add(1)
 		go func() {
 			defer func() { <-sem; wg.Done() }()
-			r.pollOne(ctx, t)
+			job(i)
 		}()
 	}
 	wg.Wait()
 }
 
+// due reports whether a hook's time has come. Half a tick early counts: the runner
+// only looks every tick, so counting from the end of a poll would otherwise leave a
+// hook waiting for a whole extra tick.
 func (r *Runner) due(hook int64, now time.Time) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return !now.Before(r.later[hook])
+	return !now.Add(r.tick() / 2).Before(r.later[hook])
 }
 
-// createHooks gives each enabled workflow without one its hook. The Source's
-// Start runs outside any transaction; its cursor becomes the hook's floor too.
-func (r *Runner) createHooks(ctx context.Context) {
-	rows, err := r.store.q.ListWorkflowsWithoutHook(ctx)
+func (r *Runner) dueStart(workflow int64, now time.Time) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !now.Add(r.tick() / 2).Before(r.startLater[workflow])
+}
+
+// dropStaleHooks deletes the hook of each workflow whose trigger is no longer the one
+// the hook was made for. Its cursor and the occurrences it has seen belong to the old
+// trigger: the next turn starts a new hook, whose first cursor is its floor.
+func (r *Runner) dropStaleHooks(ctx context.Context) {
+	dropped, err := r.store.q.DeleteStaleHooks(ctx)
 	if err != nil {
-		r.Log.Error("list the workflows without a hook", "err", err)
+		r.Log.Error("drop the hooks whose trigger changed", "err", err)
 		return
 	}
-	for _, w := range rows {
-		h := Hook{WorkflowID: w.WorkflowID, Owner: w.OwnerID}
-		src, ok := r.source(w.Service.String, w.Action.String)
-		if !ok {
-			continue
-		}
-		if h.Settings, err = settings(w.Settings); err != nil {
-			r.Log.Error("read the trigger's settings", "workflow", w.WorkflowID, "err", err)
-			continue
-		}
-		cur, err := src.Start(ctx, h)
-		if err != nil || cur == "" {
-			r.Log.Error("start a hook", "workflow", w.WorkflowID, "err", errors.Join(err, emptyIf(cur == "", "no cursor")))
-			continue
-		}
-		// Written at once: a restart before the first occurrence would otherwise
-		// compute "now" again and skip what happened in between.
-		if _, err := r.store.q.CreateHook(ctx, store.CreateHookParams{WorkflowID: w.WorkflowID, Cursor: cur}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			r.Log.Error("create a hook", "workflow", w.WorkflowID, "err", err)
-		}
+	for _, workflow := range dropped {
+		r.Log.Info("the trigger changed, so its hook starts again", "workflow", workflow)
 	}
+}
+
+// startOne gives a workflow without one its hook. The Source's Start runs outside any
+// transaction; its cursor becomes the hook's floor too.
+func (r *Runner) startOne(ctx context.Context, w store.ListWorkflowsWithoutHookRow) {
+	src, ok := r.source(w.Service.String, w.Action.String)
+	if !ok {
+		return
+	}
+	h := Hook{WorkflowID: w.WorkflowID, Owner: w.OwnerID}
+	var err error
+	if h.Settings, err = settings(w.Settings); err != nil {
+		r.Log.Error("read the trigger's settings", "workflow", w.WorkflowID, "err", err)
+		r.mu.Lock()
+		r.startLater[w.WorkflowID] = time.Now().Add(maxBackoff)
+		r.mu.Unlock()
+		return
+	}
+	sctx, cancel := context.WithTimeout(ctx, r.Timeout)
+	defer cancel()
+	cur, err := src.Start(sctx, h)
+	if err == nil && cur == "" {
+		err = errors.New("no cursor")
+	}
+	if err != nil {
+		wait := r.failedIn(r.startLater, r.startFails, w.WorkflowID, err)
+		r.Log.Warn("start a hook", "workflow", w.WorkflowID, "retry_in", wait, "err", err)
+		return
+	}
+	// Written at once: a restart before the first occurrence would otherwise
+	// compute "now" again and skip what happened in between.
+	if _, err := r.store.q.CreateHook(ctx, store.CreateHookParams{
+		WorkflowID: w.WorkflowID, Cursor: cur, Fingerprint: w.Fingerprint,
+	}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		wait := r.failedIn(r.startLater, r.startFails, w.WorkflowID, err)
+		r.Log.Error("create a hook", "workflow", w.WorkflowID, "retry_in", wait, "err", err)
+		return
+	}
+	r.mu.Lock()
+	delete(r.startFails, w.WorkflowID)
+	delete(r.startLater, w.WorkflowID)
+	r.mu.Unlock()
 }
 
 func (r *Runner) pollOne(ctx context.Context, t store.ListPollTargetsRow) {
@@ -179,6 +249,7 @@ func (r *Runner) pollOne(ctx context.Context, t store.ListPollTargetsRow) {
 		r.later1(t.HookID, maxBackoff)
 		return
 	}
+	began := time.Now()
 	h := Hook{ID: t.HookID, WorkflowID: t.WorkflowID, Owner: t.OwnerID}
 	var err error
 	if h.Settings, err = settings(t.Settings); err != nil {
@@ -187,7 +258,7 @@ func (r *Runner) pollOne(ctx context.Context, t store.ListPollTargetsRow) {
 		return
 	}
 
-	pctx, cancel := context.WithTimeout(ctx, pollTimeout)
+	pctx, cancel := context.WithTimeout(ctx, r.Timeout)
 	defer cancel()
 	res, err := src.Poll(pctx, h, Cursor{Value: t.Cursor, Floor: t.Floor})
 	if err != nil {
@@ -214,22 +285,27 @@ func (r *Runner) pollOne(ctx context.Context, t store.ListPollTargetsRow) {
 	}
 	r.mu.Lock()
 	delete(r.fails, t.HookID)
-	r.later[t.HookID] = time.Now().Add(max(r.Interval, res.Wait))
+	// Counted from the start of the poll, so a slow one does not stretch the interval.
+	r.later[t.HookID] = began.Add(max(r.Interval, res.Wait))
 	r.mu.Unlock()
 }
 
 // failed schedules the next try of a hook that failed, with a doubling wait, or
 // the wait the service asked for, and returns it.
 func (r *Runner) failed(hook int64, err error) time.Duration {
+	return r.failedIn(r.later, r.fails, hook, err)
+}
+
+func (r *Runner) failedIn(later map[int64]time.Time, fails map[int64]int, id int64, err error) time.Duration {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.fails[hook]++
-	wait := backoff(r.Interval, r.fails[hook])
-	var later *RetryLater
-	if errors.As(err, &later) && later.After > 0 {
-		wait = later.After
+	fails[id]++
+	wait := backoff(r.Interval, fails[id])
+	var retry *RetryLater
+	if errors.As(err, &retry) && retry.After > 0 {
+		wait = retry.After
 	}
-	r.later[hook] = time.Now().Add(wait)
+	later[id] = time.Now().Add(wait)
 	return wait
 }
 

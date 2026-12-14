@@ -36,12 +36,13 @@ type ExternalIdentity struct {
 }
 
 type Hook struct {
-	ID         int64
-	WorkflowID int64
-	Cursor     string
-	Floor      string
-	PolledAt   pgtype.Timestamptz
-	CreatedAt  pgtype.Timestamptz
+	ID          int64
+	WorkflowID  int64
+	Cursor      string
+	Floor       string
+	PolledAt    pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+	Fingerprint string
 }
 
 type HookOccurrence struct {
