@@ -85,6 +85,36 @@ describe('renumbering', () => {
   })
 })
 
+describe('an open field', () => {
+  afterEach(cleanup)
+
+  it('shows the key paths a rename changed, and keeps them when typing goes on', async () => {
+    const b = useBuilder()
+    b.setComponent(b.draft.value.trigger.id, github.id)
+    const first = b.addReaction('main', 0)
+    b.setComponent(first.id, todoist.id)
+    const second = b.addReaction('main', 1)
+    b.setComponent(second.id, todoist.id)
+    b.setSetting(second.id, 'content', 'See {{ node_2.task_url }}')
+    render(BuilderForm, {
+      props: { builder: b, catalogue, connected: sampleConnected },
+      global: { plugins: [createAppI18n('en')] },
+    })
+    const user = userEvent.setup()
+    const cards = () =>
+      screen.getAllByRole('heading', { level: 3 }).map((h) => within(h).getByRole('button'))
+    await user.click(cards()[2]!)
+    await user.click(cards()[1]!)
+    await user.click(screen.getAllByRole('button', { name: 'Remove this step' })[0]!)
+
+    const input = screen.getAllByLabelText(/^Task/)[0] as HTMLInputElement
+    expect(second.settings.content).toBe('See {{ node_0.task_url }}')
+    expect(input.value).toBe('See {{ node_0.task_url }}')
+    await user.type(input, '!')
+    expect(second.settings.content).toBe('See {{ node_0.task_url }}!')
+  })
+})
+
 describe('the values a step uses', () => {
   const step = (settings: Record<string, string>) => ({ id: 's', component: '', settings })
 

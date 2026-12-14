@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@tanstack/vue-form'
-import { nextTick } from 'vue'
+import { nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatKeyPath } from './keyPath'
 import {
@@ -30,6 +30,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const form = useForm({ defaultValues: { ...props.step.settings } as Record<string, string> })
+
+// The builder renames the key paths in a step's settings when another step is added or
+// removed, so the form follows the settings it is given.
+watch(
+  () => ({ ...props.step.settings }),
+  (settings) => {
+    for (const [param, value] of Object.entries(settings)) {
+      if (form.getFieldValue(param) !== value) form.setFieldValue(param, value)
+    }
+  },
+)
 
 function fieldId(param: ParamDef) {
   return `${props.step.id}-${param.id}`
