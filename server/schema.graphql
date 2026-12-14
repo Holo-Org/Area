@@ -5,4 +5,155 @@ committed source the server is generated from.
 type Query {
   "The version of the running server."
   version: String!
+
+  """
+  The services AREA can watch or act in, with their Actions and REActions, and
+  the comparisons a condition offers. Readable without signing in, and the same
+  for everyone: it holds nothing about an account.
+  """
+  catalogue(locale: Locale! = EN): Catalogue!
+
+  """
+  The options of a parameter whose `lookedUp` is true, among those the signed-in
+  account could choose themselves, narrowed by `search`. `component` is the
+  identifier of an Action or REAction. Needs a signed-in account; `search` is at
+  most 200 characters and `first` between 1 and 100.
+  """
+  parameterOptions(
+    component: ID!
+    parameter: ID!
+    search: String! = ""
+    first: Int! = 50
+    locale: Locale! = EN
+  ): [Option!]!
+}
+
+"The languages the labels and descriptions of the catalogue come in."
+enum Locale {
+  EN
+  FR
+}
+
+"""
+The type of a value. A client that meets a kind it does not know shows the value
+as unsupported.
+"""
+enum Kind {
+  TEXT
+  LONG_TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  DATETIME
+  URL
+  CHOICE
+  FILE
+}
+
+"Whether a node publishes a key every time it runs, or only sometimes."
+enum Presence {
+  ALWAYS
+  MAYBE
+}
+
+"What a comparison takes after the key path."
+enum RightSide {
+  "Nothing."
+  NONE
+  "A literal of the key path's kind; for a URL or a long text, any text."
+  SAME_KIND
+  "One of the options the key path declares."
+  OPTION
+  "A number counted in one of the comparison's units."
+  AMOUNT
+}
+
+"What an amount is counted in."
+enum Unit {
+  DAYS
+  HOURS
+}
+
+type Catalogue {
+  services: [Service!]!
+  comparisons: [Comparison!]!
+}
+
+"""
+An outside product AREA can watch or act in. Identifiers are stable and never
+reused.
+"""
+type Service {
+  id: ID!
+  name: String!
+  description: String!
+  "Who grants the connection to link, such as `google`; null when none is needed."
+  provider: String
+  actions: [Action!]!
+  reactions: [REAction!]!
+}
+
+"A kind of thing happening in a service that a workflow waits for."
+type Action {
+  "The full identifier, such as `github.review_requested`."
+  id: ID!
+  name: String!
+  description: String!
+  parameters: [Parameter!]!
+  keys: [Key!]!
+}
+
+"A kind of task a workflow performs in a service."
+type REAction {
+  "The full identifier, such as `discord.post_message`."
+  id: ID!
+  name: String!
+  description: String!
+  parameters: [Parameter!]!
+  keys: [Key!]!
+}
+
+"A setting an Action or a REAction asks the owner of a workflow for."
+type Parameter {
+  "Unique within its Action or REAction."
+  id: ID!
+  label: String!
+  kind: Kind!
+  required: Boolean!
+  acceptsKeyPaths: Boolean!
+  "Decides where AREA sends content. It never accepts a key path."
+  destination: Boolean!
+  "The options a choice declares; empty for any other parameter and for a looked-up choice."
+  options: [Option!]!
+  "True when the options depend on the account and come from `parameterOptions`."
+  lookedUp: Boolean!
+}
+
+type Option {
+  value: String!
+  label: String!
+}
+
+"A value a node may publish for the nodes after it."
+type Key {
+  "Unique within its Action or REAction."
+  id: ID!
+  label: String!
+  kind: Kind!
+  presence: Presence!
+}
+
+"""
+One test a condition can make. A comparison on a missing value holds only if it
+is `any.is_absent` or one of the negations.
+"""
+type Comparison {
+  "Stable and never reused, such as `text.starts_with`."
+  id: ID!
+  label: String!
+  "The kinds of key path it applies to."
+  kinds: [Kind!]!
+  rightSide: RightSide!
+  "The units an amount is counted in; empty unless `rightSide` is AMOUNT."
+  units: [Unit!]!
 }
