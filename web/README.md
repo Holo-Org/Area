@@ -11,6 +11,7 @@ npm run build       # type-check, then build into dist/
 npm run lint        # ESLint, accessibility rules included
 npm run format      # rewrite every file with Prettier
 npm run check       # what a pull request must pass: format, lint, types and tests
+npm run check:capacitor  # fails when Capacitor is behind the newest 8.x
 ```
 
 ## Server
@@ -19,6 +20,29 @@ In development the client calls the API on its own origin, and Vite forwards `/g
 server at `http://127.0.0.1:8080`. Set `AREA_SERVER_URL`, in the shell or in `.env.local`, to point
 it somewhere else. The server needs no CORS for this.
 
+## Android
+
+The Android app is this client packaged with Capacitor 8. `android/` is the Gradle project; the web
+build is copied into it by `cap sync` and never committed.
+
+```sh
+npm run android:sync   # build dist/, then copy it into android/
+npm run android:run    # the same, then install and start it on an emulator or a phone
+```
+
+Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `android/` as is.
+
+- The app asks for the server's address on the options page and keeps it in `localStorage`
+  (`area.server`). An emulator reaches the host machine at `http://10.0.2.2:8080`.
+- An `http://` address outside loopback and private networks shows a warning: the password and the
+  session would cross the internet unencrypted. The APK still allows cleartext, since a server's
+  address cannot be listed in advance (#17).
+- Requests go through `CapacitorHttp`, so the server needs no CORS for the app (#17).
+- `minWebViewVersion` is 111, the Chrome version Vite builds for. On a phone whose WebView is older,
+  Capacitor loads `public/startup-error.html`, which asks for a WebView update, instead of a bundle
+  that would show a blank page (case 3). Without `server.errorPath` it would only log the problem.
+- `src/platform/` is the one place that asks whether the code runs in the app.
+
 ## Layout
 
 - `src/router/`: routes. Unknown paths show the not-found page, and `/profile` needs a session.
@@ -26,8 +50,17 @@ it somewhere else. The server needs no CORS for this.
   a test checks this.
 - `src/views/`: one component per route.
 - `src/components/`: shared components.
+- `src/builder/`: the workflow builder. `model.ts` mirrors `server/workflow` (a trigger, its reactions
+  and at most one condition ending in two branches), plus an id per step so a card keeps its place as
+  the list changes. Nodes are named as in a key path: `trigger`, then `node_2`, `node_3`; a condition
+  is not numbered, so both branches carry on from the same number. Removing the condition moves the
+  "If true" steps to the end of the main list and drops the "Otherwise" ones. Each card has its own
+  TanStack form, which reports every edit to the draft, the single source of truth. `sample.ts` is
+  a stand-in catalogue in English and French until T39 reads the server's `catalogue` query.
+- `src/platform/`: whether the code runs in the Android app.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.
+- `src/server/`: the server's address in the Android app, its checks and the cleartext warning.
 - `src/session/`: a stand-in session that accepts any email and password and keeps only the email in
   `sessionStorage`. The real log-in replaces it.
 - `src/theme/`: the light or dark theme. It follows the system until one is chosen on the options page.
@@ -41,6 +74,12 @@ made in the language selector is kept in `localStorage` (`area.locale`) and sets
 ## Routing
 
 The router uses HTML5 history, so whatever serves `dist/` must answer unknown paths with `index.html`.
+
+## Built and served
+
+The flake builds `dist/` as `.#web`, running the tests on the way, and `nix run` serves it with the API on
+`http://localhost:8080`. The page gets a Content-Security-Policy that allows no inline script or style and
+no `eval`. It is report-only for now, and the server logs each violation as `csp violation`.
 
 ## Rules the lint and tests hold
 

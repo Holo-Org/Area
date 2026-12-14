@@ -1,0 +1,49 @@
+{
+  lib,
+  buildNpmPackage,
+  importNpmLock,
+  nodejs_24,
+}:
+let
+  root = ../web;
+  package = lib.importJSON (root + "/package.json");
+in
+buildNpmPackage {
+  pname = "area-web";
+  inherit (package) version;
+
+  src = lib.fileset.toSource {
+    inherit root;
+    fileset = lib.fileset.difference root (
+      lib.fileset.unions (
+        map lib.fileset.maybeMissing [
+          (root + "/node_modules")
+          (root + "/dist")
+          (root + "/coverage")
+        ]
+      )
+    );
+  };
+
+  nodejs = nodejs_24;
+  npmDeps = importNpmLock {
+    inherit package;
+    packageLock = lib.importJSON (root + "/package-lock.json");
+  };
+  npmConfigHook = importNpmLock.npmConfigHook;
+
+  doCheck = true;
+  checkPhase = ''
+    runHook preCheck
+    npm test
+    runHook postCheck
+  '';
+
+  installPhase = ''
+    runHook preInstall
+    cp -r dist $out
+    runHook postInstall
+  '';
+
+  meta.description = "The AREA web client, built: the files the edge serves";
+}

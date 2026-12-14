@@ -15,7 +15,7 @@
 Hooks detect events with no client open: each polls its service with a persisted cursor, and an occurrence
 key `(hook, occurrence)` keeps an event from starting a workflow twice
 ([Do we adopt the hooks prototype's hybrid detection model?](https://github.com/Holo-Org/Area/issues/13)).
-They run outside the request cycle. The API answers both clients and serves the web client from its origin.
+They run outside the request cycle. The API answers both clients and shares its origin with the web client.
 The SYS-K8S feature, Nix variant, runs the server as several instances that keep answering when one is
 killed (`features.md`).
 

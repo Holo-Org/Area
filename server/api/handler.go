@@ -54,6 +54,7 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.
 	mux := http.NewServeMux()
 	mux.Handle("POST "+Path, noStore(withCaller(bodyCap(srv, MaxBodyBytes), o.trustedProxies)))
 	mux.Handle("GET "+Path, graphiQL("AREA", Path))
+	mux.Handle("POST "+ReportsPath, bodyCap(cspReports(log), MaxReportBytes))
 	return withRequestID(mux)
 }
 

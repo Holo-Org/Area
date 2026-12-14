@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import ServerAddressForm from '@/components/ServerAddressForm.vue'
+import { isNativeApp } from '@/platform'
 import { THEMES, useTheme, type Theme } from '@/theme'
 
 const { t } = useI18n()
 const theme = useTheme()
+const native = isNativeApp()
 
 const themeLabels: Record<Theme, 'options.light' | 'options.dark'> = {
   light: 'options.light',
@@ -21,6 +24,7 @@ const themeLabels: Record<Theme, 'options.light' | 'options.dark'> = {
         {{ t(themeLabels[value]) }}
       </label>
     </fieldset>
+    <ServerAddressForm v-if="native" />
   </section>
 </template>
 
