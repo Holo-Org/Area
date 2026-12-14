@@ -119,7 +119,7 @@ titlePage()
     </div>
   </header>
   <main id="main" ref="main" tabindex="-1">
-    <RouterView />
+    <RouterView :key="$route.path" />
   </main>
 </template>
 

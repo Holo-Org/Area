@@ -148,5 +148,80 @@
   },
   "form": {
     "summary": "Corrigez d'abord ce problème : | Corrigez d'abord ces {count} problèmes :"
+  },
+  "workflows": {
+    "name": "Nom",
+    "nameRequired": "Donnez un nom au workflow",
+    "save": "Enregistrer le workflow",
+    "notReady": "Ce workflow ne peut pas encore être enregistré : {count} problème est signalé sur les cartes. | Ce workflow ne peut pas encore être enregistré : {count} problèmes sont signalés sur les cartes.",
+    "editTitle": "Modifier « {name} »",
+    "missing": "Ce workflow n’existe pas",
+    "back": "Retour à vos workflows",
+    "saved": "« {name} » est enregistré.",
+    "savedOff": "« {name} » est enregistré. Il reste éteint tant que vous ne l’allumez pas.",
+    "empty": "Aucun workflow pour l’instant.",
+    "note": "Les workflows restent dans cet onglet tant que le serveur ne les enregistre pas.",
+    "card": {
+      "enabled": "Allumé",
+      "when": "Quand",
+      "then": "Alors",
+      "if": "Si",
+      "nothing": "rien",
+      "noRun": "Aucune exécution pour l’instant.",
+      "lastRun": "Dernière exécution {when} : {outcome}.",
+      "history": "Historique",
+      "historyNamed": "Historique de « {name} »",
+      "edit": "Modifier",
+      "editNamed": "Modifier « {name} »",
+      "delete": "Supprimer",
+      "deleteNamed": "Supprimer « {name} »",
+      "deleted": "« {name} » est supprimé."
+    },
+    "checks": {
+      "lastChecked": "Service vérifié pour la dernière fois {when}.",
+      "never": "Service pas encore vérifié.",
+      "now": "Vérifier maintenant",
+      "nothingNew": "Vérifié à l’instant : rien de nouveau."
+    },
+    "history": {
+      "title": "Historique de « {name} »",
+      "note": "Les exécutions sont simulées ici tant que le serveur n’exécute pas les workflows.",
+      "simulate": "Simuler un événement",
+      "maybeHint": "Laissez vide pour envoyer l’événement sans cette valeur.",
+      "failAt": "Faire échouer un service à",
+      "failNone": "Aucune étape",
+      "disabled": "Allumez le workflow pour l’exécuter.",
+      "run": "Exécuter",
+      "simulated": "Exécution terminée : {outcome}.",
+      "runs": "Exécutions",
+      "empty": "Aucune exécution pour l’instant.",
+      "outcomes": {
+        "completed": "Terminée",
+        "completedThen": "Terminée par « Si vrai »",
+        "completedElse": "Terminée par « Sinon »",
+        "stopped": "Arrêtée",
+        "failed": "Échouée"
+      },
+      "reasons": {
+        "missing": "Arrêtée à {node} : {value} manquait.",
+        "failed": "Échouée à {node} : {service} a renvoyé une erreur."
+      },
+      "connectives": {
+        "all": "Toutes ces comparaisons devaient être vraies",
+        "any": "Une de ces comparaisons devait être vraie"
+      },
+      "holds": "vraie",
+      "fails": "fausse",
+      "was": "la valeur était « {actual} »",
+      "wasMissing": "la valeur manquait",
+      "conditionNotReached": "Pas atteinte.",
+      "statuses": {
+        "done": "Faite",
+        "skipped": "Sautée : elle est sur l’autre branche",
+        "stopped": "Arrêtée ici : {value} manquait",
+        "failed": "Le service a renvoyé une erreur",
+        "notReached": "Pas atteinte"
+      }
+    }
   }
 }

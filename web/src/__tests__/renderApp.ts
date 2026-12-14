@@ -6,6 +6,7 @@ import { createAppRouter } from '@/router'
 import { createServerAddress } from '@/server'
 import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createAppTheme } from '@/theme'
+import { createWorkflowStore } from '@/workflows'
 
 export async function renderAt(
   path: string,
@@ -24,6 +25,7 @@ export async function renderAt(
         createAppI18n(locale),
         createAppTheme('light'),
         createServerAddress(),
+        createWorkflowStore(),
       ],
     },
   })

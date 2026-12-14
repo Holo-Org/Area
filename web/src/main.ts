@@ -8,6 +8,7 @@ import { createAppRouter } from './router'
 import { createServerAddress } from './server'
 import { createAppSession } from './session'
 import { createAppTheme } from './theme'
+import { createWorkflowStore } from './workflows'
 
 const session = createAppSession()
 const server = createServerAddress()
@@ -19,4 +20,5 @@ createApp(App)
   .use(createAppTheme())
   .use(server)
   .use(createAppApi({ address: server.address }))
+  .use(createWorkflowStore())
   .mount('#app')
