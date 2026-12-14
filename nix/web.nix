@@ -14,18 +14,22 @@ buildNpmPackage {
   inherit version;
 
   src = lib.fileset.toSource {
-    inherit root;
-    fileset = lib.fileset.difference root (
-      lib.fileset.unions (
-        map lib.fileset.maybeMissing [
-          (root + "/node_modules")
-          (root + "/dist")
-          (root + "/coverage")
-          (root + "/android")
-        ]
-      )
-    );
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../server/schema.graphql
+      (lib.fileset.difference root (
+        lib.fileset.unions (
+          map lib.fileset.maybeMissing [
+            (root + "/node_modules")
+            (root + "/dist")
+            (root + "/coverage")
+            (root + "/android")
+          ]
+        )
+      ))
+    ];
   };
+  sourceRoot = "source/web";
 
   nodejs = nodejs_24;
   npmDeps = importNpmLock {
