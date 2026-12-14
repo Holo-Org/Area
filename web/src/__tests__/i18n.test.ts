@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { initialLocale } from '@/i18n'
 import en from '@/i18n/locales/en.json'
-import fr from '@/i18n/locales/fr.json'
+
+const locales = Object.entries(
+  import.meta.glob<object>('@/i18n/locales/*.json', { eager: true, import: 'default' }),
+).map(([path, messages]) => [path.replace(/^.*\/(\w+)\.json$/, '$1'), messages] as const)
+const others = locales.filter(([code]) => code !== 'en')
 
 function leaves(messages: object): string[] {
   return Object.values(messages).flatMap((value) =>
@@ -37,14 +41,16 @@ describe('initialLocale', () => {
 })
 
 describe('translations', () => {
-  it('French has exactly the keys English has', () => {
-    expect(keyPaths(fr).sort()).toEqual(keyPaths(en).sort())
+  it('loads every locale file, English included', () => {
+    expect(locales.map(([code]) => code)).toContain('en')
+    expect(others.length).toBeGreaterThan(0)
   })
 
-  it.each([
-    ['English', en],
-    ['French', fr],
-  ])('%s messages are plain text', (_, messages) => {
+  it.each(others)('%s has exactly the keys English has', (_, messages) => {
+    expect(keyPaths(messages).sort()).toEqual(keyPaths(en).sort())
+  })
+
+  it.each(locales)('%s messages are plain text', (_, messages) => {
     for (const message of leaves(messages)) expect(message).not.toMatch(/[<>]/)
   })
 })
