@@ -14,10 +14,6 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
 }
 
-/**
- * The locale to start with: the user's saved choice, else the first supported language the
- * browser prefers, else English.
- */
 export function initialLocale(
   saved: string | null = localStorage.getItem(LOCALE_STORAGE_KEY),
   preferred: readonly string[] = navigator.languages ?? [navigator.language],
@@ -39,7 +35,6 @@ export function createAppI18n(locale: Locale = initialLocale()) {
   })
 }
 
-/** Keeps `<html lang>` in step, so that screen readers pronounce the page in the right language. */
 export function applyDocumentLocale(locale: Locale) {
   document.documentElement.lang = locale
 }

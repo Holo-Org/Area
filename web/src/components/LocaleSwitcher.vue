@@ -5,7 +5,6 @@ import { applyDocumentLocale, LOCALE_STORAGE_KEY, SUPPORTED_LOCALES, type Locale
 
 const { t, locale } = useI18n()
 
-// Each language is named in itself, so that a user who cannot read the current one still finds theirs.
 const names: Record<Locale, string> = { en: 'English', fr: 'Français' }
 
 watch(

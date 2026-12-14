@@ -41,7 +41,6 @@ describe('translations', () => {
     expect(keyPaths(fr).sort()).toEqual(keyPaths(en).sort())
   })
 
-  // Case 2, condition 3: a message is never HTML, so no translation can inject markup.
   it.each([
     ['English', en],
     ['French', fr],
