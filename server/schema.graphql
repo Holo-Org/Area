@@ -29,6 +29,76 @@ type Query {
     first: Int! = 50
     locale: Locale! = EN
   ): [Option!]!
+
+  "One of the signed-in account's workflows, or null when it owns none with this id."
+  workflow(id: ID!): Workflow
+
+  """
+  The signed-in account's workflows, oldest first. `first` is between 1 and 100,
+  and `after` is the id of the last workflow of the page before.
+  """
+  workflows(first: Int! = 50, after: ID): [Workflow!]!
+}
+
+"""
+A trigger, the reactions that follow it, and at most one condition that ends it
+in two branches.
+"""
+type Workflow {
+  id: ID!
+  name: String!
+  "Saving never enables a workflow, and leaves an enabled one enabled."
+  enabled: Boolean!
+  "The node running the Action the workflow waits for."
+  trigger: WorkflowNode!
+  """
+  Every reaction: those before the condition, then those of its THEN branch, then
+  those of its ELSE branch, each in the order they run.
+  """
+  reactions: [WorkflowNode!]!
+  condition: Condition
+}
+
+"A trigger or a reaction of a workflow."
+type WorkflowNode {
+  "The identifier of its Action or REAction in the catalogue."
+  component: ID!
+  "The branch of the condition the node is in; null for the trigger and before the condition."
+  branch: Branch
+  settings: [Setting!]!
+}
+
+"What the owner chose or typed for one parameter."
+type Setting {
+  parameter: ID!
+  value: String!
+  "The label a looked-up choice had when it was chosen; null for any other parameter."
+  label: String
+}
+
+type Condition {
+  connective: Connective!
+  comparisons: [ConditionComparison!]!
+}
+
+"One test of a condition."
+type ConditionComparison {
+  "Written alone, such as `{{ trigger.title }}`."
+  keyPath: String!
+  "The identifier of a comparison of the catalogue."
+  comparison: ID!
+  value: String
+}
+
+enum Branch {
+  THEN
+  ELSE
+}
+
+"Whether all the comparisons of a condition must hold, or any of them."
+enum Connective {
+  ALL
+  ANY
 }
 
 "The languages the labels and descriptions of the catalogue come in."
@@ -179,6 +249,121 @@ type Mutation {
 
   "Mails the signed-in account a new code, replacing the old one."
   resendConfirmation: ResendConfirmationResult!
+
+  """
+  Saves a new workflow, owned by the signed-in account and not enabled. Needs a
+  confirmed account.
+  """
+  createWorkflow(input: WorkflowInput!): CreateWorkflowResult!
+
+  """
+  Replaces the name and every node of one of the signed-in account's workflows.
+  Needs a confirmed account.
+  """
+  updateWorkflow(id: ID!, input: WorkflowInput!): UpdateWorkflowResult!
+}
+
+"""
+A workflow as its owner built it. It may be saved with required parameters still
+empty.
+"""
+input WorkflowInput {
+  "At most 100 characters once the spaces around it are removed, and not empty."
+  name: String!
+  trigger: NodeInput!
+  "The reactions before the condition, or all of them when there is none."
+  reactions: [NodeInput!]! = []
+  condition: ConditionInput
+}
+
+input NodeInput {
+  "The identifier of an Action for the trigger, of a REAction otherwise."
+  component: ID!
+  settings: [SettingInput!]! = []
+}
+
+input SettingInput {
+  parameter: ID!
+  value: String!
+  "Required with the value of a looked-up choice, and ignored for any other parameter."
+  label: String
+}
+
+input ConditionInput {
+  connective: Connective!
+  comparisons: [ComparisonInput!]!
+  then: [NodeInput!]! = []
+  else: [NodeInput!]! = []
+}
+
+input ComparisonInput {
+  keyPath: String!
+  comparison: ID!
+  value: String
+}
+
+union CreateWorkflowResult = WorkflowSaved | InvalidWorkflow
+
+union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
+
+type WorkflowSaved {
+  workflow: Workflow!
+}
+
+"Nothing was saved."
+type InvalidWorkflow {
+  "The rules the workflow breaks, the first 50 of them."
+  errors: [WorkflowError!]!
+}
+
+"One broken rule of a workflow."
+type WorkflowError {
+  code: WorkflowErrorCode!
+  """
+  Where, in the input: `name`, `trigger`, `reactions[1]`, `then[0]`, `else[2]` or
+  `condition`, followed by a dot and a parameter identifier, or by
+  `comparisons[i]` for a comparison. It is `workflow` for a rule about the
+  workflow as a whole.
+  """
+  path: String!
+  "An English fallback. Clients choose their own text from the code."
+  message: String!
+}
+
+"""
+The rule a workflow breaks. A client that meets a code it does not know shows the
+message.
+"""
+enum WorkflowErrorCode {
+  NAME_REQUIRED
+  NAME_TOO_LONG
+  INVALID_CHARACTER
+  UNKNOWN_COMPONENT
+  UNKNOWN_PARAMETER
+  DUPLICATE_PARAMETER
+  LABEL_REQUIRED
+  INVALID_KEY_PATH
+  KEY_PATH_NOT_ACCEPTED
+  NOT_UPSTREAM
+  UNKNOWN_KEY
+  KIND_MISMATCH
+  OPTIONAL_NOT_ALLOWED
+  COMPARISON_COUNT
+  UNKNOWN_CONNECTIVE
+  LEFT_SIDE
+  UNKNOWN_COMPARISON
+  COMPARISON_KIND
+  VALUE_REQUIRED
+  VALUE_NOT_ALLOWED
+  EMPTY_VALUE
+  BOTH_BRANCHES_EMPTY
+  NO_REACTION
+  TOO_MANY_NODES
+}
+
+"The signed-in account owns no workflow with this id."
+type WorkflowNotFound {
+  message: String!
 }
 
 type Account {

@@ -20,6 +20,9 @@ call_argument_directives_with_null: true
 skip_mod_tidy: true
 
 models:
+  Workflow:
+    model:
+      - area/server/graph/model.Workflow
   Int:
     model:
       - github.com/99designs/gqlgen/graphql.Int32

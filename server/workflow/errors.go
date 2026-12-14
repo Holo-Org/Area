@@ -9,6 +9,7 @@ type Code string
 const (
 	UnknownComponent   Code = "unknown_component"
 	UnknownParameter   Code = "unknown_parameter"
+	DuplicateParameter Code = "duplicate_parameter"
 	LabelRequired      Code = "label_required"
 	NameRequired       Code = "name_required"
 	NameTooLong        Code = "name_too_long"
@@ -31,6 +32,18 @@ const (
 	NoReaction         Code = "no_reaction"
 	TooManyNodes       Code = "too_many_nodes"
 )
+
+// Codes returns every Code.
+func Codes() []Code {
+	return []Code{
+		NameRequired, NameTooLong, InvalidCharacter,
+		UnknownComponent, UnknownParameter, DuplicateParameter, LabelRequired,
+		InvalidKeyPath, KeyPathNotAccepted, NotUpstream, UnknownKey, KindMismatch, OptionalNotAllowed,
+		ComparisonCount, UnknownConnective, LeftSide, UnknownComparison, ComparisonKind,
+		ValueRequired, ValueNotAllowed, EmptyValue,
+		BothBranchesEmpty, NoReaction, TooManyNodes,
+	}
+}
 
 // Error is one rejection. Path says where, relative to the workflow: "trigger",
 // "reactions[1]", "then[0]", "else[2]" or "condition", followed by a dot and a

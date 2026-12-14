@@ -30,6 +30,7 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 type ResolverRoot interface {
 	Mutation() MutationResolver
 	Query() QueryResolver
+	Workflow() WorkflowResolver
 }
 
 type DirectiveRoot struct {
@@ -72,6 +73,17 @@ type ComplexityRoot struct {
 		Units     func(childComplexity int) int
 	}
 
+	Condition struct {
+		Comparisons func(childComplexity int) int
+		Connective  func(childComplexity int) int
+	}
+
+	ConditionComparison struct {
+		Comparison func(childComplexity int) int
+		KeyPath    func(childComplexity int) int
+		Value      func(childComplexity int) int
+	}
+
 	ConfirmationSent struct {
 		Email func(childComplexity int) int
 	}
@@ -89,6 +101,10 @@ type ComplexityRoot struct {
 		Reason func(childComplexity int) int
 	}
 
+	InvalidWorkflow struct {
+		Errors func(childComplexity int) int
+	}
+
 	Key struct {
 		ID       func(childComplexity int) int
 		Kind     func(childComplexity int) int
@@ -98,10 +114,12 @@ type ComplexityRoot struct {
 
 	Mutation struct {
 		ConfirmEmail       func(childComplexity int, code string) int
+		CreateWorkflow     func(childComplexity int, input model.WorkflowInput) int
 		Register           func(childComplexity int, input model.RegisterInput) int
 		ResendConfirmation func(childComplexity int) int
 		SignIn             func(childComplexity int, input model.SignInInput) int
 		SignOut            func(childComplexity int) int
+		UpdateWorkflow     func(childComplexity int, id string, input model.WorkflowInput) int
 	}
 
 	Option struct {
@@ -125,6 +143,8 @@ type ComplexityRoot struct {
 		Me               func(childComplexity int) int
 		ParameterOptions func(childComplexity int, component string, parameter string, search string, first int32, locale model.Locale) int
 		Version          func(childComplexity int) int
+		Workflow         func(childComplexity int, id string) int
+		Workflows        func(childComplexity int, first int32, after *string) int
 	}
 
 	REAction struct {
@@ -152,6 +172,12 @@ type ComplexityRoot struct {
 		Reactions   func(childComplexity int) int
 	}
 
+	Setting struct {
+		Label     func(childComplexity int) int
+		Parameter func(childComplexity int) int
+		Value     func(childComplexity int) int
+	}
+
 	SignedIn struct {
 		Account func(childComplexity int) int
 		Token   func(childComplexity int) int
@@ -163,6 +189,35 @@ type ComplexityRoot struct {
 
 	UsernameTaken struct {
 		Message func(childComplexity int) int
+	}
+
+	Workflow struct {
+		Condition func(childComplexity int) int
+		Enabled   func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Name      func(childComplexity int) int
+		Reactions func(childComplexity int) int
+		Trigger   func(childComplexity int) int
+	}
+
+	WorkflowError struct {
+		Code    func(childComplexity int) int
+		Message func(childComplexity int) int
+		Path    func(childComplexity int) int
+	}
+
+	WorkflowNode struct {
+		Branch    func(childComplexity int) int
+		Component func(childComplexity int) int
+		Settings  func(childComplexity int) int
+	}
+
+	WorkflowNotFound struct {
+		Message func(childComplexity int) int
+	}
+
+	WorkflowSaved struct {
+		Workflow func(childComplexity int) int
 	}
 
 	WrongCode struct {
@@ -180,12 +235,21 @@ type MutationResolver interface {
 	SignOut(ctx context.Context) (bool, error)
 	ConfirmEmail(ctx context.Context, code string) (model.ConfirmEmailResult, error)
 	ResendConfirmation(ctx context.Context) (model.ResendConfirmationResult, error)
+	CreateWorkflow(ctx context.Context, input model.WorkflowInput) (model.CreateWorkflowResult, error)
+	UpdateWorkflow(ctx context.Context, id string, input model.WorkflowInput) (model.UpdateWorkflowResult, error)
 }
 type QueryResolver interface {
 	Version(ctx context.Context) (string, error)
 	Me(ctx context.Context) (*model.Account, error)
 	Catalogue(ctx context.Context, locale model.Locale) (*model.Catalogue, error)
 	ParameterOptions(ctx context.Context, component string, parameter string, search string, first int32, locale model.Locale) ([]*model.Option, error)
+	Workflow(ctx context.Context, id string) (*model.Workflow, error)
+	Workflows(ctx context.Context, first int32, after *string) ([]*model.Workflow, error)
+}
+type WorkflowResolver interface {
+	Trigger(ctx context.Context, obj *model.Workflow) (*model.WorkflowNode, error)
+	Reactions(ctx context.Context, obj *model.Workflow) ([]*model.WorkflowNode, error)
+	Condition(ctx context.Context, obj *model.Workflow) (*model.Condition, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -320,6 +384,38 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Comparison.Units(childComplexity), true
 
+	case "Condition.comparisons":
+		if e.ComplexityRoot.Condition.Comparisons == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Condition.Comparisons(childComplexity), true
+	case "Condition.connective":
+		if e.ComplexityRoot.Condition.Connective == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Condition.Connective(childComplexity), true
+
+	case "ConditionComparison.comparison":
+		if e.ComplexityRoot.ConditionComparison.Comparison == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConditionComparison.Comparison(childComplexity), true
+	case "ConditionComparison.keyPath":
+		if e.ComplexityRoot.ConditionComparison.KeyPath == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConditionComparison.KeyPath(childComplexity), true
+	case "ConditionComparison.value":
+		if e.ComplexityRoot.ConditionComparison.Value == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ConditionComparison.Value(childComplexity), true
+
 	case "ConfirmationSent.email":
 		if e.ComplexityRoot.ConfirmationSent.Email == nil {
 			break
@@ -353,6 +449,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.InvalidInput.Reason(childComplexity), true
+
+	case "InvalidWorkflow.errors":
+		if e.ComplexityRoot.InvalidWorkflow.Errors == nil {
+			break
+		}
+
+		return e.ComplexityRoot.InvalidWorkflow.Errors(childComplexity), true
 
 	case "Key.id":
 		if e.ComplexityRoot.Key.ID == nil {
@@ -390,6 +493,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.ConfirmEmail(childComplexity, args["code"].(string)), true
+	case "Mutation.createWorkflow":
+		if e.ComplexityRoot.Mutation.CreateWorkflow == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createWorkflow_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CreateWorkflow(childComplexity, args["input"].(model.WorkflowInput)), true
 	case "Mutation.register":
 		if e.ComplexityRoot.Mutation.Register == nil {
 			break
@@ -424,6 +538,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SignOut(childComplexity), true
+	case "Mutation.updateWorkflow":
+		if e.ComplexityRoot.Mutation.UpdateWorkflow == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateWorkflow_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UpdateWorkflow(childComplexity, args["id"].(string), args["input"].(model.WorkflowInput)), true
 
 	case "Option.label":
 		if e.ComplexityRoot.Option.Label == nil {
@@ -522,6 +647,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Version(childComplexity), true
+	case "Query.workflow":
+		if e.ComplexityRoot.Query.Workflow == nil {
+			break
+		}
+
+		args, err := ec.field_Query_workflow_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Workflow(childComplexity, args["id"].(string)), true
+	case "Query.workflows":
+		if e.ComplexityRoot.Query.Workflows == nil {
+			break
+		}
+
+		args, err := ec.field_Query_workflows_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Workflows(childComplexity, args["first"].(int32), args["after"].(*string)), true
 
 	case "REAction.description":
 		if e.ComplexityRoot.REAction.Description == nil {
@@ -605,6 +752,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Service.Reactions(childComplexity), true
 
+	case "Setting.label":
+		if e.ComplexityRoot.Setting.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Setting.Label(childComplexity), true
+	case "Setting.parameter":
+		if e.ComplexityRoot.Setting.Parameter == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Setting.Parameter(childComplexity), true
+	case "Setting.value":
+		if e.ComplexityRoot.Setting.Value == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Setting.Value(childComplexity), true
+
 	case "SignedIn.account":
 		if e.ComplexityRoot.SignedIn.Account == nil {
 			break
@@ -632,6 +798,95 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.UsernameTaken.Message(childComplexity), true
 
+	case "Workflow.condition":
+		if e.ComplexityRoot.Workflow.Condition == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.Condition(childComplexity), true
+	case "Workflow.enabled":
+		if e.ComplexityRoot.Workflow.Enabled == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.Enabled(childComplexity), true
+	case "Workflow.id":
+		if e.ComplexityRoot.Workflow.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.ID(childComplexity), true
+	case "Workflow.name":
+		if e.ComplexityRoot.Workflow.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.Name(childComplexity), true
+	case "Workflow.reactions":
+		if e.ComplexityRoot.Workflow.Reactions == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.Reactions(childComplexity), true
+	case "Workflow.trigger":
+		if e.ComplexityRoot.Workflow.Trigger == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.Trigger(childComplexity), true
+
+	case "WorkflowError.code":
+		if e.ComplexityRoot.WorkflowError.Code == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowError.Code(childComplexity), true
+	case "WorkflowError.message":
+		if e.ComplexityRoot.WorkflowError.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowError.Message(childComplexity), true
+	case "WorkflowError.path":
+		if e.ComplexityRoot.WorkflowError.Path == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowError.Path(childComplexity), true
+
+	case "WorkflowNode.branch":
+		if e.ComplexityRoot.WorkflowNode.Branch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowNode.Branch(childComplexity), true
+	case "WorkflowNode.component":
+		if e.ComplexityRoot.WorkflowNode.Component == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowNode.Component(childComplexity), true
+	case "WorkflowNode.settings":
+		if e.ComplexityRoot.WorkflowNode.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowNode.Settings(childComplexity), true
+
+	case "WorkflowNotFound.message":
+		if e.ComplexityRoot.WorkflowNotFound.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowNotFound.Message(childComplexity), true
+
+	case "WorkflowSaved.workflow":
+		if e.ComplexityRoot.WorkflowSaved.Workflow == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowSaved.Workflow(childComplexity), true
+
 	case "WrongCode.attemptsLeft":
 		if e.ComplexityRoot.WrongCode.AttemptsLeft == nil {
 			break
@@ -648,8 +903,13 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("ComparisonInput", ec.unmarshalInputComparisonInput),
+			graphql.NewInputUnmarshaler("ConditionInput", ec.unmarshalInputConditionInput),
+			graphql.NewInputUnmarshaler("NodeInput", ec.unmarshalInputNodeInput),
 			graphql.NewInputUnmarshaler("RegisterInput", ec.unmarshalInputRegisterInput),
+			graphql.NewInputUnmarshaler("SettingInput", ec.unmarshalInputSettingInput),
 			graphql.NewInputUnmarshaler("SignInInput", ec.unmarshalInputSignInInput),
+			graphql.NewInputUnmarshaler("WorkflowInput", ec.unmarshalInputWorkflowInput),
 		)
 	}
 	first := true
@@ -757,6 +1017,76 @@ type Query {
     first: Int! = 50
     locale: Locale! = EN
   ): [Option!]!
+
+  "One of the signed-in account's workflows, or null when it owns none with this id."
+  workflow(id: ID!): Workflow
+
+  """
+  The signed-in account's workflows, oldest first. ` + "`" + `first` + "`" + ` is between 1 and 100,
+  and ` + "`" + `after` + "`" + ` is the id of the last workflow of the page before.
+  """
+  workflows(first: Int! = 50, after: ID): [Workflow!]!
+}
+
+"""
+A trigger, the reactions that follow it, and at most one condition that ends it
+in two branches.
+"""
+type Workflow {
+  id: ID!
+  name: String!
+  "Saving never enables a workflow, and leaves an enabled one enabled."
+  enabled: Boolean!
+  "The node running the Action the workflow waits for."
+  trigger: WorkflowNode!
+  """
+  Every reaction: those before the condition, then those of its THEN branch, then
+  those of its ELSE branch, each in the order they run.
+  """
+  reactions: [WorkflowNode!]!
+  condition: Condition
+}
+
+"A trigger or a reaction of a workflow."
+type WorkflowNode {
+  "The identifier of its Action or REAction in the catalogue."
+  component: ID!
+  "The branch of the condition the node is in; null for the trigger and before the condition."
+  branch: Branch
+  settings: [Setting!]!
+}
+
+"What the owner chose or typed for one parameter."
+type Setting {
+  parameter: ID!
+  value: String!
+  "The label a looked-up choice had when it was chosen; null for any other parameter."
+  label: String
+}
+
+type Condition {
+  connective: Connective!
+  comparisons: [ConditionComparison!]!
+}
+
+"One test of a condition."
+type ConditionComparison {
+  "Written alone, such as ` + "`" + `{{ trigger.title }}` + "`" + `."
+  keyPath: String!
+  "The identifier of a comparison of the catalogue."
+  comparison: ID!
+  value: String
+}
+
+enum Branch {
+  THEN
+  ELSE
+}
+
+"Whether all the comparisons of a condition must hold, or any of them."
+enum Connective {
+  ALL
+  ANY
 }
 
 "The languages the labels and descriptions of the catalogue come in."
@@ -907,6 +1237,121 @@ type Mutation {
 
   "Mails the signed-in account a new code, replacing the old one."
   resendConfirmation: ResendConfirmationResult!
+
+  """
+  Saves a new workflow, owned by the signed-in account and not enabled. Needs a
+  confirmed account.
+  """
+  createWorkflow(input: WorkflowInput!): CreateWorkflowResult!
+
+  """
+  Replaces the name and every node of one of the signed-in account's workflows.
+  Needs a confirmed account.
+  """
+  updateWorkflow(id: ID!, input: WorkflowInput!): UpdateWorkflowResult!
+}
+
+"""
+A workflow as its owner built it. It may be saved with required parameters still
+empty.
+"""
+input WorkflowInput {
+  "At most 100 characters once the spaces around it are removed, and not empty."
+  name: String!
+  trigger: NodeInput!
+  "The reactions before the condition, or all of them when there is none."
+  reactions: [NodeInput!]! = []
+  condition: ConditionInput
+}
+
+input NodeInput {
+  "The identifier of an Action for the trigger, of a REAction otherwise."
+  component: ID!
+  settings: [SettingInput!]! = []
+}
+
+input SettingInput {
+  parameter: ID!
+  value: String!
+  "Required with the value of a looked-up choice, and ignored for any other parameter."
+  label: String
+}
+
+input ConditionInput {
+  connective: Connective!
+  comparisons: [ComparisonInput!]!
+  then: [NodeInput!]! = []
+  else: [NodeInput!]! = []
+}
+
+input ComparisonInput {
+  keyPath: String!
+  comparison: ID!
+  value: String
+}
+
+union CreateWorkflowResult = WorkflowSaved | InvalidWorkflow
+
+union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
+
+type WorkflowSaved {
+  workflow: Workflow!
+}
+
+"Nothing was saved."
+type InvalidWorkflow {
+  "The rules the workflow breaks, the first 50 of them."
+  errors: [WorkflowError!]!
+}
+
+"One broken rule of a workflow."
+type WorkflowError {
+  code: WorkflowErrorCode!
+  """
+  Where, in the input: ` + "`" + `name` + "`" + `, ` + "`" + `trigger` + "`" + `, ` + "`" + `reactions[1]` + "`" + `, ` + "`" + `then[0]` + "`" + `, ` + "`" + `else[2]` + "`" + ` or
+  ` + "`" + `condition` + "`" + `, followed by a dot and a parameter identifier, or by
+  ` + "`" + `comparisons[i]` + "`" + ` for a comparison. It is ` + "`" + `workflow` + "`" + ` for a rule about the
+  workflow as a whole.
+  """
+  path: String!
+  "An English fallback. Clients choose their own text from the code."
+  message: String!
+}
+
+"""
+The rule a workflow breaks. A client that meets a code it does not know shows the
+message.
+"""
+enum WorkflowErrorCode {
+  NAME_REQUIRED
+  NAME_TOO_LONG
+  INVALID_CHARACTER
+  UNKNOWN_COMPONENT
+  UNKNOWN_PARAMETER
+  DUPLICATE_PARAMETER
+  LABEL_REQUIRED
+  INVALID_KEY_PATH
+  KEY_PATH_NOT_ACCEPTED
+  NOT_UPSTREAM
+  UNKNOWN_KEY
+  KIND_MISMATCH
+  OPTIONAL_NOT_ALLOWED
+  COMPARISON_COUNT
+  UNKNOWN_CONNECTIVE
+  LEFT_SIDE
+  UNKNOWN_COMPARISON
+  COMPARISON_KIND
+  VALUE_REQUIRED
+  VALUE_NOT_ALLOWED
+  EMPTY_VALUE
+  BOTH_BRANCHES_EMPTY
+  NO_REACTION
+  TOO_MANY_NODES
+}
+
+"The signed-in account owns no workflow with this id."
+type WorkflowNotFound {
+  message: String!
 }
 
 type Account {
@@ -1075,6 +1520,28 @@ func (ec *executionContext) childFields_Comparison(ctx context.Context, field gr
 	return nil, fmt.Errorf("no field named %q was found under type Comparison", field.Name)
 }
 
+func (ec *executionContext) childFields_Condition(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "connective":
+		return ec.fieldContext_Condition_connective(ctx, field)
+	case "comparisons":
+		return ec.fieldContext_Condition_comparisons(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Condition", field.Name)
+}
+
+func (ec *executionContext) childFields_ConditionComparison(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "keyPath":
+		return ec.fieldContext_ConditionComparison_keyPath(ctx, field)
+	case "comparison":
+		return ec.fieldContext_ConditionComparison_comparison(ctx, field)
+	case "value":
+		return ec.fieldContext_ConditionComparison_value(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ConditionComparison", field.Name)
+}
+
 func (ec *executionContext) childFields_Key(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1153,6 +1620,60 @@ func (ec *executionContext) childFields_Service(ctx context.Context, field graph
 		return ec.fieldContext_Service_reactions(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Service", field.Name)
+}
+
+func (ec *executionContext) childFields_Setting(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "parameter":
+		return ec.fieldContext_Setting_parameter(ctx, field)
+	case "value":
+		return ec.fieldContext_Setting_value(ctx, field)
+	case "label":
+		return ec.fieldContext_Setting_label(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Setting", field.Name)
+}
+
+func (ec *executionContext) childFields_Workflow(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_Workflow_id(ctx, field)
+	case "name":
+		return ec.fieldContext_Workflow_name(ctx, field)
+	case "enabled":
+		return ec.fieldContext_Workflow_enabled(ctx, field)
+	case "trigger":
+		return ec.fieldContext_Workflow_trigger(ctx, field)
+	case "reactions":
+		return ec.fieldContext_Workflow_reactions(ctx, field)
+	case "condition":
+		return ec.fieldContext_Workflow_condition(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Workflow", field.Name)
+}
+
+func (ec *executionContext) childFields_WorkflowError(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "code":
+		return ec.fieldContext_WorkflowError_code(ctx, field)
+	case "path":
+		return ec.fieldContext_WorkflowError_path(ctx, field)
+	case "message":
+		return ec.fieldContext_WorkflowError_message(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WorkflowError", field.Name)
+}
+
+func (ec *executionContext) childFields_WorkflowNode(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "component":
+		return ec.fieldContext_WorkflowNode_component(ctx, field)
+	case "branch":
+		return ec.fieldContext_WorkflowNode_branch(ctx, field)
+	case "settings":
+		return ec.fieldContext_WorkflowNode_settings(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type WorkflowNode", field.Name)
 }
 
 func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1285,6 +1806,20 @@ func (ec *executionContext) field_Mutation_confirmEmail_args(ctx context.Context
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_createWorkflow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.WorkflowInput, error) {
+			return ec.unmarshalNWorkflowInput2areaᚋserverᚋgraphᚋmodelᚐWorkflowInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_register_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1310,6 +1845,28 @@ func (ec *executionContext) field_Mutation_signIn_args(ctx context.Context, rawA
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateWorkflow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.WorkflowInput, error) {
+			return ec.unmarshalNWorkflowInput2areaᚋserverᚋgraphᚋmodelᚐWorkflowInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg1
 	return args, nil
 }
 
@@ -1384,6 +1941,42 @@ func (ec *executionContext) field_Query_parameterOptions_args(ctx context.Contex
 		return nil, err
 	}
 	args["locale"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_workflow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_workflows_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (int32, error) {
+			return ec.unmarshalNInt2int32(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "after",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOID2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["after"] = arg1
 	return args, nil
 }
 
@@ -1920,6 +2513,130 @@ func (ec *executionContext) fieldContext_Comparison_units(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Comparison", field, false, false, "Unit")
 }
 
+func (ec *executionContext) _Condition_connective(ctx context.Context, field graphql.CollectedField, obj *model.Condition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Condition_connective(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Connective, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Connective) graphql.Marshaler {
+			return ec.marshalNConnective2areaᚋserverᚋgraphᚋmodelᚐConnective(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Condition_connective(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Condition", field, false, false, "Connective")
+}
+
+func (ec *executionContext) _Condition_comparisons(ctx context.Context, field graphql.CollectedField, obj *model.Condition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Condition_comparisons(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Comparisons, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.ConditionComparison) graphql.Marshaler {
+			return ec.marshalNConditionComparison2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐConditionComparisonᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Condition_comparisons(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Condition",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ConditionComparison(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ConditionComparison_keyPath(ctx context.Context, field graphql.CollectedField, obj *model.ConditionComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConditionComparison_keyPath(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.KeyPath, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ConditionComparison_keyPath(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConditionComparison", field, false, false, "String")
+}
+
+func (ec *executionContext) _ConditionComparison_comparison(ctx context.Context, field graphql.CollectedField, obj *model.ConditionComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConditionComparison_comparison(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Comparison, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ConditionComparison_comparison(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConditionComparison", field, false, false, "ID")
+}
+
+func (ec *executionContext) _ConditionComparison_value(ctx context.Context, field graphql.CollectedField, obj *model.ConditionComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ConditionComparison_value(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Value, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ConditionComparison_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ConditionComparison", field, false, false, "String")
+}
+
 func (ec *executionContext) _ConfirmationSent_email(ctx context.Context, field graphql.CollectedField, obj *model.ConfirmationSent) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2042,6 +2759,38 @@ func (ec *executionContext) _InvalidInput_reason(ctx context.Context, field grap
 }
 func (ec *executionContext) fieldContext_InvalidInput_reason(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("InvalidInput", field, false, false, "InputReason")
+}
+
+func (ec *executionContext) _InvalidWorkflow_errors(ctx context.Context, field graphql.CollectedField, obj *model.InvalidWorkflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_InvalidWorkflow_errors(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Errors, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.WorkflowError) graphql.Marshaler {
+			return ec.marshalNWorkflowError2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowErrorᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_InvalidWorkflow_errors(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "InvalidWorkflow",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WorkflowError(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _Key_id(ctx context.Context, field graphql.CollectedField, obj *model.Key) (ret graphql.Marshaler) {
@@ -2312,6 +3061,94 @@ func (ec *executionContext) _Mutation_resendConfirmation(ctx context.Context, fi
 }
 func (ec *executionContext) fieldContext_Mutation_resendConfirmation(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Mutation", field, true, true, "ResendConfirmationResult")
+}
+
+func (ec *executionContext) _Mutation_createWorkflow(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_createWorkflow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CreateWorkflow(ctx, fc.Args["input"].(model.WorkflowInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.CreateWorkflowResult) graphql.Marshaler {
+			return ec.marshalNCreateWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐCreateWorkflowResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_createWorkflow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type CreateWorkflowResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createWorkflow_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateWorkflow(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_updateWorkflow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UpdateWorkflow(ctx, fc.Args["id"].(string), fc.Args["input"].(model.WorkflowInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.UpdateWorkflowResult) graphql.Marshaler {
+			return ec.marshalNUpdateWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐUpdateWorkflowResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_updateWorkflow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type UpdateWorkflowResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateWorkflow_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _Option_value(ctx context.Context, field graphql.CollectedField, obj *model.Option) (ret graphql.Marshaler) {
@@ -2690,6 +3527,94 @@ func (ec *executionContext) fieldContext_Query_parameterOptions(ctx context.Cont
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_parameterOptions_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_workflow(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_workflow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Workflow(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Workflow) graphql.Marshaler {
+			return ec.marshalOWorkflow2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflow(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_workflow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Workflow(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_workflow_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_workflows(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_workflows(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Workflows(ctx, fc.Args["first"].(int32), fc.Args["after"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.Workflow) graphql.Marshaler {
+			return ec.marshalNWorkflow2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_workflows(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Workflow(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_workflows_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -3107,6 +4032,75 @@ func (ec *executionContext) fieldContext_Service_reactions(_ context.Context, fi
 	return fc, nil
 }
 
+func (ec *executionContext) _Setting_parameter(ctx context.Context, field graphql.CollectedField, obj *model.Setting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Setting_parameter(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Parameter, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Setting_parameter(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Setting", field, false, false, "ID")
+}
+
+func (ec *executionContext) _Setting_value(ctx context.Context, field graphql.CollectedField, obj *model.Setting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Setting_value(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Value, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Setting_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Setting", field, false, false, "String")
+}
+
+func (ec *executionContext) _Setting_label(ctx context.Context, field graphql.CollectedField, obj *model.Setting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Setting_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Setting_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Setting", field, false, false, "String")
+}
+
 func (ec *executionContext) _SignedIn_token(ctx context.Context, field graphql.CollectedField, obj *model.SignedIn) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3206,6 +4200,373 @@ func (ec *executionContext) _UsernameTaken_message(ctx context.Context, field gr
 }
 func (ec *executionContext) fieldContext_UsernameTaken_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("UsernameTaken", field, false, false, "String")
+}
+
+func (ec *executionContext) _Workflow_id(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Workflow", field, false, false, "ID")
+}
+
+func (ec *executionContext) _Workflow_name(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Workflow", field, false, false, "String")
+}
+
+func (ec *executionContext) _Workflow_enabled(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_enabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Workflow", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Workflow_trigger(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_trigger(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Workflow().Trigger(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.WorkflowNode) graphql.Marshaler {
+			return ec.marshalNWorkflowNode2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowNode(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_trigger(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Workflow",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WorkflowNode(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Workflow_reactions(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_reactions(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Workflow().Reactions(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.WorkflowNode) graphql.Marshaler {
+			return ec.marshalNWorkflowNode2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowNodeᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_reactions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Workflow",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_WorkflowNode(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Workflow_condition(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_condition(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Workflow().Condition(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Condition) graphql.Marshaler {
+			return ec.marshalOCondition2ᚖareaᚋserverᚋgraphᚋmodelᚐCondition(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_condition(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Workflow",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Condition(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _WorkflowError_code(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowError) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowError_code(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Code, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.WorkflowErrorCode) graphql.Marshaler {
+			return ec.marshalNWorkflowErrorCode2areaᚋserverᚋgraphᚋmodelᚐWorkflowErrorCode(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowError_code(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowError", field, false, false, "WorkflowErrorCode")
+}
+
+func (ec *executionContext) _WorkflowError_path(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowError) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowError_path(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Path, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowError_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowError", field, false, false, "String")
+}
+
+func (ec *executionContext) _WorkflowError_message(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowError) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowError_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowError_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowError", field, false, false, "String")
+}
+
+func (ec *executionContext) _WorkflowNode_component(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowNode_component(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Component, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowNode_component(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowNode", field, false, false, "ID")
+}
+
+func (ec *executionContext) _WorkflowNode_branch(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowNode_branch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Branch, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Branch) graphql.Marshaler {
+			return ec.marshalOBranch2ᚖareaᚋserverᚋgraphᚋmodelᚐBranch(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowNode_branch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowNode", field, false, false, "Branch")
+}
+
+func (ec *executionContext) _WorkflowNode_settings(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowNode_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.Setting) graphql.Marshaler {
+			return ec.marshalNSetting2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐSettingᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowNode_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "WorkflowNode",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Setting(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _WorkflowNotFound_message(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowNotFound) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowNotFound_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowNotFound_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowNotFound", field, false, false, "String")
+}
+
+func (ec *executionContext) _WorkflowSaved_workflow(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowSaved) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowSaved_workflow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Workflow, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Workflow) graphql.Marshaler {
+			return ec.marshalNWorkflow2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflow(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowSaved_workflow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "WorkflowSaved",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Workflow(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _WrongCode_attemptsLeft(ctx context.Context, field graphql.CollectedField, obj *model.WrongCode) (ret graphql.Marshaler) {
@@ -4304,6 +5665,185 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputComparisonInput(ctx context.Context, obj any) (model.ComparisonInput, error) {
+	var it model.ComparisonInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"keyPath", "comparison", "value"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "keyPath":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("keyPath"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.KeyPath = data
+		case "comparison":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("comparison"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Comparison = data
+		case "value":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("value"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Value = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalComparisonInput unmarshals raw into the ComparisonInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalComparisonInput(ctx context.Context, raw any) (model.ComparisonInput, error) {
+	var out model.ComparisonInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ComparisonInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputConditionInput(ctx context.Context, obj any) (model.ConditionInput, error) {
+	var it model.ConditionInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["then"]; !present {
+		asMap["then"] = []any{}
+	}
+	if _, present := asMap["else"]; !present {
+		asMap["else"] = []any{}
+	}
+
+	fieldsInOrder := [...]string{"connective", "comparisons", "then", "else"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "connective":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("connective"))
+			data, err := ec.unmarshalNConnective2areaᚋserverᚋgraphᚋmodelᚐConnective(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Connective = data
+		case "comparisons":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("comparisons"))
+			data, err := ec.unmarshalNComparisonInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐComparisonInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Comparisons = data
+		case "then":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("then"))
+			data, err := ec.unmarshalNNodeInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐNodeInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Then = data
+		case "else":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("else"))
+			data, err := ec.unmarshalNNodeInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐNodeInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Else = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalConditionInput unmarshals raw into the ConditionInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalConditionInput(ctx context.Context, raw any) (model.ConditionInput, error) {
+	var out model.ConditionInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ConditionInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputNodeInput(ctx context.Context, obj any) (model.NodeInput, error) {
+	var it model.NodeInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["settings"]; !present {
+		asMap["settings"] = []any{}
+	}
+
+	fieldsInOrder := [...]string{"component", "settings"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "component":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("component"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Component = data
+		case "settings":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("settings"))
+			data, err := ec.unmarshalNSettingInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐSettingInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Settings = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalNodeInput unmarshals raw into the NodeInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalNodeInput(ctx context.Context, raw any) (model.NodeInput, error) {
+	var out model.NodeInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "NodeInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputRegisterInput(ctx context.Context, obj any) (model.RegisterInput, error) {
 	var it model.RegisterInput
 	if obj == nil {
@@ -4360,6 +5900,62 @@ func UnmarshalRegisterInput(ctx context.Context, raw any) (model.RegisterInput, 
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputSettingInput(ctx context.Context, obj any) (model.SettingInput, error) {
+	var it model.SettingInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"parameter", "value", "label"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "parameter":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("parameter"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Parameter = data
+		case "value":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("value"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Value = data
+		case "label":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("label"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Label = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSettingInput unmarshals raw into the SettingInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSettingInput(ctx context.Context, raw any) (model.SettingInput, error) {
+	var out model.SettingInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SettingInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputSignInInput(ctx context.Context, obj any) (model.SignInInput, error) {
 	var it model.SignInInput
 	if obj == nil {
@@ -4409,6 +6005,73 @@ func UnmarshalSignInInput(ctx context.Context, raw any) (model.SignInInput, erro
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputWorkflowInput(ctx context.Context, obj any) (model.WorkflowInput, error) {
+	var it model.WorkflowInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["reactions"]; !present {
+		asMap["reactions"] = []any{}
+	}
+
+	fieldsInOrder := [...]string{"name", "trigger", "reactions", "condition"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "trigger":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("trigger"))
+			data, err := ec.unmarshalNNodeInput2ᚖareaᚋserverᚋgraphᚋmodelᚐNodeInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Trigger = data
+		case "reactions":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("reactions"))
+			data, err := ec.unmarshalNNodeInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐNodeInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Reactions = data
+		case "condition":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("condition"))
+			data, err := ec.unmarshalOConditionInput2ᚖareaᚋserverᚋgraphᚋmodelᚐConditionInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Condition = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalWorkflowInput unmarshals raw into the WorkflowInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalWorkflowInput(ctx context.Context, raw any) (model.WorkflowInput, error) {
+	var out model.WorkflowInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "WorkflowInput", raw, &out)
+	return out, err
+}
+
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -4443,6 +6106,33 @@ func (ec *executionContext) _ConfirmEmailResult(ctx context.Context, sel ast.Sel
 			return typedObj
 		} else {
 			panic(fmt.Errorf("unexpected type %T; non-generated variants of ConfirmEmailResult must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
+func (ec *executionContext) _CreateWorkflowResult(ctx context.Context, sel ast.SelectionSet, obj model.CreateWorkflowResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.WorkflowSaved:
+		return ec._WorkflowSaved(ctx, sel, &obj)
+	case *model.WorkflowSaved:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowSaved(ctx, sel, obj)
+	case model.InvalidWorkflow:
+		return ec._InvalidWorkflow(ctx, sel, &obj)
+	case *model.InvalidWorkflow:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._InvalidWorkflow(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of CreateWorkflowResult must implement graphql.Marshaler", obj))
 		}
 	}
 }
@@ -4566,6 +6256,40 @@ func (ec *executionContext) _SignInResult(ctx context.Context, sel ast.Selection
 			return typedObj
 		} else {
 			panic(fmt.Errorf("unexpected type %T; non-generated variants of SignInResult must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
+func (ec *executionContext) _UpdateWorkflowResult(ctx context.Context, sel ast.SelectionSet, obj model.UpdateWorkflowResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.WorkflowSaved:
+		return ec._WorkflowSaved(ctx, sel, &obj)
+	case *model.WorkflowSaved:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowSaved(ctx, sel, obj)
+	case model.WorkflowNotFound:
+		return ec._WorkflowNotFound(ctx, sel, &obj)
+	case *model.WorkflowNotFound:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowNotFound(ctx, sel, obj)
+	case model.InvalidWorkflow:
+		return ec._InvalidWorkflow(ctx, sel, &obj)
+	case *model.InvalidWorkflow:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._InvalidWorkflow(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of UpdateWorkflowResult must implement graphql.Marshaler", obj))
 		}
 	}
 }
@@ -4832,6 +6556,87 @@ func (ec *executionContext) _Comparison(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var conditionImplementors = []string{"Condition"}
+
+func (ec *executionContext) _Condition(ctx context.Context, sel ast.SelectionSet, obj *model.Condition) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, conditionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Condition")
+		case "connective":
+			out.Values[i] = ec._Condition_connective(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "comparisons":
+			out.Values[i] = ec._Condition_comparisons(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var conditionComparisonImplementors = []string{"ConditionComparison"}
+
+func (ec *executionContext) _ConditionComparison(ctx context.Context, sel ast.SelectionSet, obj *model.ConditionComparison) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, conditionComparisonImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ConditionComparison")
+		case "keyPath":
+			out.Values[i] = ec._ConditionComparison_keyPath(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "comparison":
+			out.Values[i] = ec._ConditionComparison_comparison(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "value":
+			out.Values[i] = ec._ConditionComparison_value(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var confirmationSentImplementors = []string{"ConfirmationSent", "ResendConfirmationResult"}
 
 func (ec *executionContext) _ConfirmationSent(ctx context.Context, sel ast.SelectionSet, obj *model.ConfirmationSent) graphql.Marshaler {
@@ -4969,6 +6774,39 @@ func (ec *executionContext) _InvalidInput(ctx context.Context, sel ast.Selection
 	return out
 }
 
+var invalidWorkflowImplementors = []string{"InvalidWorkflow", "CreateWorkflowResult", "UpdateWorkflowResult"}
+
+func (ec *executionContext) _InvalidWorkflow(ctx context.Context, sel ast.SelectionSet, obj *model.InvalidWorkflow) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, invalidWorkflowImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("InvalidWorkflow")
+		case "errors":
+			out.Values[i] = ec._InvalidWorkflow_errors(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var keyImplementors = []string{"Key"}
 
 func (ec *executionContext) _Key(ctx context.Context, sel ast.SelectionSet, obj *model.Key) graphql.Marshaler {
@@ -5067,6 +6905,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "resendConfirmation":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_resendConfirmation(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createWorkflow":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createWorkflow(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateWorkflow":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateWorkflow(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -5236,6 +7088,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_parameterOptions(ctx, field)
+				})
+		case "workflow":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_workflow(ctx, field)
+				})
+		case "workflows":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_workflows(ctx, field)
 				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
@@ -5445,6 +7309,49 @@ func (ec *executionContext) _Service(ctx context.Context, sel ast.SelectionSet, 
 	return out
 }
 
+var settingImplementors = []string{"Setting"}
+
+func (ec *executionContext) _Setting(ctx context.Context, sel ast.SelectionSet, obj *model.Setting) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, settingImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Setting")
+		case "parameter":
+			out.Values[i] = ec._Setting_parameter(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "value":
+			out.Values[i] = ec._Setting_value(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "label":
+			out.Values[i] = ec._Setting_label(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var signedInImplementors = []string{"SignedIn", "SignInResult"}
 
 func (ec *executionContext) _SignedIn(ctx context.Context, sel ast.SelectionSet, obj *model.SignedIn) graphql.Marshaler {
@@ -5529,6 +7436,219 @@ func (ec *executionContext) _UsernameTaken(ctx context.Context, sel ast.Selectio
 			out.Values[i] = graphql.MarshalString("UsernameTaken")
 		case "message":
 			out.Values[i] = ec._UsernameTaken_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var workflowImplementors = []string{"Workflow"}
+
+func (ec *executionContext) _Workflow(ctx context.Context, sel ast.SelectionSet, obj *model.Workflow) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Workflow")
+		case "id":
+			out.Values[i] = ec._Workflow_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "name":
+			out.Values[i] = ec._Workflow_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "enabled":
+			out.Values[i] = ec._Workflow_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "trigger":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Workflow_trigger(ctx, field, obj)
+				})
+		case "reactions":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Workflow_reactions(ctx, field, obj)
+				})
+		case "condition":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Workflow_condition(ctx, field, obj)
+				})
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var workflowErrorImplementors = []string{"WorkflowError"}
+
+func (ec *executionContext) _WorkflowError(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowError) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowErrorImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WorkflowError")
+		case "code":
+			out.Values[i] = ec._WorkflowError_code(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "path":
+			out.Values[i] = ec._WorkflowError_path(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._WorkflowError_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var workflowNodeImplementors = []string{"WorkflowNode"}
+
+func (ec *executionContext) _WorkflowNode(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowNode) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowNodeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WorkflowNode")
+		case "component":
+			out.Values[i] = ec._WorkflowNode_component(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "branch":
+			out.Values[i] = ec._WorkflowNode_branch(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "settings":
+			out.Values[i] = ec._WorkflowNode_settings(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var workflowNotFoundImplementors = []string{"WorkflowNotFound", "UpdateWorkflowResult"}
+
+func (ec *executionContext) _WorkflowNotFound(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowNotFound) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowNotFoundImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WorkflowNotFound")
+		case "message":
+			out.Values[i] = ec._WorkflowNotFound_message(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var workflowSavedImplementors = []string{"WorkflowSaved", "CreateWorkflowResult", "UpdateWorkflowResult"}
+
+func (ec *executionContext) _WorkflowSaved(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowSaved) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowSavedImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WorkflowSaved")
+		case "workflow":
+			out.Values[i] = ec._WorkflowSaved_workflow(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -6022,12 +8142,73 @@ func (ec *executionContext) marshalNComparison2ᚖareaᚋserverᚋgraphᚋmodel�
 	return ec._Comparison(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNComparisonInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐComparisonInputᚄ(ctx context.Context, v any) ([]*model.ComparisonInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.ComparisonInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNComparisonInput2ᚖareaᚋserverᚋgraphᚋmodelᚐComparisonInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalNComparisonInput2ᚖareaᚋserverᚋgraphᚋmodelᚐComparisonInput(ctx context.Context, v any) (*model.ComparisonInput, error) {
+	res, err := ec.unmarshalInputComparisonInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNConditionComparison2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐConditionComparisonᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ConditionComparison) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNConditionComparison2ᚖareaᚋserverᚋgraphᚋmodelᚐConditionComparison(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNConditionComparison2ᚖareaᚋserverᚋgraphᚋmodelᚐConditionComparison(ctx context.Context, sel ast.SelectionSet, v *model.ConditionComparison) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ConditionComparison!")
+		return graphql.Null
+	}
+	return ec._ConditionComparison(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNConfirmEmailResult2areaᚋserverᚋgraphᚋmodelᚐConfirmEmailResult(ctx context.Context, sel ast.SelectionSet, v model.ConfirmEmailResult) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "ConfirmEmailResult!")
 		return graphql.Null
 	}
 	return ec._ConfirmEmailResult(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNConnective2areaᚋserverᚋgraphᚋmodelᚐConnective(ctx context.Context, v any) (model.Connective, error) {
+	var res model.Connective
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNConnective2areaᚋserverᚋgraphᚋmodelᚐConnective(ctx context.Context, sel ast.SelectionSet, v model.Connective) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNCreateWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐCreateWorkflowResult(ctx context.Context, sel ast.SelectionSet, v model.CreateWorkflowResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "CreateWorkflowResult!")
+		return graphql.Null
+	}
+	return ec._CreateWorkflowResult(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
@@ -6150,6 +8331,25 @@ func (ec *executionContext) unmarshalNLocale2areaᚋserverᚋgraphᚋmodelᚐLoc
 
 func (ec *executionContext) marshalNLocale2areaᚋserverᚋgraphᚋmodelᚐLocale(ctx context.Context, sel ast.SelectionSet, v model.Locale) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) unmarshalNNodeInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐNodeInputᚄ(ctx context.Context, v any) ([]*model.NodeInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.NodeInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNNodeInput2ᚖareaᚋserverᚋgraphᚋmodelᚐNodeInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalNNodeInput2ᚖareaᚋserverᚋgraphᚋmodelᚐNodeInput(ctx context.Context, v any) (*model.NodeInput, error) {
+	res, err := ec.unmarshalInputNodeInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) marshalNOption2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐOptionᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Option) graphql.Marshaler {
@@ -6289,6 +8489,49 @@ func (ec *executionContext) marshalNService2ᚖareaᚋserverᚋgraphᚋmodelᚐS
 	return ec._Service(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNSetting2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐSettingᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Setting) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSetting2ᚖareaᚋserverᚋgraphᚋmodelᚐSetting(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSetting2ᚖareaᚋserverᚋgraphᚋmodelᚐSetting(ctx context.Context, sel ast.SelectionSet, v *model.Setting) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Setting!")
+		return graphql.Null
+	}
+	return ec._Setting(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNSettingInput2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐSettingInputᚄ(ctx context.Context, v any) ([]*model.SettingInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.SettingInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNSettingInput2ᚖareaᚋserverᚋgraphᚋmodelᚐSettingInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalNSettingInput2ᚖareaᚋserverᚋgraphᚋmodelᚐSettingInput(ctx context.Context, v any) (*model.SettingInput, error) {
+	res, err := ec.unmarshalInputSettingInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNSignInInput2areaᚋserverᚋgraphᚋmodelᚐSignInInput(ctx context.Context, v any) (model.SignInInput, error) {
 	res, err := ec.unmarshalInputSignInInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -6354,6 +8597,101 @@ func (ec *executionContext) marshalNUnit2ᚕareaᚋserverᚋgraphᚋmodelᚐUnit
 	}
 
 	return ret
+}
+
+func (ec *executionContext) marshalNUpdateWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐUpdateWorkflowResult(ctx context.Context, sel ast.SelectionSet, v model.UpdateWorkflowResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "UpdateWorkflowResult!")
+		return graphql.Null
+	}
+	return ec._UpdateWorkflowResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWorkflow2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Workflow) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWorkflow2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflow(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWorkflow2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflow(ctx context.Context, sel ast.SelectionSet, v *model.Workflow) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Workflow!")
+		return graphql.Null
+	}
+	return ec._Workflow(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNWorkflowError2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowErrorᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.WorkflowError) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWorkflowError2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowError(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWorkflowError2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowError(ctx context.Context, sel ast.SelectionSet, v *model.WorkflowError) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WorkflowError!")
+		return graphql.Null
+	}
+	return ec._WorkflowError(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNWorkflowErrorCode2areaᚋserverᚋgraphᚋmodelᚐWorkflowErrorCode(ctx context.Context, v any) (model.WorkflowErrorCode, error) {
+	var res model.WorkflowErrorCode
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWorkflowErrorCode2areaᚋserverᚋgraphᚋmodelᚐWorkflowErrorCode(ctx context.Context, sel ast.SelectionSet, v model.WorkflowErrorCode) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNWorkflowInput2areaᚋserverᚋgraphᚋmodelᚐWorkflowInput(ctx context.Context, v any) (model.WorkflowInput, error) {
+	res, err := ec.unmarshalInputWorkflowInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNWorkflowNode2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowNodeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.WorkflowNode) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNWorkflowNode2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowNode(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNWorkflowNode2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflowNode(ctx context.Context, sel ast.SelectionSet, v *model.WorkflowNode) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "WorkflowNode!")
+		return graphql.Null
+	}
+	return ec._WorkflowNode(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalN__Directive2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirective(ctx context.Context, sel ast.SelectionSet, v introspection.Directive) graphql.Marshaler {
@@ -6535,6 +8873,55 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
+func (ec *executionContext) unmarshalOBranch2ᚖareaᚋserverᚋgraphᚋmodelᚐBranch(ctx context.Context, v any) (*model.Branch, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.Branch)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOBranch2ᚖareaᚋserverᚋgraphᚋmodelᚐBranch(ctx context.Context, sel ast.SelectionSet, v *model.Branch) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOCondition2ᚖareaᚋserverᚋgraphᚋmodelᚐCondition(ctx context.Context, sel ast.SelectionSet, v *model.Condition) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Condition(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOConditionInput2ᚖareaᚋserverᚋgraphᚋmodelᚐConditionInput(ctx context.Context, v any) (*model.ConditionInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputConditionInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOID2ᚖstring(ctx context.Context, v any) (*string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalID(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOID2ᚖstring(ctx context.Context, sel ast.SelectionSet, v *string) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalID(*v)
+	return res
+}
+
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v any) (*string, error) {
 	if v == nil {
 		return nil, nil
@@ -6551,6 +8938,13 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	_ = ctx
 	res := graphql.MarshalString(*v)
 	return res
+}
+
+func (ec *executionContext) marshalOWorkflow2ᚖareaᚋserverᚋgraphᚋmodelᚐWorkflow(ctx context.Context, sel ast.SelectionSet, v *model.Workflow) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Workflow(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {

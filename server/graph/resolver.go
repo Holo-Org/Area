@@ -5,6 +5,7 @@ import (
 
 	"area/server/accounts"
 	"area/server/catalogue"
+	"area/server/workflowstore"
 )
 
 // This file will not be regenerated automatically.
@@ -19,6 +20,9 @@ type Resolver struct {
 	Accounts *accounts.Service
 
 	Registry *catalogue.Registry
+
+	// WorkflowStore serves the workflow operations. Nil in tests that do not use them.
+	WorkflowStore *workflowstore.Service
 
 	// Owner is the account the request is signed in as. While it is nil, the
 	// queries that need an account refuse every request.
