@@ -39,6 +39,17 @@
     {
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
 
+      packages = forEachSystem (
+        pkgs:
+        let
+          server = pkgs.callPackage ./nix/server.nix { };
+        in
+        {
+          inherit server;
+          default = server;
+        }
+      );
+
       devShells = forEachSystem (
         pkgs:
         import ./nix/shells.nix {
