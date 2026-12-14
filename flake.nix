@@ -46,6 +46,7 @@
         let
           server = pkgs.callPackage ./nix/server.nix { inherit version; };
           web = pkgs.callPackage ./nix/web.nix { inherit version; };
+          apk = pkgs.callPackage ./nix/apk.nix { inherit version web; };
           area-db = pkgs.callPackage ./nix/database { };
           area = pkgs.callPackage ./nix/area.nix { inherit area-db server web; };
         in
@@ -53,6 +54,7 @@
           inherit
             server
             web
+            apk
             area
             area-db
             ;
@@ -74,6 +76,16 @@
           program = lib.getExe (pkgs.callPackage ./nix/database { });
           meta.description = "Start PostgreSQL 18 for this workspace and apply the migrations";
         };
+
+        sign-apk = {
+          type = "app";
+          program = lib.getExe (
+            pkgs.callPackage ./nix/sign-apk.nix {
+              inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) apk;
+            }
+          );
+          meta.description = "Sign the AREA APK with the release key, outside the build";
+        };
       });
 
       checks = forEachSystem (
@@ -84,6 +96,8 @@
           toolchain = self.devShells.${pkgs.stdenv.hostPlatform.system}.database;
         }
         // {
+          inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) apk;
+
           edge = pkgs.callPackage ./nix/edge-check.nix {
             inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) area-db server web;
           };

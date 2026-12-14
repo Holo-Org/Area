@@ -21,6 +21,7 @@ buildNpmPackage {
           (root + "/node_modules")
           (root + "/dist")
           (root + "/coverage")
+          (root + "/android")
         ]
       )
     );
