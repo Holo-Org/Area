@@ -15,6 +15,9 @@
 //	AREA_SMTP_FROM       the sender of those mails; default area@<AREA_SMTP_HOST>
 //	AREA_TRUSTED_PROXIES how many reverse proxies stand in front of the server;
 //	                     default 0, so X-Forwarded-For is ignored
+//	AREA_GITHUB_TOKEN    with AREA_GITHUB_REPOSITORIES (a comma separated list of
+//	                     owner/name), offers the GitHub trigger in the catalogue.
+//	                     The hook runner reads the same two variables
 package main
 
 import (
@@ -92,7 +95,13 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
-	registry, err := catalogue.New(github.Service())
+	// Services whose connector is not configured are not offered, since a workflow
+	// built on one would never run.
+	var services []catalogue.Service
+	if github.Configured(os.Getenv) {
+		services = append(services, github.Service())
+	}
+	registry, err := catalogue.New(services...)
 	if err != nil {
 		return err
 	}

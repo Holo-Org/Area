@@ -20,7 +20,7 @@ func TestLiveAgainstGitHub(t *testing.T) {
 	if token == "" || repo == "" {
 		t.Skip("set AREA_GITHUB_TOKEN and AREA_GITHUB_TEST_REPO")
 	}
-	a := &ReviewRequested{Client: NewClient(token)}
+	a := &ReviewRequested{Client: NewClient(token), Repositories: []string{repo}}
 	h := hooks.Hook{Settings: map[string]string{"repository": repo}}
 	v, err := a.Start(context.Background(), h)
 	if err != nil {

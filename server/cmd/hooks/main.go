@@ -5,9 +5,12 @@
 // It reads these environment variables:
 //
 //	AREA_DATABASE_URL        how to reach PostgreSQL, as the role area_app; required
-//	AREA_GITHUB_TOKEN        a personal access token that reads the issues of the
-//	                         watched repositories; without it GitHub triggers are
-//	                         skipped (replaced by delegated tokens in T57)
+//	AREA_GITHUB_TOKEN        a fine-grained, read-only token for the repositories
+//	                         below; without it GitHub triggers are skipped
+//	                         (replaced by delegated tokens in T57)
+//	AREA_GITHUB_REPOSITORIES the repositories a workflow may watch, as a comma
+//	                         separated list of owner/name; the token serves every
+//	                         account, so any other repository is refused
 //	AREA_HOOKS_POLL_INTERVAL how often each hook is polled, as a Go duration such
 //	                         as "30s"; default 60s
 package main

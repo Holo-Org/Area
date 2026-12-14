@@ -3,7 +3,10 @@
 //
 // Until delegated tokens exist (T57) the connector uses one personal token read
 // from configuration outside the repository. It is sent only to GitHub, and no
-// error or log line this package produces contains it.
+// error or log line this package produces contains it. Use a fine-grained token that
+// can only read the repositories the demo needs, and list those in
+// AREA_GITHUB_REPOSITORIES: the token serves every account, so a workflow may only
+// watch a repository on that list.
 package github
 
 import (
@@ -29,8 +32,13 @@ const (
 	apiVersion   = "2022-11-28"
 	maxBody      = 8 << 20
 	perPage      = 100
+	minPerPage   = 5
 	defaultRetry = time.Minute
 )
+
+// errTooLarge is a page that does not fit in maxBody. The caller can ask for
+// smaller pages: it is not a failure of GitHub.
+var errTooLarge = errors.New("github: a page of events is larger than the connector reads")
 
 // Client is the part of GitHub's REST API the connector reads. The zero value is
 // not usable: build one with NewClient.
@@ -52,6 +60,34 @@ func NewClient(token string) *Client {
 		Now:     time.Now,
 		token:   token,
 	}
+}
+
+// The environment variables that switch the connector on. Both are read outside the
+// repository: the token is a secret, and the list says what it may be used for.
+const (
+	TokenVariable        = "AREA_GITHUB_TOKEN"
+	RepositoriesVariable = "AREA_GITHUB_REPOSITORIES"
+)
+
+// Configured reports whether the connector has what it needs: a token, and the
+// repositories it may read with it.
+func Configured(getenv func(string) string) bool {
+	return getenv(TokenVariable) != "" && strings.TrimSpace(getenv(RepositoriesVariable)) != ""
+}
+
+// ParseRepositories reads a comma-separated list of "owner/name".
+func ParseRepositories(list string) ([]string, error) {
+	var repos []string
+	for _, item := range strings.Split(list, ",") {
+		if item = strings.TrimSpace(item); item == "" {
+			continue
+		}
+		if err := CheckRepository(item); err != nil {
+			return nil, err
+		}
+		repos = append(repos, item)
+	}
+	return repos, nil
 }
 
 // repo is "owner/name": one path segment each, as GitHub allows them.
@@ -123,9 +159,12 @@ func (c *Client) events(ctx context.Context, repo string, n, size int, etag stri
 		return page{}, fmt.Errorf("github: reading the events of %s: %w", repo, err)
 	}
 	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
 	if err != nil {
 		return page{}, fmt.Errorf("github: reading the events of %s: %w", repo, err)
+	}
+	if len(body) > maxBody {
+		return page{}, errTooLarge
 	}
 
 	p := page{ETag: res.Header.Get("ETag"), PollInterval: seconds(res.Header.Get("X-Poll-Interval"))}

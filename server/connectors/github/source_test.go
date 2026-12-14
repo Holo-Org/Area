@@ -1,10 +1,12 @@
 package github
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,6 +19,9 @@ import (
 	"area/server/catalogue"
 	"area/server/hooks"
 )
+
+// repos is what the connector may watch in the tests: the repository of hook().
+var repos = []string{"o/r"}
 
 // fakeGitHub serves the issue events of one repository, newest first, as GitHub
 // does: pages, an ETag of the first page and 304 when it still matches.
@@ -168,7 +173,7 @@ func keys(r hooks.Result) []string {
 
 func TestAReviewRequestIsOneOccurrenceKeyedByItsEventId(t *testing.T) {
 	f := newFake(t, fixture(t)...)
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	// The fixture is all before the hook: nothing of it is an occurrence.
 	if r := poll(t, a, &c); len(r.Occurrences) != 0 {
@@ -201,7 +206,7 @@ func TestAReviewRequestIsOneOccurrenceKeyedByItsEventId(t *testing.T) {
 
 func TestOnlyReviewRequestsOnPullRequestsAreOccurrences(t *testing.T) {
 	f := newFake(t, ev(10, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	f.add(ev(11, t0, "review_request_removed", "ada", true))
 	f.add(ev(12, t0.Add(time.Second), "closed", nil, true))
@@ -214,7 +219,7 @@ func TestOnlyReviewRequestsOnPullRequestsAreOccurrences(t *testing.T) {
 
 func TestANullReviewerIsNotPublished(t *testing.T) {
 	f := newFake(t, ev(10, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	// A request for a team's review carries a requested_team and a null reviewer.
 	team := ev(11, t0, "review_requested", nil, true)
@@ -236,7 +241,7 @@ func TestANullReviewerIsNotPublished(t *testing.T) {
 func TestANewHookSeesOnlyWhatHappensFromNow(t *testing.T) {
 	// Every event of the fixture is a review request from before the hook.
 	f := newFake(t, fixture(t)...)
-	a := &ReviewRequested{Client: f.client(), Overlap: 24 * 365 * time.Hour} // an overlap reaching far back
+	a := &ReviewRequested{Repositories: repos, Client: f.client(), Overlap: 24 * 365 * time.Hour} // an overlap reaching far back
 	c := start(t, a)
 	if r := poll(t, a, &c); len(r.Occurrences) != 0 {
 		t.Fatalf("a new hook started on %v, which it never saw happen", keys(r))
@@ -245,7 +250,7 @@ func TestANewHookSeesOnlyWhatHappensFromNow(t *testing.T) {
 
 func TestTheOverlapCatchesALateEventOnceAndSaysSo(t *testing.T) {
 	f := newFake(t, ev(10, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client(), Overlap: 2 * time.Minute}
+	a := &ReviewRequested{Repositories: repos, Client: f.client(), Overlap: 2 * time.Minute}
 	c := start(t, a)
 	f.add(ev(20, t0, "review_requested", "ada", true))
 	if got := keys(poll(t, a, &c)); len(got) != 1 {
@@ -273,7 +278,7 @@ func TestTheOverlapCatchesALateEventOnceAndSaysSo(t *testing.T) {
 
 func TestAnEventOlderThanTheOverlapIsNotReadAgain(t *testing.T) {
 	f := newFake(t, ev(10, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client(), Overlap: time.Minute}
+	a := &ReviewRequested{Repositories: repos, Client: f.client(), Overlap: time.Minute}
 	c := start(t, a)
 	f.add(ev(20, t0, "review_requested", "ada", true))
 	poll(t, a, &c)
@@ -291,7 +296,7 @@ func TestAnEventOlderThanTheOverlapIsNotReadAgain(t *testing.T) {
 
 func TestAnUnchangedRepositoryIsAskedWithItsETagAndAnswers304(t *testing.T) {
 	f := newFake(t, ev(10, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	f.add(ev(11, t0, "review_requested", "ada", true))
 	poll(t, a, &c) // 200: remembers the ETag
@@ -314,7 +319,7 @@ func TestAnUnchangedRepositoryIsAskedWithItsETagAndAnswers304(t *testing.T) {
 func TestXPollIntervalIsPassedToTheRunner(t *testing.T) {
 	f := newFake(t, ev(10, t0, "labeled", nil, true))
 	f.poll = "90"
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	if r := poll(t, a, &c); r.Wait != 90*time.Second {
 		t.Fatalf("Wait = %v, want 1m30s", r.Wait)
@@ -349,7 +354,7 @@ func TestAServiceThatAsksToWaitMakesARetryLater(t *testing.T) {
 			f.status, f.headers = tc.status, tc.headers
 			cl := f.client()
 			cl.Now = func() time.Time { return now }
-			a := &ReviewRequested{Client: cl}
+			a := &ReviewRequested{Repositories: repos, Client: cl}
 			_, err := a.Poll(context.Background(), hook(), hooks.Cursor{Value: cursor{}.String(), Floor: cursor{}.String()})
 			var later *hooks.RetryLater
 			switch {
@@ -370,7 +375,7 @@ func TestErrorsNameTheProblemAndNeverTheToken(t *testing.T) {
 	for _, status := range []int{401, 404, 500} {
 		f := newFake(t)
 		f.status = status
-		a := &ReviewRequested{Client: f.client()}
+		a := &ReviewRequested{Repositories: repos, Client: f.client()}
 		_, err := a.Poll(context.Background(), hook(), hooks.Cursor{Value: cursor{}.String(), Floor: cursor{}.String()})
 		if err == nil {
 			t.Fatalf("%d: no error", status)
@@ -381,7 +386,7 @@ func TestErrorsNameTheProblemAndNeverTheToken(t *testing.T) {
 	}
 	f := newFake(t)
 	f.status = 401
-	_, err := (&ReviewRequested{Client: f.client()}).Poll(context.Background(), hook(), hooks.Cursor{Value: "{}", Floor: "{}"})
+	_, err := (&ReviewRequested{Repositories: repos, Client: f.client()}).Poll(context.Background(), hook(), hooks.Cursor{Value: "{}", Floor: "{}"})
 	if err == nil || !strings.Contains(err.Error(), "token") {
 		t.Errorf("a 401 must say the token was refused, got %v", err)
 	}
@@ -389,7 +394,7 @@ func TestErrorsNameTheProblemAndNeverTheToken(t *testing.T) {
 
 func TestTheTokenIsSentToGitHubAsABearer(t *testing.T) {
 	f := newFake(t, ev(10, t0, "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	start(t, a)
 	if len(f.auths) == 0 || f.auths[0] != "Bearer secret-token" {
 		t.Fatalf("Authorization = %q", f.auths)
@@ -398,7 +403,7 @@ func TestTheTokenIsSentToGitHubAsABearer(t *testing.T) {
 
 func TestARepositoryThatIsNotOwnerSlashNameNeverReachesGitHub(t *testing.T) {
 	f := newFake(t)
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	for _, repo := range []string{"", "o", "o/r/extra", "o/../x", "../r", "o/r?x=1", "o/r#f", "o /r", "http://evil/x", "/o/r", "o/.", "o/.."} {
 		h := hook()
 		h.Settings["repository"] = repo
@@ -421,7 +426,7 @@ func TestARepositoryThatIsNotOwnerSlashNameNeverReachesGitHub(t *testing.T) {
 
 func TestManyEventsAreReadAcrossPagesAndTheOldestOfThemAreNotLostWithinTheLimit(t *testing.T) {
 	f := newFake(t, ev(1, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
 	const n = 250
 	for i := 0; i < n; i++ {
@@ -443,8 +448,13 @@ func TestManyEventsAreReadAcrossPagesAndTheOldestOfThemAreNotLostWithinTheLimit(
 
 func TestEachOccurrenceMovesTheCursorNoFurtherThanItself(t *testing.T) {
 	f := newFake(t, ev(1, t0.Add(-time.Hour), "labeled", nil, true))
-	a := &ReviewRequested{Client: f.client()}
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
 	c := start(t, a)
+	// A first poll leaves an ETag in the cursor, as every later poll finds it.
+	poll(t, a, &c)
+	if before, _ := parse(c.Value); before.ETag == "" {
+		t.Fatal("the cursor holds no ETag after a poll, so the check below would prove nothing")
+	}
 	f.add(ev(10, t0, "review_requested", "ada", true))
 	f.add(ev(20, t0.Add(time.Second), "review_requested", "bob", true))
 	r := poll(t, a, &c)
@@ -515,4 +525,125 @@ func issueOf(title, link string) (i struct {
 		HTMLURL string `json:"html_url"`
 	}{HTMLURL: link}
 	return
+}
+
+func TestAWorkflowMayOnlyWatchTheRepositoriesTheServerLists(t *testing.T) {
+	f := newFake(t, ev(1, t0, "labeled", nil, true))
+	h := func(repo string) hooks.Hook {
+		return hooks.Hook{ID: 1, WorkflowID: 1, Owner: 1, Settings: map[string]string{"repository": repo}}
+	}
+	for _, c := range []struct {
+		name  string
+		list  []string
+		repo  string
+		reads bool
+	}{
+		{"a listed repository", []string{"o/r"}, "o/r", true},
+		{"a listed one, in another case", []string{"Holo-Org/Playground"}, "holo-org/playground", true},
+		{"one of several", []string{"a/b", "o/r"}, "o/r", true},
+		{"a private repository the token happens to read", []string{"o/r"}, "o/private", false},
+		{"the same name under another owner", []string{"o/r"}, "x/r", false},
+		{"no list at all", nil, "o/r", false},
+	} {
+		before := f.count()
+		a := &ReviewRequested{Client: f.client(), Repositories: c.list}
+		_, startErr := a.Start(context.Background(), h(c.repo))
+		_, pollErr := a.Poll(context.Background(), h(c.repo), hooks.Cursor{Value: "{}", Floor: "{}"})
+		if c.reads {
+			if startErr != nil || pollErr != nil {
+				t.Errorf("%s: refused: %v, %v", c.name, startErr, pollErr)
+			}
+			continue
+		}
+		if startErr == nil || pollErr == nil {
+			t.Errorf("%s: read", c.name)
+		}
+		if n := f.count() - before; n != 0 {
+			t.Errorf("%s: %d requests went to GitHub with the token", c.name, n)
+		}
+	}
+}
+
+func TestTheRepositoriesAreReadFromTheEnvironment(t *testing.T) {
+	got, err := ParseRepositories(" Holo-Org/Area, o/r ,,")
+	if err != nil || len(got) != 2 || got[0] != "Holo-Org/Area" || got[1] != "o/r" {
+		t.Errorf("ParseRepositories = %v, %v", got, err)
+	}
+	if _, err := ParseRepositories("o/r, https://github.com/o/r"); err == nil {
+		t.Error("a URL was taken for a repository")
+	}
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	for _, c := range []struct {
+		env  map[string]string
+		want bool
+	}{
+		{map[string]string{TokenVariable: "t", RepositoriesVariable: "o/r"}, true},
+		{map[string]string{TokenVariable: "t"}, false},
+		{map[string]string{RepositoriesVariable: "o/r"}, false},
+		{map[string]string{TokenVariable: "t", RepositoriesVariable: " "}, false},
+		{nil, false},
+	} {
+		if got := Configured(env(c.env)); got != c.want {
+			t.Errorf("Configured(%v) = %v, want %v", c.env, got, c.want)
+		}
+	}
+}
+
+func TestAPageTooLargeToReadIsAskedAgainInSmallerPages(t *testing.T) {
+	f := newFake(t, ev(1, t0.Add(-time.Hour), "labeled", nil, true))
+	a := &ReviewRequested{Repositories: repos, Client: f.client()}
+	c := start(t, a)
+	const n = 60
+	for i := 0; i < n; i++ {
+		e := ev(int64(100+i), t0.Add(time.Duration(i)*time.Second), "review_requested", "ada", true)
+		e["body"] = strings.Repeat("x", 150_000) // 60 of them are over 8 MiB, 50 are not
+		f.add(e)
+	}
+	r := poll(t, a, &c)
+	if len(r.Occurrences) != n {
+		t.Fatalf("read %d occurrences, want %d: the poll must not stay blocked on a page it cannot read", len(r.Occurrences), n)
+	}
+	for i, o := range r.Occurrences {
+		if want := strconv.Itoa(100 + i); o.Key != want {
+			t.Fatalf("occurrence %d is %s, want %s", i, o.Key, want)
+		}
+	}
+	// What cannot be read at any size is an error, not a silent gap.
+	big := newFake(t, ev(1, t0.Add(-time.Hour), "labeled", nil, true))
+	b := &ReviewRequested{Repositories: repos, Client: big.client()}
+	bc := start(t, b)
+	for i := 0; i < 3; i++ {
+		e := ev(int64(100+i), t0.Add(time.Duration(i)*time.Second), "review_requested", "ada", true)
+		e["body"] = strings.Repeat("x", 9<<20)
+		big.add(e)
+	}
+	if _, err := b.Poll(context.Background(), hook(), bc); err == nil {
+		t.Error("a poll that cannot read even the smallest page returned no error")
+	}
+}
+
+func TestEventsPastTheLimitAreLostWithAWarning(t *testing.T) {
+	f := newFake(t, ev(1, t0.Add(-time.Hour), "labeled", nil, true))
+	var out bytes.Buffer
+	a := &ReviewRequested{Repositories: repos, Client: f.client(), MaxPages: 2, Log: slog.New(slog.NewTextHandler(&out, nil))}
+	c := start(t, a)
+	for i := 0; i < 250; i++ {
+		f.add(ev(int64(100+i), t0.Add(time.Duration(i)*time.Second), "review_requested", "ada", true))
+	}
+	r := poll(t, a, &c)
+	if len(r.Occurrences) != 200 {
+		t.Fatalf("read %d occurrences, want the 200 of two pages", len(r.Occurrences))
+	}
+	if !strings.Contains(out.String(), "the oldest are lost") || !strings.Contains(out.String(), "o/r") {
+		t.Errorf("no warning that events were lost, the log says %q", out.String())
+	}
+
+	out.Reset()
+	quiet := &ReviewRequested{Repositories: repos, Client: f.client(), MaxPages: 10, Log: slog.New(slog.NewTextHandler(&out, nil))}
+	qc := start(t, quiet)
+	f.add(ev(900, t0.Add(time.Hour), "review_requested", "ada", true))
+	poll(t, quiet, &qc)
+	if out.Len() != 0 {
+		t.Errorf("a poll within the limit logged %q", out.String())
+	}
 }
