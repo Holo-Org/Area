@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { isOneOf } from '@/utils/isOneOf'
 import en from './locales/en.json'
 import fr from './locales/fr.json'
 
@@ -11,7 +12,7 @@ export const DEFAULT_LOCALE: Locale = 'en'
 export const LOCALE_STORAGE_KEY = 'area.locale'
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+  return isOneOf(SUPPORTED_LOCALES, value)
 }
 
 export function initialLocale(

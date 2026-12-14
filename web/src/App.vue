@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import { loginRoute } from '@/router'
 import { useSession } from '@/session'
 
 const { t } = useI18n()
@@ -55,16 +56,10 @@ const session = useSession()
           </svg>
         </RouterLink>
         <template v-else>
-          <RouterLink
-            :to="{ name: 'login', query: { mode: 'signup' } }"
-            class="button button-primary"
-          >
+          <RouterLink :to="loginRoute('signup')" class="button button-primary">
             {{ t('nav.signUp') }}
           </RouterLink>
-          <RouterLink
-            :to="{ name: 'login', query: { mode: 'login' } }"
-            class="button button-secondary"
-          >
+          <RouterLink :to="loginRoute('login')" class="button button-secondary">
             {{ t('nav.logIn') }}
           </RouterLink>
         </template>

@@ -1,4 +1,5 @@
 import { inject, ref, watch, type App, type InjectionKey, type Ref } from 'vue'
+import { isOneOf } from '@/utils/isOneOf'
 
 export const THEMES = ['light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
@@ -8,7 +9,7 @@ export const THEME_STORAGE_KEY = 'area.theme'
 const THEME_KEY: InjectionKey<Ref<Theme>> = Symbol('theme')
 
 export function isTheme(value: unknown): value is Theme {
-  return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
+  return isOneOf(THEMES, value)
 }
 
 export function initialTheme(

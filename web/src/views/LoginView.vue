@@ -8,6 +8,7 @@ import {
   unmetPasswordRules,
   type PasswordRule,
 } from '@/security/password'
+import { loginRoute, type LoginMode } from '@/router'
 import { useSession } from '@/session'
 
 const { t } = useI18n()
@@ -15,13 +16,13 @@ const route = useRoute()
 const router = useRouter()
 const session = useSession()
 
-const isSignUp = computed(() => route.query.mode === 'signup')
+const isSignUp = computed(() => route.query.mode === ('signup' satisfies LoginMode))
 const email = ref('')
 const password = ref('')
 const passwordInput = ref<HTMLInputElement>()
 
 const unmetRules = computed(() => unmetPasswordRules(password.value))
-const ruleLabels: Record<PasswordRule, string> = {
+const ruleLabels: Record<PasswordRule, `login.passwordRules.${PasswordRule}`> = {
   length: 'login.passwordRules.length',
   lowercase: 'login.passwordRules.lowercase',
   uppercase: 'login.passwordRules.uppercase',
@@ -90,13 +91,13 @@ function submit(event: Event) {
     <p class="switch">
       <template v-if="isSignUp">
         {{ t('login.haveAccount') }}
-        <RouterLink :to="{ name: 'login', query: { mode: 'login' } }">
+        <RouterLink :to="loginRoute('login')">
           {{ t('nav.logIn') }}
         </RouterLink>
       </template>
       <template v-else>
         {{ t('login.noAccount') }}
-        <RouterLink :to="{ name: 'login', query: { mode: 'signup' } }">
+        <RouterLink :to="loginRoute('signup')">
           {{ t('nav.signUp') }}
         </RouterLink>
       </template>

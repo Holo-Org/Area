@@ -2,6 +2,12 @@ import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import type { Session } from '@/session'
 
+export type LoginMode = 'login' | 'signup'
+
+export function loginRoute(mode: LoginMode) {
+  return { name: 'login', query: { mode } } as const
+}
+
 declare module 'vue-router' {
   interface RouteMeta {
     requiresSignIn?: boolean
@@ -40,7 +46,7 @@ export function createAppRouter(
 
   router.beforeEach((to) => {
     if (to.meta.requiresSignIn && !session.isSignedIn.value) {
-      return { name: 'login', query: { mode: 'login' } }
+      return loginRoute('login')
     }
     if (to.meta.guestOnly && session.isSignedIn.value) return { name: 'home' }
   })
