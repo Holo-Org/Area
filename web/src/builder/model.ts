@@ -147,6 +147,13 @@ export function workflowIssues(draft: Draft): Issue[] {
   return count > MAX_NODES ? [{ code: 'too_many_nodes', count }] : []
 }
 
+export function idsOf(draft: Draft): string[] {
+  const c = draft.condition
+  return [draft.trigger, ...draft.reactions, ...(c ? [c, ...c.then, ...c.else] : [])].map(
+    (item) => item.id,
+  )
+}
+
 export function emptyDraft(newId: () => string): Draft {
   return { trigger: { id: newId(), component: '', settings: {} }, reactions: [], condition: null }
 }
@@ -284,4 +291,36 @@ export function detailOf(step: Step, def: ComponentDef | undefined): string {
 export function hasReaction(draft: Draft): boolean {
   const c = draft.condition
   return draft.reactions.length > 0 || (c !== null && c.then.length + c.else.length > 0)
+}
+
+export function blockingIssues(draft: Draft, catalogue: StepCatalogue): Issue[] {
+  const anyService = () => true
+  const steps = (lane: Step[]) =>
+    lane.flatMap((step) =>
+      issuesOf(
+        step,
+        catalogue.reactions.find((def) => def.id === step.component),
+        'reaction',
+        anyService,
+        upstreamOf(draft, step.id, catalogue),
+      ),
+    )
+  const c = draft.condition
+  return [
+    ...issuesOf(
+      draft.trigger,
+      catalogue.actions.find((def) => def.id === draft.trigger.component),
+      'action',
+      anyService,
+    ),
+    ...steps(draft.reactions),
+    ...(c
+      ? [
+          ...conditionIssues(c, upstreamOf(draft, c.id, catalogue), catalogue.comparisons),
+          ...steps(c.then),
+          ...steps(c.else),
+        ]
+      : []),
+    ...workflowIssues(draft),
+  ]
 }

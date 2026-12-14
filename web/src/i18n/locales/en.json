@@ -148,5 +148,80 @@
   },
   "form": {
     "summary": "Fix this problem first: | Fix these {count} problems first:"
+  },
+  "workflows": {
+    "name": "Name",
+    "nameRequired": "Give the workflow a name",
+    "save": "Save the workflow",
+    "notReady": "This workflow cannot be saved yet: {count} problem is marked on the cards. | This workflow cannot be saved yet: {count} problems are marked on the cards.",
+    "editTitle": "Edit “{name}”",
+    "missing": "This workflow does not exist",
+    "back": "Back to your workflows",
+    "saved": "“{name}” is saved.",
+    "savedOff": "“{name}” is saved. It stays off until you turn it on.",
+    "empty": "No workflow yet.",
+    "note": "Workflows stay in this tab until the server stores them.",
+    "card": {
+      "enabled": "On",
+      "when": "When",
+      "then": "Then",
+      "if": "If",
+      "nothing": "nothing",
+      "noRun": "No run yet.",
+      "lastRun": "Last run {when}: {outcome}.",
+      "history": "History",
+      "historyNamed": "History of “{name}”",
+      "edit": "Edit",
+      "editNamed": "Edit “{name}”",
+      "delete": "Delete",
+      "deleteNamed": "Delete “{name}”",
+      "deleted": "“{name}” is deleted."
+    },
+    "checks": {
+      "lastChecked": "Service last checked {when}.",
+      "never": "Service not checked yet.",
+      "now": "Check now",
+      "nothingNew": "Checked just now: nothing new."
+    },
+    "history": {
+      "title": "History of “{name}”",
+      "note": "Runs are simulated here until the server runs workflows.",
+      "simulate": "Simulate an event",
+      "maybeHint": "Leave it empty to send the event without it.",
+      "failAt": "Make a service fail at",
+      "failNone": "No step",
+      "disabled": "Turn the workflow on to run it.",
+      "run": "Run",
+      "simulated": "Run done: {outcome}.",
+      "runs": "Runs",
+      "empty": "No run yet.",
+      "outcomes": {
+        "completed": "Completed",
+        "completedThen": "Completed through “If true”",
+        "completedElse": "Completed through “Otherwise”",
+        "stopped": "Stopped",
+        "failed": "Failed"
+      },
+      "reasons": {
+        "missing": "Stopped at {node}: {value} was missing.",
+        "failed": "Failed at {node}: {service} returned an error."
+      },
+      "connectives": {
+        "all": "All of these had to hold",
+        "any": "One of these had to hold"
+      },
+      "holds": "holds",
+      "fails": "does not hold",
+      "was": "the value was “{actual}”",
+      "wasMissing": "the value was missing",
+      "conditionNotReached": "Not reached.",
+      "statuses": {
+        "done": "Done",
+        "skipped": "Skipped: it is on the other branch",
+        "stopped": "Stopped here: {value} was missing",
+        "failed": "The service returned an error",
+        "notReached": "Not reached"
+      }
+    }
   }
 }
