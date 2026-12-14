@@ -15,6 +15,8 @@
 //	AREA_SMTP_FROM       the sender of those mails; default area@<AREA_SMTP_HOST>
 //	AREA_TRUSTED_PROXIES how many reverse proxies stand in front of the server;
 //	                     default 0, so X-Forwarded-For is ignored
+//	AREA_DISCORD_BOT_TOKEN the token of AREA's Discord bot, which lists the channels
+//	                     an Owner may choose; without it the channel list is an error
 //	AREA_GITHUB_TOKEN    with AREA_GITHUB_REPOSITORIES (a comma separated list of
 //	                     owner/name), offers the GitHub trigger in the catalogue.
 //	                     The hook runner reads the same two variables
@@ -35,7 +37,10 @@ import (
 	"area/server/accounts"
 	"area/server/api"
 	"area/server/catalogue"
+	"area/server/connectors/discord"
 	"area/server/connectors/github"
+	"area/server/connectors/todoist"
+	"area/server/db/store"
 	"area/server/graph"
 	"area/server/workflowstore"
 
@@ -95,12 +100,14 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
-	// Services whose connector is not configured are not offered, since a workflow
-	// built on one would never run.
+	discordBot := discord.New(os.Getenv("AREA_DISCORD_BOT_TOKEN"), discord.IdentitiesFrom(store.New(pool)))
+	// A trigger whose connector is not configured is not offered, since a workflow
+	// built on it would never run.
 	var services []catalogue.Service
 	if github.Configured(os.Getenv) {
 		services = append(services, github.Service())
 	}
+	services = append(services, discordBot.Service(), todoist.Service())
 	registry, err := catalogue.New(services...)
 	if err != nil {
 		return err
