@@ -12,12 +12,10 @@ function signOut() {
   router.push({ name: 'home' })
 }
 
-type ConnectionStatus = 'disconnected'
-
-const connections: { id: string; name: string; status: ConnectionStatus }[] = [
-  { id: 'github', name: 'GitHub', status: 'disconnected' },
-  { id: 'discord', name: 'Discord', status: 'disconnected' },
-  { id: 'todoist', name: 'Todoist', status: 'disconnected' },
+const connections = [
+  { id: 'github', name: 'GitHub' },
+  { id: 'discord', name: 'Discord' },
+  { id: 'todoist', name: 'Todoist' },
 ]
 </script>
 
@@ -38,7 +36,7 @@ const connections: { id: string; name: string; status: ConnectionStatus }[] = [
       <ul>
         <li v-for="service in connections" :key="service.id" class="connection">
           <span class="service">{{ service.name }}</span>
-          <span class="status" :data-status="service.status">
+          <span class="status">
             {{ t('connections.disconnected') }}
           </span>
           <button
