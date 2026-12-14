@@ -70,6 +70,9 @@ root, and the groundwork of the Bootstrap is on `extras/Bootstrap`. Links to the
 - **The APK builds inside the Nix sandbox, with Gradle dependencies from `gradle.fetchDeps` and npm
   dependencies from `package-lock.json`, and is signed outside the build.**
   [Does the Android APK build through Nix from a clean checkout?](https://github.com/Holo-Org/Area/issues/16)
+- **The product's version is written once, in `nix/version.nix`; the server, the web client and the
+  APK take it from there, and the APK's `versionCode` is derived from it.**
+  [Android APK built by Nix](https://github.com/Holo-Org/Area/issues/128)
 - **One repository holds the server, the clients and the infrastructure.**
   Case: [Do we keep one repository for the server, the clients and the infrastructure?](https://github.com/Holo-Org/Area/issues/58)
 - **The stack's novelty is budgeted as a whole.**
