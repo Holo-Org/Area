@@ -43,6 +43,41 @@ Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `a
   that would show a blank page (case 3). Without `server.errorPath` it would only log the problem.
 - `src/platform/` is the one place that asks whether the code runs in the app.
 
+### Built by Nix
+
+```sh
+nix build .#apk   # result/area-unsigned.apk, the release build, unsigned
+```
+
+The flake builds the APK in the sandbox, with no network, from `.#web`, the same build the edge
+serves. `nix flake check` builds it too. It builds on `x86_64-linux` and `aarch64-darwin`, not on
+`aarch64-linux`, whose Android build tools nixpkgs ships for x86_64 only (#16).
+
+The APK is unsigned so that it is reproducible, and so that the key never enters the Nix store,
+which any user of the machine can read. Sign it outside the build:
+
+```sh
+AREA_APK_KEYSTORE=release.jks AREA_APK_KEYSTORE_PASSWORD=… nix run .#sign-apk -- area.apk
+```
+
+Set `AREA_APK_KEY_ALIAS` too if the keystore holds several keys. Every release must be signed by
+the same key: Android refuses an update signed by another one.
+
+The version comes from `nix/version.nix`, like the server's. The APK's `versionName` is that
+version, and its `versionCode` grows with it: X.Y.Z gives X·10⁶ + Y·10⁴ + Z·10² + 99, and
+X.Y.Z-rc.N ends in N instead of 99, so a release candidate sits below its release (0.1.0 is 10099).
+Y and Z stay below 100, and N below 99. A Gradle build outside Nix is `dev`, code 1.
+
+Gradle's dependencies are pinned, each by its hash, in `android/deps.json`. After a change to them
+(a Capacitor plugin, AGP, `variables.gradle`), record it again from the repository's root:
+
+```sh
+nix build .#apk.mitmCache.updateScript && ./result
+```
+
+It runs Gradle once with network access, so review the change to `deps.json` as you would a lock
+file's.
+
 ## Layout
 
 - `src/router/`: routes. Unknown paths show the not-found page, and `/profile` needs a session.
