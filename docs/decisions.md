@@ -61,6 +61,9 @@ root, and the groundwork of the Bootstrap is on `extras/Bootstrap`. Links to the
 - **The APK calls the server through `CapacitorHttp` behind one `apiFetch` adapter; the web client is
   served from the server's origin, with no CORS, and no GraphQL subscriptions at the MVP.**
   [How does the Android app talk to the server: CapacitorHttp or fetch with CORS?](https://github.com/Holo-Org/Area/issues/17)
+- **An nginx edge serves the built web client and forwards the server's routes, so both share one
+  origin. It sends the client's CSP, report-only at first, and the server logs the reports.**
+  [Web client package, served from the server's origin](https://github.com/Holo-Org/Area/issues/148)
 - **Nix builds, runs and deploys everything, with Docker Compose as a secondary path.**
   [ADR-0002](https://github.com/Holo-Org/Area/blob/main/docs/adr/0002-nix-instead-of-docker-compose.md).
   Case: [Do we keep Nix instead of Docker Compose to build, run and deploy?](https://github.com/Holo-Org/Area/issues/56)
