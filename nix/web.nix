@@ -3,6 +3,7 @@
   buildNpmPackage,
   importNpmLock,
   nodejs_24,
+  version,
 }:
 let
   root = ../web;
@@ -10,7 +11,7 @@ let
 in
 buildNpmPackage {
   pname = "area-web";
-  inherit (package) version;
+  inherit version;
 
   src = lib.fileset.toSource {
     inherit root;

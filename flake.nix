@@ -35,6 +35,8 @@
         };
 
       forEachSystem = f: genSystems (system: f (get-pkgs system));
+
+      version = import ./nix/version.nix;
     in
     {
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
@@ -42,8 +44,8 @@
       packages = forEachSystem (
         pkgs:
         let
-          server = pkgs.callPackage ./nix/server.nix { };
-          web = pkgs.callPackage ./nix/web.nix { };
+          server = pkgs.callPackage ./nix/server.nix { inherit version; };
+          web = pkgs.callPackage ./nix/web.nix { inherit version; };
           area-db = pkgs.callPackage ./nix/database { };
           area = pkgs.callPackage ./nix/area.nix { inherit area-db server web; };
         in
