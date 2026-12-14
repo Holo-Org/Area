@@ -75,6 +75,12 @@ made in the language selector is kept in `localStorage` (`area.locale`) and sets
 
 The router uses HTML5 history, so whatever serves `dist/` must answer unknown paths with `index.html`.
 
+## Built and served
+
+The flake builds `dist/` as `.#web`, running the tests on the way, and `nix run` serves it with the API on
+`http://localhost:8080`. The page gets a Content-Security-Policy that allows no inline script or style and
+no `eval`. It is report-only for now, and the server logs each violation as `csp violation`.
+
 ## Rules the lint and tests hold
 
 These are the conditions under which Vue was chosen, in
