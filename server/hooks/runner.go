@@ -172,19 +172,18 @@ func (r *Runner) each(n int, due func(int) bool, job func(int)) {
 	wg.Wait()
 }
 
-// due reports whether a hook's time has come. Half a tick early counts: the runner
-// only looks every tick, so counting from the end of a poll would otherwise leave a
-// hook waiting for a whole extra tick.
+// due reports whether a hook's time has come. That time is a "not before": a service
+// that asked for a wait is never called sooner.
 func (r *Runner) due(hook int64, now time.Time) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return !now.Add(r.tick() / 2).Before(r.later[hook])
+	return !now.Before(r.later[hook])
 }
 
 func (r *Runner) dueStart(workflow int64, now time.Time) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return !now.Add(r.tick() / 2).Before(r.startLater[workflow])
+	return !now.Before(r.startLater[workflow])
 }
 
 // dropStaleHooks deletes the hook of each workflow whose trigger is no longer the one
@@ -286,7 +285,9 @@ func (r *Runner) pollOne(ctx context.Context, t store.ListPollTargetsRow) {
 	r.mu.Lock()
 	delete(r.fails, t.HookID)
 	// Counted from the start of the poll, so a slow one does not stretch the interval.
-	r.later[t.HookID] = began.Add(max(r.Interval, res.Wait))
+	// The interval alone is half a tick short: the runner only looks every tick, so the
+	// tick that falls just before it would otherwise leave the hook for the next one.
+	r.later[t.HookID] = began.Add(max(r.Interval-r.tick()/2, res.Wait))
 	r.mu.Unlock()
 }
 

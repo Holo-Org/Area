@@ -741,16 +741,54 @@ func TestAHookIsPolledOnceAnIntervalEvenWhenThePollIsSlow(t *testing.T) {
 	src := &fake{start: "c0"}
 	r := runner(pool, src)
 	r.Interval = 4 * time.Second // a tick is a second
+	began := time.Now()
 	r.Tick(context.Background())
 	id := hookOf(t, pool, wf)
-	// Next poll is due when the interval has passed since the poll began, less half a tick.
-	r.mu.Lock()
-	next := r.later[id]
-	r.mu.Unlock()
-	if !r.due(id, next.Add(-400*time.Millisecond)) {
+	// The next poll is due once the interval, less half a tick, has passed since the
+	// poll began, so the tick that falls just short of the interval takes it.
+	if !r.due(id, began.Add(4*time.Second-400*time.Millisecond)) {
 		t.Error("a hook just short of its time was left for the following tick")
 	}
-	if r.due(id, next.Add(-time.Second)) {
+	if r.due(id, began.Add(3*time.Second)) {
 		t.Error("a hook a whole tick early was polled")
+	}
+}
+
+func TestTheWaitAServiceAsksForIsNeverCutShort(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{start: "c0", result: Result{Wait: 5 * time.Second}}
+	r := runner(pool, src)
+	r.Interval = 4 * time.Second // a tick is a second
+	ctx := context.Background()
+
+	began := time.Now()
+	r.Tick(ctx)
+	id := hookOf(t, pool, wf)
+	if r.due(id, began.Add(5*time.Second-100*time.Millisecond)) {
+		t.Error("a hook was due before the wait its last poll asked for")
+	}
+
+	src.mu.Lock()
+	src.err = &RetryLater{After: 5 * time.Second, Err: errors.New("429")}
+	src.mu.Unlock()
+	r.later[id] = time.Time{}
+	began = time.Now()
+	r.Tick(ctx)
+	if r.due(id, began.Add(5*time.Second-100*time.Millisecond)) {
+		t.Error("a hook was due before the RetryLater of its failed poll")
+	}
+}
+
+func TestTheWaitAFailedStartAsksForIsNeverCutShort(t *testing.T) {
+	pool := dbtest.New(t)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	src := &fake{startErr: &RetryLater{After: 5 * time.Second, Err: errors.New("429")}}
+	r := runner(pool, src)
+	r.Interval = 4 * time.Second // a tick is a second
+	began := time.Now()
+	r.Tick(context.Background())
+	if r.dueStart(wf, began.Add(5*time.Second-100*time.Millisecond)) {
+		t.Error("a Start was due before the RetryLater it failed with")
 	}
 }
