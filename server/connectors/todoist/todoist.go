@@ -51,7 +51,12 @@ var ErrNotConfigured = errors.New("this server is not configured for Todoist")
 
 // Check refuses a link that is not a web address. Nothing else depends on the
 // Owner: Todoist has no destination to choose.
-func (c *Connector) Check(_ context.Context, _ int64, params map[string]string) error {
+func (c *Connector) Check(ctx context.Context, owner int64, params map[string]string) error {
+	return check(ctx, owner, params)
+}
+
+// check is Check without a connector, which the catalogue runs at save.
+func check(_ context.Context, _ int64, params map[string]string) error {
 	if strings.Contains(params["link"], "{{") {
 		return nil // a key path: the value is not known until a run
 	}
@@ -144,6 +149,7 @@ func Service() catalogue.Service {
 				English: "Adds a task to your inbox, with a link if you give one.",
 				French:  "Ajoute une tâche à votre boîte de réception, avec un lien si vous en donnez un.",
 			},
+			Check: check,
 			Params: []catalogue.Param{
 				{ID: "title", Label: catalogue.Localized{English: "Title", French: "Titre"}, Kind: catalogue.Text, Required: true, KeyPaths: true},
 				{ID: "link", Label: catalogue.Localized{English: "Link", French: "Lien"}, Kind: catalogue.URL, KeyPaths: true},

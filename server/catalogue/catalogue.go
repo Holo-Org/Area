@@ -93,6 +93,11 @@ type LookupQuery struct {
 
 type Lookup func(ctx context.Context, q LookupQuery) ([]Option, error)
 
+// Check says whether owner could use these settings of an Action or a REAction
+// now, without doing anything. It returns a *connectors.ParamError for a setting
+// that cannot be used, and any other error when it cannot tell.
+type Check func(ctx context.Context, owner int64, settings map[string]string) error
+
 const (
 	MaxLookupLimit  = 100
 	MaxSearchLength = 200
@@ -127,23 +132,25 @@ type Key struct {
 // Action is a kind of thing happening in a service that a workflow waits for.
 // ID is the full identifier, such as "github.review_requested": the service's
 // identifier, a dot, and a name that is unique among the service's Actions and
-// REActions.
+// REActions. Check, when set, runs as a workflow using it is saved.
 type Action struct {
 	ID          string
 	Name        Localized
 	Description Localized
 	Params      []Param
 	Keys        []Key
+	Check       Check
 }
 
-// REAction is a kind of task a workflow performs in a service. Its ID follows
-// the rule of an Action's.
+// REAction is a kind of task a workflow performs in a service. Its ID and Check
+// follow the rules of an Action's.
 type REAction struct {
 	ID          string
 	Name        Localized
 	Description Localized
 	Params      []Param
 	Keys        []Key
+	Check       Check
 }
 
 // Service is an outside product AREA can watch or act in. ID is a lowercase

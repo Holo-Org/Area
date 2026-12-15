@@ -105,7 +105,12 @@ func run(log *slog.Logger) error {
 	// built on it would never run.
 	var services []catalogue.Service
 	if github.Configured(os.Getenv) {
-		services = append(services, github.Service())
+		repos, err := github.ParseRepositories(os.Getenv(github.RepositoriesVariable))
+		if err != nil {
+			log.Error(github.RepositoriesVariable+" is not a list of owner/name, so GitHub is not offered", "err", err)
+		} else {
+			services = append(services, github.Service(repos))
+		}
 	}
 	services = append(services, discordBot.Service(), todoist.Service())
 	registry, err := catalogue.New(services...)
