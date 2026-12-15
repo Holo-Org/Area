@@ -168,7 +168,7 @@ func (r *queryResolver) Version(ctx context.Context) (string, error) {
 // Me is the resolver for the me field.
 func (r *queryResolver) Me(ctx context.Context) (*model.Account, error) {
 	p, err := r.Accounts.Authenticate(ctx, accounts.RequestFrom(ctx).Token)
-	if err == accounts.ErrUnauthenticated {
+	if errors.Is(err, accounts.ErrUnauthenticated) {
 		return nil, nil
 	} else if err != nil {
 		return nil, err
@@ -184,21 +184,21 @@ func (r *queryResolver) Catalogue(ctx context.Context, locale model.Locale) (*mo
 // ParameterOptions is the resolver for the parameterOptions field.
 func (r *queryResolver) ParameterOptions(ctx context.Context, component string, parameter string, search string, first int32, locale model.Locale) ([]*model.Option, error) {
 	if r.Owner == nil {
-		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+		return nil, Refuse(CodeUnauthenticated, "sign in to list options")
 	}
 	owner, signedIn := r.Owner(ctx)
 	if !signedIn {
-		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+		return nil, Refuse(CodeUnauthenticated, "sign in to list options")
 	}
 	if first < 1 || first > catalogue.MaxLookupLimit {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", catalogue.MaxLookupLimit))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", catalogue.MaxLookupLimit))
 	}
 	if utf8.RuneCountInString(search) > catalogue.MaxSearchLength {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("search is at most %d characters", catalogue.MaxSearchLength))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("search is at most %d characters", catalogue.MaxSearchLength))
 	}
 	p, ok := parameterOf(r.Registry, component, parameter)
 	if !ok || p.Lookup == nil {
-		return nil, refuse(CodeNotFound, "no such parameter with looked-up options")
+		return nil, Refuse(CodeNotFound, "no such parameter with looked-up options")
 	}
 	found, err := p.Lookup(ctx, catalogue.LookupQuery{Owner: owner, Search: search, Limit: int(first)})
 	if err != nil {
@@ -236,13 +236,13 @@ func (r *queryResolver) Workflows(ctx context.Context, first int32, after *strin
 		return nil, err
 	}
 	if first < 1 || first > maxPage {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
 	}
 	var afterKey int64
 	if after != nil {
 		var ok bool
 		if afterKey, ok = keyOf(*after); !ok {
-			return nil, refuse(CodeBadInput, "after must be the id of a workflow")
+			return nil, Refuse(CodeBadInput, "after must be the id of a workflow")
 		}
 	}
 	found, err := r.WorkflowStore.List(ctx, p.Account.ID, afterKey, first)
