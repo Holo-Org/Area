@@ -1364,6 +1364,11 @@ enum WorkflowErrorCode {
   BOTH_BRANCHES_EMPTY
   NO_REACTION
   TOO_MANY_NODES
+  """
+  The service refuses a value for the owner, such as a channel they cannot write
+  in. Checked once every required parameter of the node is set.
+  """
+  SETTING_REFUSED
 }
 
 "The signed-in account owns no workflow with this id."

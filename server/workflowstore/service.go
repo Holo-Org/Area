@@ -46,10 +46,19 @@ func (s *Service) Check(d Draft) workflow.Errors {
 	return append(workflow.CheckName(strings.TrimSpace(d.Name)), workflow.Validate(s.reg, d.Workflow)...)
 }
 
-// Create saves a new workflow, not enabled. A draft that Check refuses is
-// returned as a workflow.Errors.
-func (s *Service) Create(ctx context.Context, owner int64, d Draft) (store.Workflow, error) {
+// checkFor returns every rule the draft breaks for this owner: those of Check, then
+// the settings that a node's own service refuses.
+func (s *Service) checkFor(ctx context.Context, owner int64, d Draft) workflow.Errors {
 	if errs := s.Check(d); errs != nil {
+		return errs
+	}
+	return s.refused(ctx, owner, d.Workflow)
+}
+
+// Create saves a new workflow, not enabled. A draft that Check or the services of
+// its nodes refuse is returned as a workflow.Errors.
+func (s *Service) Create(ctx context.Context, owner int64, d Draft) (store.Workflow, error) {
+	if errs := s.checkFor(ctx, owner, d); errs != nil {
 		return store.Workflow{}, errs
 	}
 	var saved store.Workflow
@@ -68,7 +77,7 @@ func (s *Service) Create(ctx context.Context, owner int64, d Draft) (store.Workf
 // Update replaces the name and the nodes of a workflow, and leaves whether it is
 // enabled as it was. It refuses a draft as Create does, and returns ErrNotFound.
 func (s *Service) Update(ctx context.Context, owner, id int64, d Draft) (store.Workflow, error) {
-	if errs := s.Check(d); errs != nil {
+	if errs := s.checkFor(ctx, owner, d); errs != nil {
 		return store.Workflow{}, errs
 	}
 	var saved store.Workflow
