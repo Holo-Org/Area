@@ -1,7 +1,7 @@
 # What `nix run` starts, under process-compose: the workspace's PostgreSQL, a
-# Mailpit that catches the confirmation codes, the server, and the edge in front
-# of it. Run it from inside the repository, as `area-db` finds the migrations and
-# names the cluster after it.
+# Mailpit that catches the confirmation codes, the server, the hook runner beside
+# it, and the edge in front of the server. Run it from inside the repository, as
+# `area-db` finds the migrations and names the cluster after it.
 {
   lib,
   callPackage,
@@ -51,6 +51,12 @@ let
     set -eu
     ${databaseEnv}
     exec ${lib.getExe server}
+  '';
+
+  startHooks = writeShellScript "area-start-hooks" ''
+    set -eu
+    ${databaseEnv}
+    exec ${server}/bin/area-hooks
   '';
 
   # PostgreSQL answers while `area-db` is still migrating in the background, and
@@ -107,6 +113,18 @@ let
             mailpit.condition = "process_healthy";
           };
           readiness_probe = probe apiPort "/graphql";
+        };
+        # Polls the trigger of every enabled workflow. It reads AREA_GITHUB_TOKEN
+        # and AREA_GITHUB_REPOSITORIES from the shell `nix run` starts in, as the
+        # server does, and leaves GitHub out without them. It exits when it loses
+        # the connection that holds its lock, and is started again.
+        hooks = {
+          command = "${startHooks}";
+          depends_on.database.condition = "process_healthy";
+          availability = {
+            restart = "on_failure";
+            backoff_seconds = 5;
+          };
         };
         edge = {
           command = ''${lib.getExe nginx} -e stderr -p "$AREA_EDGE_DIR/" -c ${edge}'';
