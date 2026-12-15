@@ -9,9 +9,11 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"area/server/catalogue"
 	"area/server/db/store"
+	"area/server/hooks"
 	"area/server/workflow"
 
 	"github.com/jackc/pgx/v5"
@@ -115,4 +117,11 @@ func (s *Service) Nodes(ctx context.Context, ids []int64) (map[int64][]store.Nod
 		byWorkflow[n.WorkflowID] = append(byWorkflow[n.WorkflowID], n)
 	}
 	return byWorkflow, nil
+}
+
+// LastChecked returns when the trigger of each of several workflows was last
+// checked, leaving out those never checked. Like Nodes, it does not check who owns
+// them.
+func (s *Service) LastChecked(ctx context.Context, ids []int64) (map[int64]time.Time, error) {
+	return hooks.LastChecked(ctx, s.pool, ids)
 }

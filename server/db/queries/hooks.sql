@@ -52,12 +52,11 @@ UPDATE hooks SET cursor = @cursor, polled_at = now() WHERE id = @id;
 -- name: TouchHook :execrows
 UPDATE hooks SET polled_at = now() WHERE id = @id;
 
--- When the hook of one of the owner's workflows was last checked. No row means
--- the workflow is not the owner's, or has no hook yet.
--- name: GetHookCheckedAt :one
-SELECT hooks.polled_at FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE hooks.workflow_id = @workflow_id AND workflows.owner_id = @owner_id;
+-- When the hook of each workflow was last checked. A workflow without a hook, or
+-- whose hook was never checked, has no row. Who owns the workflows is not checked.
+-- name: ListHookCheckedAt :many
+SELECT workflow_id, polled_at FROM hooks
+WHERE workflow_id = ANY(@workflow_ids::bigint[]) AND polled_at IS NOT NULL;
 
 -- Deletes the hook of every workflow whose trigger is no longer the one the hook was
 -- made for, with the occurrences it has seen, and returns those workflows.

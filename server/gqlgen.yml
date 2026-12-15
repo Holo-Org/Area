@@ -26,3 +26,6 @@ models:
   Int:
     model:
       - github.com/99designs/gqlgen/graphql.Int32
+  DateTime:
+    model:
+      - github.com/99designs/gqlgen/graphql.Time

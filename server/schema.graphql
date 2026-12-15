@@ -57,7 +57,15 @@ type Workflow {
   """
   reactions: [WorkflowNode!]!
   condition: Condition
+  """
+  When AREA last finished checking the trigger's service for new events. Null until
+  the first check of an enabled workflow, and again after its trigger changes.
+  """
+  lastCheckedAt: DateTime
 }
+
+"An instant, in RFC 3339 with its offset, such as `2026-12-15T09:00:00Z`."
+scalar DateTime
 
 "A trigger or a reaction of a workflow."
 type WorkflowNode {
