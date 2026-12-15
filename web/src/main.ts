@@ -10,15 +10,17 @@ import { createAppSession } from './session'
 import { createAppTheme } from './theme'
 import { createWorkflowStore } from './workflows'
 
-const session = createAppSession()
 const server = createServerAddress()
+const session = createAppSession((auth) => createAppApi({ address: server.address, ...auth }))
 
 createApp(App)
   .use(session)
+  .use(session.api)
   .use(createAppRouter(session))
   .use(createAppI18n())
   .use(createAppTheme())
   .use(server)
-  .use(createAppApi({ address: server.address }))
   .use(createWorkflowStore())
   .mount('#app')
+
+session.refresh().catch(() => undefined)

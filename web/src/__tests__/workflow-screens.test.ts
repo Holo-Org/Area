@@ -1,36 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/vue'
+import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
-import { createMemoryHistory } from 'vue-router'
-import App from '@/App.vue'
 import type { Draft } from '@/builder/model'
-import { createAppI18n } from '@/i18n'
-import { createAppRouter } from '@/router'
-import { createServerAddress } from '@/server'
-import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
-import { createAppTheme } from '@/theme'
 import { createWorkflowStore } from '@/workflows'
+import { renderAt as renderApp, signedIn } from './renderApp'
 
 async function renderAt(path: string, locale: 'en' | 'fr' = 'en') {
-  sessionStorage.setItem(SESSION_STORAGE_KEY, 'ada@example.com')
-  const session = createAppSession()
-  const router = createAppRouter(session, createMemoryHistory())
-  router.push(path)
-  await router.isReady()
-  const view = render(App, {
-    global: {
-      plugins: [
-        session,
-        router,
-        createAppI18n(locale),
-        createAppTheme('light'),
-        createServerAddress(),
-        createWorkflowStore(),
-      ],
-    },
-  })
-  return { router, ...view }
+  const router = await renderApp(path, { locale, ...signedIn })
+  return { router, container: router.container }
 }
 
 function reviews(): Draft {

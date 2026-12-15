@@ -100,7 +100,8 @@ file's.
 
 ## Layout
 
-- `src/router/`: routes. Unknown paths show the not-found page, and `/profile` needs a session.
+- `src/router/`: routes. Unknown paths show the not-found page. A page that needs a session sends a
+  signed-out visitor to log in and back afterwards, and the builder needs a confirmed address.
 - `src/i18n/`: locale setup. Every key in `locales/en.json` must exist in each other locale file, and
   a test checks this.
 - `src/views/`: one component per route.
@@ -143,8 +144,14 @@ file's.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.
 - `src/server/`: the server's address in the Android app, its checks and the cleartext warning.
-- `src/session/`: a stand-in session that accepts any email and password and keeps only the email in
-  `sessionStorage`. The real log-in replaces it.
+- `src/session/`: sign-up, log-in, confirmation of the address and sign-out against the server, with
+  the operations in `operations.ts`. The session builds the API client, so that it can give it the
+  token and end when the client meets an HTTP 401 or an `UNAUTHENTICATED` code. The token and the
+  account stay in `sessionStorage`. When the server no longer accepts the token, the
+  session ends and the log-in page returns to the interrupted page afterwards. After a sign-up the
+  client logs in with the new username, since the server answers the same whether or not the
+  address was already taken. The server cannot change an unconfirmed address yet, so the
+  confirmation page offers to log out and sign up again instead.
 - `src/theme/`: the light or dark theme. It follows the system until one is chosen on the options page.
 - `src/utils/`: small helpers shared by the folders above.
 

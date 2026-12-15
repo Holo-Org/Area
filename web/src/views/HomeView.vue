@@ -32,8 +32,16 @@ function remove(id: string) {
   <section class="home">
     <h1>{{ t('home.title') }}</h1>
     <template v-if="session.isSignedIn.value">
+      <p v-if="session.account.value?.emailConfirmed === false" class="notice">
+        {{ t('home.unconfirmed') }}
+        <RouterLink :to="{ name: 'confirm' }">{{ t('home.confirmNow') }}</RouterLink>
+      </p>
       <div class="top">
-        <RouterLink :to="{ name: 'builder' }" class="button button-primary">
+        <RouterLink
+          v-if="session.account.value?.emailConfirmed !== false"
+          :to="{ name: 'builder' }"
+          class="button button-primary"
+        >
           {{ t('home.newWorkflow') }}
         </RouterLink>
         <p class="note">{{ t('workflows.note') }}</p>

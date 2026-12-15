@@ -14,7 +14,9 @@
   "home": {
     "title": "Vos workflows",
     "intro": "Connectez vos services et laissez les workflows faire le travail répétitif.",
-    "newWorkflow": "Nouveau workflow"
+    "newWorkflow": "Nouveau workflow",
+    "unconfirmed": "Confirmez votre adresse e-mail pour créer des workflows.",
+    "confirmNow": "La confirmer maintenant"
   },
   "login": {
     "logInTitle": "Se connecter",
@@ -28,19 +30,52 @@
       "maxLength": "Au plus {max} caractères",
       "met": "respecté",
       "unmet": "manquant",
-      "invalid": "Le mot de passe ne respecte pas toutes les règles ci-dessous."
+      "invalid": "Le mot de passe ne respecte pas toutes les règles ci-dessous.",
+      "advice": "Un mot de passe courant, ou qui contient votre nom d’utilisateur, est refusé."
     },
     "errors": {
       "emailMissing": "Saisissez votre adresse e-mail.",
       "emailInvalid": "Saisissez une adresse e-mail comme nom{'@'}exemple.fr.",
-      "passwordMissing": "Saisissez votre mot de passe."
-    }
+      "passwordMissing": "Saisissez votre mot de passe.",
+      "usernameMissing": "Saisissez un nom d’utilisateur.",
+      "usernameInvalid": "Utilisez 3 à 32 lettres, chiffres, _ . ou -, en commençant par une lettre ou un chiffre.",
+      "loginMissing": "Saisissez votre nom d’utilisateur ou votre adresse e-mail.",
+      "invalidCredentials": "Ce nom d’utilisateur ou cette adresse e-mail et ce mot de passe ne correspondent pas.",
+      "usernameTaken": "Ce nom d’utilisateur est pris. Choisissez-en un autre.",
+      "wait": "Trop de tentatives. Réessayez dans {seconds} seconde. | Trop de tentatives. Réessayez dans {seconds} secondes.",
+      "reasons": {
+        "username": {
+          "TOO_SHORT": "Le nom d’utilisateur compte au moins 3 caractères.",
+          "TOO_LONG": "Le nom d’utilisateur compte au plus 32 caractères.",
+          "INVALID_FORMAT": "Utilisez 3 à 32 lettres, chiffres, _ . ou -, en commençant par une lettre ou un chiffre."
+        },
+        "email": {
+          "TOO_LONG": "Cette adresse e-mail est trop longue.",
+          "INVALID_FORMAT": "Saisissez une adresse e-mail comme nom{'@'}exemple.fr."
+        },
+        "password": {
+          "TOO_SHORT": "Le mot de passe compte au moins 15 caractères.",
+          "TOO_LONG": "Le mot de passe compte au plus 128 caractères.",
+          "INVALID_FORMAT": "Le mot de passe contient des caractères qui ne peuvent pas être utilisés.",
+          "COMMON_PASSWORD": "Ce mot de passe est trop courant. Choisissez-en un autre.",
+          "CONTAINS_USERNAME": "Le mot de passe ne doit pas contenir votre nom d’utilisateur."
+        }
+      }
+    },
+    "username": "Nom d’utilisateur",
+    "usernameHint": "3 à 32 lettres, chiffres, _ . ou -, commençant par une lettre ou un chiffre.",
+    "login": "Nom d’utilisateur ou adresse e-mail",
+    "emailHint": "Un code à 6 chiffres y est envoyé pour la confirmer.",
+    "pending": "Patientez…",
+    "ended": "Votre session a pris fin. Reconnectez-vous pour revenir où vous étiez.",
+    "checkInbox": "Si {email} peut être utilisée, un code y est en route. Connectez-vous pour le saisir."
   },
   "profile": {
     "title": "Votre profil",
     "intro": "Votre compte et les services qui y sont connectés.",
-    "signedInAs": "Connecté en tant que {email}",
-    "signOut": "Se déconnecter"
+    "signedInAs": "Connecté en tant que {username} ({email})",
+    "signOut": "Se déconnecter",
+    "confirm": "Confirmer votre adresse e-mail"
   },
   "connections": {
     "title": "Connexions",
@@ -222,6 +257,34 @@
         "failed": "Le service a renvoyé une erreur",
         "notReached": "Pas atteinte"
       }
+    }
+  },
+  "confirm": {
+    "title": "Confirmer votre adresse e-mail",
+    "intro": "Un code à 6 chiffres a été envoyé à {email}. Saisissez-le ci-dessous.",
+    "code": "Code",
+    "codeHint": "6 chiffres, valable un temps limité.",
+    "submit": "Confirmer",
+    "sent": "Un nouveau code a été envoyé à {email}. Le précédent ne fonctionne plus.",
+    "done": "{email} est confirmée.",
+    "noCode": "Pas de code reçu ?",
+    "resend": "Envoyer un nouveau code",
+    "wrongAddress": "Mauvaise adresse ?",
+    "startOver": "Se déconnecter et s’inscrire à nouveau avec la bonne",
+    "errors": {
+      "missing": "Saisissez le code reçu par e-mail.",
+      "format": "Le code compte 6 chiffres.",
+      "wrong": "Ce code est faux. Il reste {left} tentative. | Ce code est faux. Il reste {left} tentatives.",
+      "expired": "Ce code ne fonctionne plus. Envoyez un nouveau code."
+    }
+  },
+  "api": {
+    "errors": {
+      "no-server": "Indiquez d’abord l’adresse du serveur dans les options.",
+      "network": "Le serveur est injoignable. Vérifiez votre connexion, ou l’adresse du serveur dans les options.",
+      "unauthenticated": "Votre session a pris fin. Reconnectez-vous.",
+      "graphql": "Le serveur n’a pas pu répondre. Réessayez dans un instant.",
+      "http": "Le serveur n’a pas pu répondre. Réessayez dans un instant."
     }
   }
 }
