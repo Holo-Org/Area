@@ -21,14 +21,99 @@ The stack is decided and each choice is argued against its alternatives in [the 
 - one GraphQL schema as the contract between them, instead of OpenAPI ([ADR-0001](docs/adr/0001-graphql-instead-of-openapi.md));
 - Nix to build, run and deploy, instead of Docker Compose ([ADR-0002](docs/adr/0002-nix-instead-of-docker-compose.md)).
 
-The code is not on `main` yet: it arrives pull request by pull request, each closing an issue of the
+The code arrives pull request by pull request, each closing an issue of the
 [tracker](https://github.com/Holo-Org/Area/issues).
 
 ## Setup and operation
 
-How to build and run the product with Nix is written once the dev shell and the server are on `main`, by
-[README: build and run with Nix](https://github.com/Holo-Org/Area/issues/156). Nothing here describes a
-command that does not exist yet.
+Everything is built and run with Nix, from the flake of this repository, on `x86_64-linux` or on macOS with
+Apple silicon (`aarch64-darwin`). Nothing here describes a command that does not exist yet: the virtual
+machine of [#149](https://github.com/Holo-Org/Area/issues/149) is added here when it lands.
+
+### Install Nix
+
+Install Nix with [its multi-user installer](https://nixos.org/download/), then open a new shell so that
+`nix` is on the `PATH`.
+
+```sh
+# Linux
+curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh -s -- --daemon
+# macOS 14 or newer
+curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh
+```
+
+### Enable flakes
+
+Every command below is a flake command, which Nix still ships behind the experimental features
+`nix-command` and `flakes`. Turn both on for your user:
+
+```sh
+mkdir -p ~/.config/nix
+echo 'experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
+```
+
+To try a single command without that, give it `--experimental-features 'nix-command flakes'`.
+
+### Enter the dev shell
+
+`nix develop` opens a shell with every toolchain: Go, Node.js, PostgreSQL 18, the Android SDK and the
+checks of [`jj-vet.toml`](jj-vet.toml). `nix develop .#checks` holds what the checks need, without the
+Android SDK. With [direnv](https://direnv.net/), [`.envrc`](.envrc) loads the default shell by itself.
+
+In a Git clone, `nix develop .` reads the work tree through Git and copies only the files Git tracks. A jj
+repository that is not colocated has no `.git`, so Nix would read it as a plain directory and copy every
+untracked file, `.env` included, into the world-readable store. There, give Nix jj's Git store and the
+commit of the working copy instead, for `nix develop`, `nix run` and `nix build` alike:
+
+```sh
+nix develop "git+file://$(jj git root)?rev=$(jj log -r @ --no-graph -T commit_id)&allRefs=1"
+```
+
+[AGENTS.md](AGENTS.md) says the same for each kind of clone, with the checks to run before a review.
+
+### Run the product
+
+From inside the repository, `nix run` starts every part under process-compose, and stops them together:
+
+| Process | What it is | Where |
+| --- | --- | --- |
+| `database` | PostgreSQL 18 for this workspace, with every migration applied | A Unix socket |
+| `mailpit` | [Mailpit](https://mailpit.axllent.org/), which catches every mail the server sends | <http://localhost:8025> |
+| `server` | The GraphQL API, in development mode | `127.0.0.1:8081`, behind the edge |
+| `hooks` | The hook runner, which polls the trigger of every enabled workflow | No port |
+| `edge` | nginx, serving the web client and the API on one origin | <http://localhost:8080> |
+
+The edge answers:
+
+- `/`: the web client;
+- `POST /graphql`: the GraphQL API, whose contract is [`server/schema.graphql`](server/schema.graphql);
+- `GET /graphql`: GraphiQL, to explore and call that API from a browser;
+- `POST /csp-reports`: the Content-Security-Policy reports that browsers send.
+
+An account is created with the `register` mutation, and the code that confirms it is read in Mailpit.
+The database is kept between runs. To start again from an empty one, run `nix run .#database -- --reset`
+once and stop it with Ctrl-C.
+
+The server and the hook runner read the connectors' settings from the shell `nix run` starts in:
+
+| Variable | What it turns on |
+| --- | --- |
+| `AREA_GITHUB_TOKEN` and `AREA_GITHUB_REPOSITORIES` | The GitHub trigger, for the repositories listed as `owner/name`, separated by commas. Without both, GitHub is not offered |
+| `AREA_DISCORD_BOT_TOKEN` | The list of Discord channels a workflow may post in |
+| `AREA_HOOKS_POLL_INTERVAL` | How often the hook runner polls each trigger, as a Go duration; `60s` by default |
+
+### Build the parts
+
+| Command | What it builds |
+| --- | --- |
+| `nix build .#server` | `bin/area-server` and `bin/area-hooks`, after running the server's tests on PostgreSQL 18 |
+| `nix build .#web` | The web client's static files |
+| `nix build .#apk` | The Android APK, unsigned, as `area-unsigned.apk` |
+| `nix run .#sign-apk -- <signed.apk>` | Signs that APK with the key that `AREA_APK_KEYSTORE`, `AREA_APK_KEYSTORE_PASSWORD` and, when the keystore holds several, `AREA_APK_KEY_ALIAS` name |
+| `nix flake check` | Every check a pull request must pass |
+
+On an Android emulator, install the signed APK and give it the server address `http://10.0.2.2:8080`: the
+emulator reaches the computer it runs on at `10.0.2.2`, where `nix run` serves the edge.
 
 ## Public API
 
