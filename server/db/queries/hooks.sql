@@ -7,15 +7,6 @@ VALUES (@workflow_id, @cursor, @cursor, @fingerprint)
 ON CONFLICT (workflow_id) DO NOTHING
 RETURNING *;
 
--- name: GetHookForWorkflow :one
-SELECT * FROM hooks WHERE workflow_id = @workflow_id;
-
--- name: ListHooksToPoll :many
-SELECT hooks.* FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE workflows.enabled
-ORDER BY hooks.polled_at NULLS FIRST, hooks.id;
-
 -- Every enabled workflow that has a hook, with what its trigger asks for, least
 -- recently checked first.
 -- name: ListPollTargets :many
@@ -65,9 +56,6 @@ DELETE FROM hooks USING nodes
 WHERE nodes.workflow_id = hooks.workflow_id AND nodes.kind = 'trigger'
   AND hooks.fingerprint <> (nodes.service || '.' || nodes.action || E'\n' || nodes.settings::text)
 RETURNING hooks.workflow_id;
-
--- name: DeleteHook :execrows
-DELETE FROM hooks WHERE id = @id;
 
 -- name: CreateRun :one
 INSERT INTO runs (workflow_id, hook_id, occurrence, trigger_values)
