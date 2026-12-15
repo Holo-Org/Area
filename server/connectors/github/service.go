@@ -1,9 +1,21 @@
 package github
 
-import "area/server/catalogue"
+import (
+	"context"
 
-// Service is what the catalogue says about GitHub.
-func Service() catalogue.Service {
+	"area/server/catalogue"
+	"area/server/connectors"
+)
+
+// Service is what the catalogue says about GitHub. A workflow is saved only on one
+// of repositories, the list the runner reads.
+func Service(repositories []string) catalogue.Service {
+	check := func(_ context.Context, _ int64, settings map[string]string) error {
+		if watchable(repositories, settings["repository"]) != nil {
+			return &connectors.ParamError{Param: "repository", Message: "this server watches only some repositories, written as owner/name; this is not one of them"}
+		}
+		return nil
+	}
 	return catalogue.Service{
 		ID:          "github",
 		Name:        catalogue.Verbatim("GitHub"),
@@ -16,6 +28,7 @@ func Service() catalogue.Service {
 				English: "A review is requested on a pull request of a repository. It is checked about once a minute.",
 				French:  "Une relecture est demandée sur une pull request d'un dépôt. Elle est vérifiée environ une fois par minute.",
 			},
+			Check: check,
 			Params: []catalogue.Param{{
 				ID:       "repository",
 				Label:    catalogue.Localized{English: "Repository", French: "Dépôt"},
