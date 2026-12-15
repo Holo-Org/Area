@@ -2,20 +2,19 @@ package graph
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
 
 	"area/server/accounts"
 	"area/server/graph/model"
-
-	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
 // principal is the signed-in caller, or a coded error for the client.
 func (r *Resolver) principal(ctx context.Context) (accounts.Principal, error) {
 	p, err := r.Accounts.Authenticate(ctx, accounts.RequestFrom(ctx).Token)
-	if err == accounts.ErrUnauthenticated {
-		return p, CodedError("UNAUTHENTICATED", "sign in first")
+	if errors.Is(err, accounts.ErrUnauthenticated) {
+		return p, Refuse(CodeUnauthenticated, "sign in first")
 	}
 	return p, err
 }
@@ -29,15 +28,9 @@ func (r *Resolver) RequireConfirmed(ctx context.Context) (accounts.Principal, er
 		return p, err
 	}
 	if accounts.RequireConfirmed(p) != nil {
-		return p, CodedError("EMAIL_UNCONFIRMED", "confirm your address first")
+		return p, Refuse(CodeEmailUnconfirmed, "confirm your address first")
 	}
 	return p, nil
-}
-
-// CodedError is an error the client may act on. Its code passes through the
-// error presenter, which masks any error without one.
-func CodedError(code, message string) error {
-	return &gqlerror.Error{Message: message, Extensions: map[string]any{"code": code}}
 }
 
 func account(a accounts.Account) *model.Account {
