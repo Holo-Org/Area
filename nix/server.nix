@@ -34,10 +34,11 @@ buildGoModule (finalAttrs: {
 
   postInstall = ''
     mv $out/bin/server $out/bin/area-server
+    mv $out/bin/hooks $out/bin/area-hooks
   '';
 
   meta = {
-    description = "The AREA server: its GraphQL API and GraphiQL";
+    description = "The AREA server: its GraphQL API and GraphiQL, and the hook runner";
     mainProgram = "area-server";
   };
 })
