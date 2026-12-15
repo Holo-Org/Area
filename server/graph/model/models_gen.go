@@ -894,6 +894,9 @@ const (
 	WorkflowErrorCodeBothBranchesEmpty  WorkflowErrorCode = "BOTH_BRANCHES_EMPTY"
 	WorkflowErrorCodeNoReaction         WorkflowErrorCode = "NO_REACTION"
 	WorkflowErrorCodeTooManyNodes       WorkflowErrorCode = "TOO_MANY_NODES"
+	// The service refuses a value for the owner, such as a channel they cannot write
+	// in. Checked once every required parameter of the node is set.
+	WorkflowErrorCodeSettingRefused WorkflowErrorCode = "SETTING_REFUSED"
 )
 
 var AllWorkflowErrorCode = []WorkflowErrorCode{
@@ -921,11 +924,12 @@ var AllWorkflowErrorCode = []WorkflowErrorCode{
 	WorkflowErrorCodeBothBranchesEmpty,
 	WorkflowErrorCodeNoReaction,
 	WorkflowErrorCodeTooManyNodes,
+	WorkflowErrorCodeSettingRefused,
 }
 
 func (e WorkflowErrorCode) IsValid() bool {
 	switch e {
-	case WorkflowErrorCodeNameRequired, WorkflowErrorCodeNameTooLong, WorkflowErrorCodeInvalidCharacter, WorkflowErrorCodeUnknownComponent, WorkflowErrorCodeUnknownParameter, WorkflowErrorCodeDuplicateParameter, WorkflowErrorCodeLabelRequired, WorkflowErrorCodeInvalidKeyPath, WorkflowErrorCodeKeyPathNotAccepted, WorkflowErrorCodeNotUpstream, WorkflowErrorCodeUnknownKey, WorkflowErrorCodeKindMismatch, WorkflowErrorCodeOptionalNotAllowed, WorkflowErrorCodeComparisonCount, WorkflowErrorCodeUnknownConnective, WorkflowErrorCodeLeftSide, WorkflowErrorCodeUnknownComparison, WorkflowErrorCodeComparisonKind, WorkflowErrorCodeValueRequired, WorkflowErrorCodeValueNotAllowed, WorkflowErrorCodeEmptyValue, WorkflowErrorCodeBothBranchesEmpty, WorkflowErrorCodeNoReaction, WorkflowErrorCodeTooManyNodes:
+	case WorkflowErrorCodeNameRequired, WorkflowErrorCodeNameTooLong, WorkflowErrorCodeInvalidCharacter, WorkflowErrorCodeUnknownComponent, WorkflowErrorCodeUnknownParameter, WorkflowErrorCodeDuplicateParameter, WorkflowErrorCodeLabelRequired, WorkflowErrorCodeInvalidKeyPath, WorkflowErrorCodeKeyPathNotAccepted, WorkflowErrorCodeNotUpstream, WorkflowErrorCodeUnknownKey, WorkflowErrorCodeKindMismatch, WorkflowErrorCodeOptionalNotAllowed, WorkflowErrorCodeComparisonCount, WorkflowErrorCodeUnknownConnective, WorkflowErrorCodeLeftSide, WorkflowErrorCodeUnknownComparison, WorkflowErrorCodeComparisonKind, WorkflowErrorCodeValueRequired, WorkflowErrorCodeValueNotAllowed, WorkflowErrorCodeEmptyValue, WorkflowErrorCodeBothBranchesEmpty, WorkflowErrorCodeNoReaction, WorkflowErrorCodeTooManyNodes, WorkflowErrorCodeSettingRefused:
 		return true
 	}
 	return false

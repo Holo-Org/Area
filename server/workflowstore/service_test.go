@@ -3,10 +3,13 @@ package workflowstore_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	"area/server/catalogue"
+	"area/server/connectors"
 	"area/server/db/store"
 	"area/server/internal/dbtest"
 	"area/server/workflow"
@@ -14,6 +17,12 @@ import (
 )
 
 func newStore(t *testing.T) (*workflowstore.Service, func(email string) int64) {
+	t.Helper()
+	return newStoreChecking(t, nil)
+}
+
+// newStoreChecking is newStore with check as the Check of chat.post.
+func newStoreChecking(t *testing.T, check catalogue.Check) (*workflowstore.Service, func(email string) int64) {
 	t.Helper()
 	l := catalogue.Verbatim
 	channels := func(context.Context, catalogue.LookupQuery) ([]catalogue.Option, error) { return nil, nil }
@@ -25,10 +34,10 @@ func newStore(t *testing.T) (*workflowstore.Service, func(email string) int64) {
 			Keys:   []catalogue.Key{{ID: "title", Label: l("Title"), Kind: catalogue.Text, Presence: catalogue.Always}},
 		}},
 		REActions: []catalogue.REAction{{
-			ID: "chat.post", Name: l("Post"), Description: l("Post"),
+			ID: "chat.post", Name: l("Post"), Description: l("Post"), Check: check,
 			Params: []catalogue.Param{
 				{ID: "channel", Label: l("Channel"), Kind: catalogue.Choice, Destination: true, Lookup: channels},
-				{ID: "message", Label: l("Message"), Kind: catalogue.LongText, KeyPaths: true},
+				{ID: "message", Label: l("Message"), Kind: catalogue.LongText, Required: true, KeyPaths: true},
 			},
 		}},
 	})
@@ -114,6 +123,48 @@ func TestAWorkflowIsReadAsItWasSaved(t *testing.T) {
 	want := workflow.Workflow{Trigger: trigger(), Reactions: []workflow.Reaction{post("only")}}
 	if got := read(t, s, saved.ID); !reflect.DeepEqual(got, want) {
 		t.Fatalf("read %+v\nwant %+v", got, want)
+	}
+}
+
+func TestTheServiceOfEachFilledNodeChecksItsSettingsAtSave(t *testing.T) {
+	var asked []string
+	check := func(_ context.Context, owner int64, settings map[string]string) error {
+		asked = append(asked, fmt.Sprintf("%d %s", owner, settings["message"]))
+		switch settings["channel"] {
+		case "7":
+			return &connectors.ParamError{Param: "channel", Message: "you cannot write in this channel"}
+		case "down":
+			return errors.New("the service does not answer")
+		}
+		return nil
+	}
+	s, account := newStoreChecking(t, check)
+	ctx := context.Background()
+	alice := account("alice@example.com")
+	in := func(channel, message string) workflow.Reaction {
+		r := post(message)
+		r.Settings["channel"] = channel
+		return r
+	}
+
+	w := branching()
+	w.Reactions = []workflow.Reaction{in("42", "fine"), in("7", "refused"), in("7", "")}
+	w.Condition.Else = []workflow.Reaction{in("down", "unknown")}
+	_, err := s.Create(ctx, alice, workflowstore.Draft{Name: "Checked", Workflow: w})
+	var errs workflow.Errors
+	if !errors.As(err, &errs) || len(errs) != 1 || errs[0] != (workflow.Error{
+		Code: workflow.SettingRefused, Path: "reactions[1].channel", Message: "you cannot write in this channel",
+	}) {
+		t.Fatalf("Create = %v, want one refusal of reactions[1].channel", err)
+	}
+	want := fmt.Sprintf("%[1]d fine,%[1]d refused,%[1]d then 1,%[1]d then 2,%[1]d unknown", alice)
+	if got := strings.Join(asked, ","); got != want {
+		t.Errorf("asked %s\nwant  %s: every filled node, as its owner, and no half-filled one", got, want)
+	}
+
+	w.Reactions = w.Reactions[:1]
+	if _, err := s.Create(ctx, alice, workflowstore.Draft{Name: "Saved", Workflow: w}); err != nil {
+		t.Errorf("a service that cannot tell refused the save: %v", err)
 	}
 }
 
