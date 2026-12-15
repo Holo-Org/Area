@@ -94,18 +94,6 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 	return i, err
 }
 
-const deleteHook = `-- name: DeleteHook :execrows
-DELETE FROM hooks WHERE id = $1
-`
-
-func (q *Queries) DeleteHook(ctx context.Context, id int64) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteHook, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteStaleHooks = `-- name: DeleteStaleHooks :many
 DELETE FROM hooks USING nodes
 WHERE nodes.workflow_id = hooks.workflow_id AND nodes.kind = 'trigger'
@@ -164,25 +152,6 @@ func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (Run, erro
 	return i, err
 }
 
-const getHookForWorkflow = `-- name: GetHookForWorkflow :one
-SELECT id, workflow_id, cursor, floor, polled_at, created_at, fingerprint FROM hooks WHERE workflow_id = $1
-`
-
-func (q *Queries) GetHookForWorkflow(ctx context.Context, workflowID int64) (Hook, error) {
-	row := q.db.QueryRow(ctx, getHookForWorkflow, workflowID)
-	var i Hook
-	err := row.Scan(
-		&i.ID,
-		&i.WorkflowID,
-		&i.Cursor,
-		&i.Floor,
-		&i.PolledAt,
-		&i.CreatedAt,
-		&i.Fingerprint,
-	)
-	return i, err
-}
-
 const getRun = `-- name: GetRun :one
 SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
@@ -233,41 +202,6 @@ func (q *Queries) ListHookCheckedAt(ctx context.Context, workflowIds []int64) ([
 	for rows.Next() {
 		var i ListHookCheckedAtRow
 		if err := rows.Scan(&i.WorkflowID, &i.PolledAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listHooksToPoll = `-- name: ListHooksToPoll :many
-SELECT hooks.id, hooks.workflow_id, hooks.cursor, hooks.floor, hooks.polled_at, hooks.created_at, hooks.fingerprint FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE workflows.enabled
-ORDER BY hooks.polled_at NULLS FIRST, hooks.id
-`
-
-func (q *Queries) ListHooksToPoll(ctx context.Context) ([]Hook, error) {
-	rows, err := q.db.Query(ctx, listHooksToPoll)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Hook
-	for rows.Next() {
-		var i Hook
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkflowID,
-			&i.Cursor,
-			&i.Floor,
-			&i.PolledAt,
-			&i.CreatedAt,
-			&i.Fingerprint,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

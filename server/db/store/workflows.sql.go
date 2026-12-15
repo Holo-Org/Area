@@ -134,41 +134,6 @@ func (q *Queries) GetWorkflow(ctx context.Context, arg GetWorkflowParams) (Workf
 	return i, err
 }
 
-const listNodes = `-- name: ListNodes :many
-SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings, labels FROM nodes WHERE workflow_id = $1 ORDER BY id
-`
-
-func (q *Queries) ListNodes(ctx context.Context, workflowID int64) ([]Node, error) {
-	rows, err := q.db.Query(ctx, listNodes, workflowID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Node
-	for rows.Next() {
-		var i Node
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkflowID,
-			&i.ParentID,
-			&i.Kind,
-			&i.Branch,
-			&i.Position,
-			&i.Service,
-			&i.Action,
-			&i.Settings,
-			&i.Labels,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listNodesOfWorkflows = `-- name: ListNodesOfWorkflows :many
 SELECT id, workflow_id, parent_id, kind, branch, position, service, action, settings, labels FROM nodes WHERE workflow_id = ANY($1::bigint[]) ORDER BY workflow_id, id
 `

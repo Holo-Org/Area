@@ -29,9 +29,6 @@ VALUES (@workflow_id, sqlc.narg('parent_id'), @kind, sqlc.narg('branch'), @posit
         sqlc.narg('service'), sqlc.narg('action'), @settings, @labels)
 RETURNING *;
 
--- name: ListNodes :many
-SELECT * FROM nodes WHERE workflow_id = @workflow_id ORDER BY id;
-
 -- name: ListNodesOfWorkflows :many
 SELECT * FROM nodes WHERE workflow_id = ANY(@workflow_ids::bigint[]) ORDER BY workflow_id, id;
 
