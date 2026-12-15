@@ -21,6 +21,11 @@ type Documents = {
     "\n  mutation ConfirmEmail($code: String!) {\n    confirmEmail(code: $code) {\n      ... on EmailConfirmed {\n        account {\n          username\n          email\n          emailConfirmed\n        }\n      }\n      ... on WrongCode {\n        attemptsLeft\n      }\n    }\n  }\n": typeof types.ConfirmEmailDocument,
     "\n  mutation ResendConfirmation {\n    resendConfirmation {\n      ... on ConfirmationSent {\n        email\n      }\n      ... on AlreadyConfirmed {\n        account {\n          username\n          email\n          emailConfirmed\n        }\n      }\n      ... on TooManyRequests {\n        retryAfterSeconds\n      }\n    }\n  }\n": typeof types.ResendConfirmationDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": typeof types.SignOutDocument,
+    "\n  fragment WorkflowFields on Workflow {\n    id\n    name\n    enabled\n    trigger {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    reactions {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    condition {\n      connective\n      comparisons {\n        keyPath\n        comparison\n        value\n      }\n    }\n  }\n": typeof types.WorkflowFieldsFragmentDoc,
+    "\n  query Workflows($first: Int!, $after: ID) {\n    workflows(first: $first, after: $after) {\n      ...WorkflowFields\n    }\n  }\n": typeof types.WorkflowsDocument,
+    "\n  query Workflow($id: ID!) {\n    workflow(id: $id) {\n      ...WorkflowFields\n    }\n  }\n": typeof types.WorkflowDocument,
+    "\n  mutation CreateWorkflow($input: WorkflowInput!) {\n    createWorkflow(input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n    }\n  }\n": typeof types.CreateWorkflowDocument,
+    "\n  mutation UpdateWorkflow($id: ID!, $input: WorkflowInput!) {\n    updateWorkflow(id: $id, input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n      ... on WorkflowNotFound {\n        message\n      }\n    }\n  }\n": typeof types.UpdateWorkflowDocument,
 };
 const documents: Documents = {
     "\n  query Me {\n    me {\n      id\n      username\n      email\n      emailConfirmed\n    }\n  }\n": types.MeDocument,
@@ -29,6 +34,11 @@ const documents: Documents = {
     "\n  mutation ConfirmEmail($code: String!) {\n    confirmEmail(code: $code) {\n      ... on EmailConfirmed {\n        account {\n          username\n          email\n          emailConfirmed\n        }\n      }\n      ... on WrongCode {\n        attemptsLeft\n      }\n    }\n  }\n": types.ConfirmEmailDocument,
     "\n  mutation ResendConfirmation {\n    resendConfirmation {\n      ... on ConfirmationSent {\n        email\n      }\n      ... on AlreadyConfirmed {\n        account {\n          username\n          email\n          emailConfirmed\n        }\n      }\n      ... on TooManyRequests {\n        retryAfterSeconds\n      }\n    }\n  }\n": types.ResendConfirmationDocument,
     "\n  mutation SignOut {\n    signOut\n  }\n": types.SignOutDocument,
+    "\n  fragment WorkflowFields on Workflow {\n    id\n    name\n    enabled\n    trigger {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    reactions {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    condition {\n      connective\n      comparisons {\n        keyPath\n        comparison\n        value\n      }\n    }\n  }\n": types.WorkflowFieldsFragmentDoc,
+    "\n  query Workflows($first: Int!, $after: ID) {\n    workflows(first: $first, after: $after) {\n      ...WorkflowFields\n    }\n  }\n": types.WorkflowsDocument,
+    "\n  query Workflow($id: ID!) {\n    workflow(id: $id) {\n      ...WorkflowFields\n    }\n  }\n": types.WorkflowDocument,
+    "\n  mutation CreateWorkflow($input: WorkflowInput!) {\n    createWorkflow(input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n    }\n  }\n": types.CreateWorkflowDocument,
+    "\n  mutation UpdateWorkflow($id: ID!, $input: WorkflowInput!) {\n    updateWorkflow(id: $id, input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n      ... on WorkflowNotFound {\n        message\n      }\n    }\n  }\n": types.UpdateWorkflowDocument,
 };
 
 /**
@@ -55,6 +65,26 @@ export function graphql(source: "\n  mutation ResendConfirmation {\n    resendCo
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SignOut {\n    signOut\n  }\n"): typeof import('./graphql').SignOutDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment WorkflowFields on Workflow {\n    id\n    name\n    enabled\n    trigger {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    reactions {\n      component\n      branch\n      settings {\n        parameter\n        value\n        label\n      }\n    }\n    condition {\n      connective\n      comparisons {\n        keyPath\n        comparison\n        value\n      }\n    }\n  }\n"): typeof import('./graphql').WorkflowFieldsFragmentDoc;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Workflows($first: Int!, $after: ID) {\n    workflows(first: $first, after: $after) {\n      ...WorkflowFields\n    }\n  }\n"): typeof import('./graphql').WorkflowsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Workflow($id: ID!) {\n    workflow(id: $id) {\n      ...WorkflowFields\n    }\n  }\n"): typeof import('./graphql').WorkflowDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateWorkflow($input: WorkflowInput!) {\n    createWorkflow(input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n    }\n  }\n"): typeof import('./graphql').CreateWorkflowDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateWorkflow($id: ID!, $input: WorkflowInput!) {\n    updateWorkflow(id: $id, input: $input) {\n      ... on WorkflowSaved {\n        workflow {\n          ...WorkflowFields\n        }\n      }\n      ... on InvalidWorkflow {\n        errors {\n          code\n          path\n          message\n        }\n      }\n      ... on WorkflowNotFound {\n        message\n      }\n    }\n  }\n"): typeof import('./graphql').UpdateWorkflowDocument;
 
 
 export function graphql(source: string) {

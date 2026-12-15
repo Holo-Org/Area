@@ -3,11 +3,15 @@ import { cleanup, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import type { Draft } from '@/builder/model'
-import { createWorkflowStore } from '@/workflows'
+import { ENABLED_STORAGE_KEY } from '@/workflows'
+import { toInput } from '@/workflows/convert'
+import { fakeServer, type FakeServer } from './fakeServer'
 import { renderAt as renderApp, signedIn } from './renderApp'
 
+let server: FakeServer
+
 async function renderAt(path: string, locale: 'en' | 'fr' = 'en') {
-  const router = await renderApp(path, { locale, ...signedIn })
+  const router = await renderApp(path, { locale, server, ...signedIn })
   return { router, container: router.container }
 }
 
@@ -44,10 +48,18 @@ function reviews(): Draft {
 }
 
 function seed(enabled = false) {
-  const store = createWorkflowStore()
-  const workflow = store.add('Urgent reviews', reviews())
-  store.setEnabled(workflow.id, enabled)
-  return workflow.id
+  if (!server.account(signedIn.email)) server.add('ada', signedIn.email, 'a long enough password')
+  return server.addWorkflow(signedIn.email, toInput('Urgent reviews', reviews()), enabled)
+}
+
+async function renderHistory(id: string, locale: 'en' | 'fr' = 'en') {
+  const rendered = await renderAt(`/workflows/${id}`, locale)
+  await screen.findByRole('heading', { level: 1 })
+  return rendered
+}
+
+function enabledInTab(): Record<string, boolean> {
+  return JSON.parse(sessionStorage.getItem(ENABLED_STORAGE_KEY) ?? '{}')
 }
 
 async function violations(container: Element) {
@@ -59,12 +71,13 @@ describe('the workflow screens', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    server = fakeServer()
   })
   afterEach(cleanup)
 
   it('says there is no workflow yet', async () => {
     await renderAt('/')
-    expect(screen.getByText('No workflow yet.')).toBeTruthy()
+    expect(await screen.findByText('No workflow yet.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'New workflow' })).toBeTruthy()
   })
 
@@ -101,39 +114,101 @@ describe('the workflow screens', () => {
     expect((screen.getByRole('checkbox', { name: 'On Reviews' }) as HTMLInputElement).checked).toBe(
       false,
     )
+    expect(server.workflowsOf(signedIn.email).map((w) => w.name)).toEqual(['Reviews'])
   })
 
   it('lists a workflow with its steps, and turns it on and off', async () => {
-    seed()
+    const id = seed()
     await renderAt('/')
-    const card = screen.getByRole('article')
+    const card = await screen.findByRole('article')
     expect(within(card).getByText('GitHub · Review requested on a pull request')).toBeTruthy()
     expect(within(card).getByText('{{ trigger.pr_title }} contains “urgent”')).toBeTruthy()
     expect(within(card).getByText('No run yet. Service not checked yet.')).toBeTruthy()
     const toggle = screen.getByRole('checkbox', { name: 'On Urgent reviews' })
     await userEvent.click(toggle)
-    expect(createWorkflowStore().list.value[0]!.enabled).toBe(true)
+    expect(enabledInTab()[id]).toBe(true)
     await userEvent.click(toggle)
-    expect(createWorkflowStore().list.value[0]!.enabled).toBe(false)
+    expect(enabledInTab()[id]).toBe(false)
   })
 
   it('opens a saved workflow for editing, and keeps its state', async () => {
     const id = seed(true)
     const { router } = await renderAt(`/workflows/${id}/edit`)
-    expect(screen.getByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' }),
+    ).toBeTruthy()
     const name = screen.getByLabelText('Name')
     await userEvent.clear(name)
     await userEvent.type(name, 'Reviews')
     await userEvent.click(screen.getByRole('button', { name: 'Save the workflow' }))
-    expect(router.currentRoute.value.name).toBe('home')
-    expect(createWorkflowStore().find(id)).toMatchObject({ name: 'Reviews', enabled: true })
     expect(await screen.findByText('“Reviews” is saved.')).toBeTruthy()
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(server.workflowsOf(signedIn.email)).toMatchObject([
+      { id, name: 'Reviews', enabled: true },
+    ])
+  })
+
+  it('lists the rules the server refused, and leads to each step', async () => {
+    const id = seed()
+    await renderAt(`/workflows/${id}/edit`)
+    await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' })
+    server.refuseNext([
+      { code: 'NAME_TOO_LONG', path: 'name', message: 'too long' },
+      { code: 'LABEL_REQUIRED', path: 'then[0].channel', message: 'label' },
+      { code: 'COMPARISON_KIND' as never, path: 'condition.comparisons[0]', message: 'kind' },
+      { code: 'SOMETHING_NEW' as never, path: 'workflow', message: 'Something new is wrong' },
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'Save the workflow' }))
+    const summary = await screen.findByRole('alert')
+    expect(document.activeElement).toBe(summary)
+    expect(summary.textContent).toContain('Fix these 3 problems and save again')
+    const links = within(summary)
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim())
+    expect(links).toEqual([
+      'node_3, “Channel”: choose this value from the list',
+      'condition, comparison 1: choose a comparison for this value',
+      'Something new is wrong',
+    ])
+    expect(screen.getByText('A name holds at most 100 characters')).toBeTruthy()
+    await userEvent.click(within(summary).getAllByRole('button')[0]!)
+    expect(document.activeElement?.getAttribute('data-step-id')).toBe('step-4')
+  })
+
+  it('says when the workflow could not be saved', async () => {
+    const id = seed()
+    await renderAt(`/workflows/${id}/edit`)
+    await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' })
+    server.setDown(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Save the workflow' }))
+    expect(
+      await screen.findByText(/^The workflow is not saved\. The server cannot be reached/),
+    ).toBe(document.activeElement)
+    server.setDown(false)
+    server.dropWorkflow(id)
+    await userEvent.click(screen.getByRole('button', { name: 'Save the workflow' }))
+    expect(
+      await screen.findByText(
+        'This workflow no longer exists on the server, so it cannot be saved.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('says when the workflows cannot be loaded, and tries again', async () => {
+    seed()
+    server.setDown(true)
+    await renderAt('/')
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Your workflows could not be loaded.')
+    server.setDown(false)
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('article')).toBeTruthy()
   })
 
   it('deletes a workflow and says so', async () => {
     seed()
     await renderAt('/')
-    await userEvent.click(screen.getByRole('button', { name: 'Delete “Urgent reviews”' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete “Urgent reviews”' }))
     expect(screen.getByRole('status').textContent).toBe('“Urgent reviews” is deleted.')
     expect(screen.getByText('No workflow yet.')).toBeTruthy()
   })
@@ -141,19 +216,19 @@ describe('the workflow screens', () => {
   it('says when a workflow does not exist', async () => {
     await renderAt('/workflows/nope')
     expect(
-      screen.getByRole('heading', { level: 1, name: 'This workflow does not exist' }),
+      await screen.findByRole('heading', { level: 1, name: 'This workflow does not exist' }),
     ).toBeTruthy()
     cleanup()
     await renderAt('/workflows/nope/edit')
     expect(
-      screen.getByRole('heading', { level: 1, name: 'This workflow does not exist' }),
+      await screen.findByRole('heading', { level: 1, name: 'This workflow does not exist' }),
     ).toBeTruthy()
   })
 
   describe('the history', () => {
     it('runs only a workflow that is on', async () => {
       const id = seed()
-      await renderAt(`/workflows/${id}`)
+      await renderHistory(id)
       expect(screen.getByText('No run yet. Service not checked yet.')).toBeTruthy()
       const run = screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement
       expect(run.disabled).toBe(true)
@@ -162,7 +237,7 @@ describe('the workflow screens', () => {
 
     it('shows each run’s outcome, branch, steps and reason', async () => {
       const id = seed(true)
-      await renderAt(`/workflows/${id}`)
+      await renderHistory(id)
       const user = userEvent.setup()
       const title = screen.getByLabelText('Pull request title')
       await user.clear(title)
@@ -192,7 +267,7 @@ describe('the workflow screens', () => {
 
     it('checks the service now', async () => {
       const id = seed(true)
-      await renderAt(`/workflows/${id}`)
+      await renderHistory(id)
       await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
       expect(screen.getByRole('status').textContent).toBe('Checked just now: nothing new.')
       expect(screen.getByText(/^No run yet\. Service last checked /)).toBeTruthy()
@@ -200,7 +275,7 @@ describe('the workflow screens', () => {
 
     it('reads in French', async () => {
       const id = seed(true)
-      await renderAt(`/workflows/${id}`, 'fr')
+      await renderHistory(id, 'fr')
       expect(
         screen.getByRole('heading', { level: 1, name: 'Historique de « Urgent reviews »' }),
       ).toBeTruthy()
@@ -212,9 +287,10 @@ describe('the workflow screens', () => {
   it.each(['en', 'fr'] as const)('has no axe violation on the list and history (%s)', async (l) => {
     const id = seed(true)
     const list = await renderAt('/', l)
+    await screen.findByRole('article')
     expect(await violations(list.container)).toEqual([])
     cleanup()
-    const history = await renderAt(`/workflows/${id}`, l)
+    const history = await renderHistory(id, l)
     await userEvent.click(screen.getByRole('button', { name: l === 'fr' ? 'Exécuter' : 'Run' }))
     expect(await violations(history.container)).toEqual([])
   })

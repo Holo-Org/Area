@@ -21,7 +21,9 @@ export async function renderAt(
   { locale = 'en', email, confirmed = true, server = fakeServer() }: RenderOptions = {},
 ) {
   if (email) {
-    const account = server.add(email.split('@')[0]!, email, 'a long enough password', confirmed)
+    const account =
+      server.account(email) ??
+      server.add(email.split('@')[0]!, email, 'a long enough password', confirmed)
     sessionStorage.setItem(SESSION_STORAGE_KEY, server.open(account))
     sessionStorage.setItem(
       ACCOUNT_STORAGE_KEY,
@@ -40,7 +42,7 @@ export async function renderAt(
         createAppI18n(locale),
         createAppTheme('light'),
         createServerAddress(),
-        createWorkflowStore(),
+        createWorkflowStore(session.api),
       ],
     },
   })

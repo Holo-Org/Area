@@ -163,12 +163,15 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     if (step && step.component !== component) {
       step.component = component
       step.settings = {}
+      delete step.labels
     }
   }
 
   function setSetting(id: string, param: string, value: string) {
     const step = find(id)
-    if (step) step.settings[param] = value
+    if (!step) return
+    step.settings[param] = value
+    if (step.labels) delete step.labels[param]
   }
 
   return {

@@ -15,6 +15,7 @@ export interface Step {
   id: string
   component: string
   settings: Record<string, string>
+  labels?: Record<string, string>
 }
 
 export interface Comparison {

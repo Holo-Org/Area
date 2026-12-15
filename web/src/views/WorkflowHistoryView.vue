@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { nodeNames, type Step } from '@/builder/model'
@@ -9,6 +9,8 @@ import TextField from '@/components/form/TextField.vue'
 import { useWorkflows } from '@/workflows'
 import type { RunReason, RunStep, TriggerEvent } from '@/workflows/runs'
 import { usePolling } from '@/workflows/usePolling'
+import { useWorkflow } from '@/workflows/useWorkflow'
+import { useApiErrorText } from '@/api/useApiErrorText'
 import { useRunText } from '@/workflows/useRunText'
 
 const { t } = useI18n()
@@ -16,10 +18,12 @@ const route = useRoute()
 const workflows = useWorkflows()
 const { catalogue } = useCatalogue()
 const { componentLabel, comparisonText, outcomeText, dateText, checkedText } = useRunText()
-usePolling(workflows.refresh)
+const apiErrorText = useApiErrorText()
 
 const id = String(route.params.id)
-const workflow = computed(() => workflows.find(id))
+const loaded = useWorkflow(id)
+const workflow = loaded.workflow
+usePolling(() => void loaded.load())
 const trigger = computed(() =>
   catalogue.value.actions.find((def) => def.id === workflow.value?.draft.trigger.component),
 )
@@ -40,6 +44,7 @@ function sampleEvent(): TriggerEvent {
 }
 
 const event = ref<TriggerEvent>(sampleEvent())
+watch(trigger, () => (event.value = sampleEvent()))
 const failAt = ref('')
 
 const failOptions = computed(() => {
@@ -236,10 +241,20 @@ function laneText(step: ReactionStep) {
 
     <RouterLink :to="{ name: 'home' }">{{ t('workflows.back') }}</RouterLink>
   </section>
-  <section v-else>
+  <section v-else-if="loaded.state.value === 'missing'">
     <h1>{{ t('workflows.missing') }}</h1>
     <RouterLink :to="{ name: 'home' }">{{ t('workflows.back') }}</RouterLink>
   </section>
+  <section v-else-if="loaded.state.value === 'failed'">
+    <h1>{{ t('workflows.history.runs') }}</h1>
+    <p role="alert">
+      {{ t('workflows.loadFailed', { reason: apiErrorText(loaded.error.value) }) }}
+    </p>
+    <button type="button" class="button button-secondary" @click="loaded.load">
+      {{ t('workflows.retry') }}
+    </button>
+  </section>
+  <p v-else role="status">{{ t('workflows.loading') }}</p>
 </template>
 
 <style scoped>

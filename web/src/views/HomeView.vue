@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { useApiErrorText } from '@/api/useApiErrorText'
 import WorkflowCard from '@/components/WorkflowCard.vue'
 import { useSession } from '@/session'
 import { useWorkflows } from '@/workflows'
@@ -11,7 +12,14 @@ const { t } = useI18n()
 const session = useSession()
 const route = useRoute()
 const workflows = useWorkflows()
-usePolling(workflows.refresh)
+const apiErrorText = useApiErrorText()
+
+function refresh() {
+  if (session.isSignedIn.value) void workflows.refresh()
+}
+
+onMounted(refresh)
+usePolling(refresh)
 
 const deleted = ref('')
 const notice = computed(() => {
@@ -47,7 +55,14 @@ function remove(id: string) {
         <p class="note">{{ t('workflows.note') }}</p>
       </div>
       <p role="status" :class="{ notice }">{{ notice }}</p>
-      <ul v-if="workflows.list.value.length" class="list">
+      <p v-if="workflows.state.value === 'loading'">{{ t('workflows.loading') }}</p>
+      <div v-else-if="workflows.state.value === 'failed'" role="alert" class="failed">
+        <p>{{ t('workflows.loadFailed', { reason: apiErrorText(workflows.error.value) }) }}</p>
+        <button type="button" class="button button-secondary" @click="refresh">
+          {{ t('workflows.retry') }}
+        </button>
+      </div>
+      <ul v-else-if="workflows.list.value.length" class="list">
         <li v-for="workflow in workflows.list.value" :key="workflow.id">
           <WorkflowCard
             :workflow="workflow"
@@ -65,6 +80,13 @@ function remove(id: string) {
 </template>
 
 <style scoped>
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
 .home {
   display: flex;
   flex-direction: column;
