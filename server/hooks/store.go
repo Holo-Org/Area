@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -103,19 +102,17 @@ func nonNil(m map[string]string) map[string]string {
 	return m
 }
 
-// LastChecked is when the hook of one of the owner's workflows last finished a
-// poll, or nil when it has not yet, the workflow has no hook, or it is not the
-// owner's.
-func LastChecked(ctx context.Context, db store.DBTX, owner, workflow int64) (*time.Time, error) {
-	at, err := store.New(db).GetHookCheckedAt(ctx, store.GetHookCheckedAtParams{WorkflowID: workflow, OwnerID: owner})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+// LastChecked is when the hook of each workflow last finished a poll. A workflow
+// whose hook has not finished one yet, or that has no hook, is left out. It does not
+// check who owns them: pass only ids of the caller's own workflows.
+func LastChecked(ctx context.Context, db store.DBTX, workflows []int64) (map[int64]time.Time, error) {
+	rows, err := store.New(db).ListHookCheckedAt(ctx, workflows)
 	if err != nil {
-		return nil, fmt.Errorf("read when the hook was last checked: %w", err)
+		return nil, fmt.Errorf("read when the hooks were last checked: %w", err)
 	}
-	if !at.Valid {
-		return nil, nil
+	at := make(map[int64]time.Time, len(rows))
+	for _, r := range rows {
+		at[r.WorkflowID] = r.PolledAt.Time
 	}
-	return &at.Time, nil
+	return at, nil
 }

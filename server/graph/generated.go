@@ -11,6 +11,7 @@ import (
 	"math"
 	"strconv"
 	"sync/atomic"
+	"time"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
@@ -192,12 +193,13 @@ type ComplexityRoot struct {
 	}
 
 	Workflow struct {
-		Condition func(childComplexity int) int
-		Enabled   func(childComplexity int) int
-		ID        func(childComplexity int) int
-		Name      func(childComplexity int) int
-		Reactions func(childComplexity int) int
-		Trigger   func(childComplexity int) int
+		Condition     func(childComplexity int) int
+		Enabled       func(childComplexity int) int
+		ID            func(childComplexity int) int
+		LastCheckedAt func(childComplexity int) int
+		Name          func(childComplexity int) int
+		Reactions     func(childComplexity int) int
+		Trigger       func(childComplexity int) int
 	}
 
 	WorkflowError struct {
@@ -250,6 +252,7 @@ type WorkflowResolver interface {
 	Trigger(ctx context.Context, obj *model.Workflow) (*model.WorkflowNode, error)
 	Reactions(ctx context.Context, obj *model.Workflow) ([]*model.WorkflowNode, error)
 	Condition(ctx context.Context, obj *model.Workflow) (*model.Condition, error)
+	LastCheckedAt(ctx context.Context, obj *model.Workflow) (*time.Time, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -816,6 +819,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Workflow.ID(childComplexity), true
+	case "Workflow.lastCheckedAt":
+		if e.ComplexityRoot.Workflow.LastCheckedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.LastCheckedAt(childComplexity), true
 	case "Workflow.name":
 		if e.ComplexityRoot.Workflow.Name == nil {
 			break
@@ -1045,7 +1054,15 @@ type Workflow {
   """
   reactions: [WorkflowNode!]!
   condition: Condition
+  """
+  When AREA last finished checking the trigger's service for new events. Null until
+  the first check of an enabled workflow, and again after its trigger changes.
+  """
+  lastCheckedAt: DateTime
 }
+
+"An instant, in RFC 3339 with its offset, such as ` + "`" + `2026-12-15T09:00:00Z` + "`" + `."
+scalar DateTime
 
 "A trigger or a reaction of a workflow."
 type WorkflowNode {
@@ -1648,6 +1665,8 @@ func (ec *executionContext) childFields_Workflow(ctx context.Context, field grap
 		return ec.fieldContext_Workflow_reactions(ctx, field)
 	case "condition":
 		return ec.fieldContext_Workflow_condition(ctx, field)
+	case "lastCheckedAt":
+		return ec.fieldContext_Workflow_lastCheckedAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Workflow", field.Name)
 }
@@ -4365,6 +4384,29 @@ func (ec *executionContext) fieldContext_Workflow_condition(_ context.Context, f
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _Workflow_lastCheckedAt(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_lastCheckedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Workflow().LastCheckedAt(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_lastCheckedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Workflow", field, true, true, "DateTime")
 }
 
 func (ec *executionContext) _WorkflowError_code(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowError) (ret graphql.Marshaler) {
@@ -7500,6 +7542,12 @@ func (ec *executionContext) _Workflow(ctx context.Context, sel ast.SelectionSet,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Workflow_condition(ctx, field, obj)
 				})
+		case "lastCheckedAt":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Workflow_lastCheckedAt(ctx, field, obj)
+				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -8902,6 +8950,24 @@ func (ec *executionContext) unmarshalOConditionInput2ᚖareaᚋserverᚋgraphᚋ
 	}
 	res, err := ec.unmarshalInputConditionInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalODateTime2ᚖtimeᚐTime(ctx context.Context, v any) (*time.Time, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalTime(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalODateTime2ᚖtimeᚐTime(ctx context.Context, sel ast.SelectionSet, v *time.Time) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalTime(*v)
+	return res
 }
 
 func (ec *executionContext) unmarshalOID2ᚖstring(ctx context.Context, v any) (*string, error) {

@@ -164,26 +164,6 @@ func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (Run, erro
 	return i, err
 }
 
-const getHookCheckedAt = `-- name: GetHookCheckedAt :one
-SELECT hooks.polled_at FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE hooks.workflow_id = $1 AND workflows.owner_id = $2
-`
-
-type GetHookCheckedAtParams struct {
-	WorkflowID int64
-	OwnerID    int64
-}
-
-// When the hook of one of the owner's workflows was last checked. No row means
-// the workflow is not the owner's, or has no hook yet.
-func (q *Queries) GetHookCheckedAt(ctx context.Context, arg GetHookCheckedAtParams) (pgtype.Timestamptz, error) {
-	row := q.db.QueryRow(ctx, getHookCheckedAt, arg.WorkflowID, arg.OwnerID)
-	var polled_at pgtype.Timestamptz
-	err := row.Scan(&polled_at)
-	return polled_at, err
-}
-
 const getHookForWorkflow = `-- name: GetHookForWorkflow :one
 SELECT id, workflow_id, cursor, floor, polled_at, created_at, fingerprint FROM hooks WHERE workflow_id = $1
 `
@@ -229,6 +209,38 @@ func (q *Queries) GetRun(ctx context.Context, arg GetRunParams) (Run, error) {
 		&i.FinishedAt,
 	)
 	return i, err
+}
+
+const listHookCheckedAt = `-- name: ListHookCheckedAt :many
+SELECT workflow_id, polled_at FROM hooks
+WHERE workflow_id = ANY($1::bigint[]) AND polled_at IS NOT NULL
+`
+
+type ListHookCheckedAtRow struct {
+	WorkflowID int64
+	PolledAt   pgtype.Timestamptz
+}
+
+// When the hook of each workflow was last checked. A workflow without a hook, or
+// whose hook was never checked, has no row. Who owns the workflows is not checked.
+func (q *Queries) ListHookCheckedAt(ctx context.Context, workflowIds []int64) ([]ListHookCheckedAtRow, error) {
+	rows, err := q.db.Query(ctx, listHookCheckedAt, workflowIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListHookCheckedAtRow
+	for rows.Next() {
+		var i ListHookCheckedAtRow
+		if err := rows.Scan(&i.WorkflowID, &i.PolledAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listHooksToPoll = `-- name: ListHooksToPoll :many

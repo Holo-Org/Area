@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"area/server/accounts"
 	"area/server/api"
@@ -100,7 +101,7 @@ func newWorkflowsAPI(t *testing.T) (*accountsAPI, *queryLog) {
 	}
 	reg := testRegistry(t)
 	res := &graph.Resolver{Accounts: svc, Registry: reg, WorkflowStore: workflowstore.New(pool, reg)}
-	return &accountsAPI{h: api.New(res, api.Production, quiet), res: res, mail: mail}, log
+	return &accountsAPI{h: api.New(res, api.Production, quiet), res: res, mail: mail, pool: pool}, log
 }
 
 func (a *accountsAPI) signUp(t *testing.T, name string, confirm bool) string {
@@ -455,6 +456,35 @@ func TestListsArePagedAndLoadTheirNodesInOneQuery(t *testing.T) {
 		if _, _, errs := a.gql(t, alice, `{ workflows(`+args+`) { id } }`, nil); code(errs) != "BAD_USER_INPUT" {
 			t.Fatalf("%s: %v", args, errs)
 		}
+	}
+}
+
+func TestAListReadsWhenEachTriggerWasLastCheckedInOneQuery(t *testing.T) {
+	a, log := newWorkflowsAPI(t)
+	alice := a.signUp(t, "alice", true)
+	checked := a.create(t, alice, simple("checked"))["id"].(string)
+	never := a.create(t, alice, simple("never"))["id"].(string)
+	key, _ := strconv.ParseInt(checked, 10, 64)
+	at := time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC)
+	if _, err := a.pool.Exec(context.Background(),
+		`INSERT INTO hooks (workflow_id, cursor, floor, polled_at) VALUES ($1, 'c', 'c', $2)`, key, at); err != nil {
+		t.Fatal(err)
+	}
+
+	before := log.count("ListHookCheckedAt")
+	_, data, errs := a.gql(t, alice, `{ workflows { id lastCheckedAt } }`, nil)
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	got := map[string]any{}
+	for _, w := range data["workflows"].([]any) {
+		got[w.(object)["id"].(string)] = w.(object)["lastCheckedAt"]
+	}
+	if want := (map[string]any{checked: "2026-12-15T09:00:00Z", never: nil}); !reflect.DeepEqual(got, want) {
+		t.Errorf("lastCheckedAt = %v, want %v", got, want)
+	}
+	if n := log.count("ListHookCheckedAt") - before; n != 1 {
+		t.Errorf("%d queries for when two workflows were checked", n)
 	}
 }
 

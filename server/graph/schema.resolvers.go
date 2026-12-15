@@ -14,7 +14,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"unicode/utf8"
+
+	"github.com/vikstrous/dataloadgen"
 )
 
 // Register is the resolver for the register field.
@@ -278,6 +281,17 @@ func (r *workflowResolver) Condition(ctx context.Context, obj *model.Workflow) (
 		return nil, err
 	}
 	return conditionModel(w.Condition), nil
+}
+
+// LastCheckedAt is the resolver for the lastCheckedAt field.
+func (r *workflowResolver) LastCheckedAt(ctx context.Context, obj *model.Workflow) (*time.Time, error) {
+	at, err := loadersFrom(ctx).lastChecked.Load(ctx, obj.Key)
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return &at, nil
 }
 
 // Mutation returns MutationResolver implementation.
