@@ -20,7 +20,7 @@ createApp(App)
   .use(createAppI18n())
   .use(createAppTheme())
   .use(server)
-  .use(createWorkflowStore())
+  .use(createWorkflowStore(session.api))
   .mount('#app')
 
 session.refresh().catch(() => undefined)

@@ -1,23 +1,47 @@
-import { computed, inject, ref, type App, type ComputedRef, type InjectionKey } from 'vue'
+import { computed, inject, ref, type App, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import type { ApiClient } from '@/api'
+import type { WorkflowErrorCode, WorkflowFieldsFragment } from '@/api/generated/graphql'
 import type { Draft, StepCatalogue } from '@/builder/model'
+import { fromServer, toInput, type Workflow } from './convert'
+import {
+  createWorkflowMutation,
+  updateWorkflowMutation,
+  workflowQuery,
+  workflowsQuery,
+} from './operations'
 import { simulateRun, type Run, type SimulateOptions, type TriggerEvent } from './runs'
 
-export const WORKFLOWS_STORAGE_KEY = 'area.workflows'
+export type { Workflow } from './convert'
+
+export const ENABLED_STORAGE_KEY = 'area.enabled'
+export const REMOVED_STORAGE_KEY = 'area.removed'
 export const RUNS_STORAGE_KEY = 'area.runs'
 export const CHECKS_STORAGE_KEY = 'area.checks'
 
-export interface Workflow {
-  id: string
-  name: string
-  enabled: boolean
-  draft: Draft
+export const PAGE_SIZE = 100
+
+export interface WorkflowError {
+  code: WorkflowErrorCode
+  path: string
+  message: string
 }
+
+export type SaveOutcome =
+  | { kind: 'saved'; workflow: Workflow }
+  | { kind: 'invalid'; errors: WorkflowError[] }
+  | { kind: 'notFound' }
+
+export type LoadState = 'idle' | 'loading' | 'ready' | 'failed'
 
 export interface WorkflowStore {
   list: ComputedRef<readonly Workflow[]>
-  add(name: string, draft: Draft): Workflow
+  state: Readonly<Ref<LoadState>>
+  error: Readonly<Ref<unknown>>
+  load(): Promise<void>
+  get(id: string): Promise<Workflow | undefined>
   find(id: string): Workflow | undefined
-  update(id: string, name: string, draft: Draft): Workflow | undefined
+  create(name: string, draft: Draft): Promise<SaveOutcome>
+  update(id: string, name: string, draft: Draft): Promise<SaveOutcome>
   remove(id: string): void
   setEnabled(id: string, enabled: boolean): void
   runsOf(id: string): Run[]
@@ -29,7 +53,7 @@ export interface WorkflowStore {
   ): Run | undefined
   lastCheckedOf(id: string): string | undefined
   check(id: string): boolean
-  refresh(): void
+  refresh(): Promise<void>
 }
 
 const WORKFLOWS_KEY: InjectionKey<WorkflowStore> = Symbol('workflows')
@@ -38,22 +62,13 @@ function copy<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
 }
 
-function isWorkflow(value: unknown): value is Workflow {
-  const w = value as Workflow
-  return (
-    typeof w === 'object' &&
-    w !== null &&
-    typeof w.id === 'string' &&
-    typeof w.name === 'string' &&
-    typeof w.enabled === 'boolean' &&
-    typeof w.draft?.trigger?.id === 'string' &&
-    Array.isArray(w.draft.reactions)
-  )
-}
-
 function isRun(value: unknown): value is Run {
   const r = value as Run
   return typeof r === 'object' && r !== null && typeof r.workflowId === 'string'
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
 }
 
 function loadList<T>(storage: Storage, key: string, keep: (value: unknown) => value is T): T[] {
@@ -65,31 +80,56 @@ function loadList<T>(storage: Storage, key: string, keep: (value: unknown) => va
   }
 }
 
-function loadChecks(storage: Storage): Record<string, string> {
+function loadRecord<T>(storage: Storage, key: string, keep: (value: unknown) => boolean) {
   try {
-    const saved = JSON.parse(storage.getItem(CHECKS_STORAGE_KEY) ?? '{}')
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+    const saved = JSON.parse(storage.getItem(key) ?? '{}')
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
+    return Object.fromEntries(Object.entries(saved).filter(([, value]) => keep(value))) as Record<
+      string,
+      T
+    >
   } catch {
     return {}
   }
 }
 
-export function createWorkflowStore(storage: Storage = sessionStorage) {
-  const list = ref<Workflow[]>([])
+export function createWorkflowStore(api: ApiClient, storage: Storage = sessionStorage) {
+  const fetched = ref<Workflow[]>([])
+  const state = ref<LoadState>('idle')
+  const error = ref<unknown>(null)
+  const enabled = ref<Record<string, boolean>>({})
+  const removed = ref<string[]>([])
   const runs = ref<Run[]>([])
   const checks = ref<Record<string, string>>({})
   let counter = 0
 
-  function load() {
-    list.value = loadList(storage, WORKFLOWS_STORAGE_KEY, isWorkflow)
+  function loadLocal() {
+    enabled.value = loadRecord<boolean>(storage, ENABLED_STORAGE_KEY, (v) => typeof v === 'boolean')
+    removed.value = loadList(storage, REMOVED_STORAGE_KEY, isString)
     runs.value = loadList(storage, RUNS_STORAGE_KEY, isRun)
-    checks.value = loadChecks(storage)
+    checks.value = loadRecord<string>(storage, CHECKS_STORAGE_KEY, isString)
   }
 
-  function save() {
-    storage.setItem(WORKFLOWS_STORAGE_KEY, JSON.stringify(list.value))
+  function saveLocal() {
+    storage.setItem(ENABLED_STORAGE_KEY, JSON.stringify(enabled.value))
+    storage.setItem(REMOVED_STORAGE_KEY, JSON.stringify(removed.value))
     storage.setItem(RUNS_STORAGE_KEY, JSON.stringify(runs.value))
     storage.setItem(CHECKS_STORAGE_KEY, JSON.stringify(checks.value))
+  }
+
+  function withLocalState(workflow: Workflow): Workflow {
+    const on = enabled.value[workflow.id]
+    return on === undefined ? workflow : { ...workflow, enabled: on }
+  }
+
+  function keep(workflow: WorkflowFieldsFragment): Workflow {
+    const converted = fromServer(workflow)
+    const index = fetched.value.findIndex((w) => w.id === converted.id)
+    fetched.value =
+      index < 0
+        ? [...fetched.value, converted]
+        : fetched.value.map((w, i) => (i === index ? converted : w))
+    return withLocalState(converted)
   }
 
   function newId() {
@@ -100,38 +140,85 @@ export function createWorkflowStore(storage: Storage = sessionStorage) {
     checks.value = { ...checks.value, [id]: at.toISOString() }
   }
 
-  load()
+  async function fetchAll(): Promise<WorkflowFieldsFragment[]> {
+    const all: WorkflowFieldsFragment[] = []
+    let after: string | null = null
+    for (;;) {
+      const page: WorkflowFieldsFragment[] = (
+        await api.request(workflowsQuery, { first: PAGE_SIZE, after })
+      ).workflows
+      all.push(...page)
+      if (page.length < PAGE_SIZE) return all
+      after = page[page.length - 1]!.id
+    }
+  }
+
+  loadLocal()
 
   const store: WorkflowStore = {
-    list: computed(() => list.value),
-    add(name, draft) {
-      const workflow: Workflow = { id: newId(), name, enabled: false, draft: copy(draft) }
-      list.value = [...list.value, workflow]
-      save()
-      return workflow
+    list: computed(() =>
+      fetched.value.filter((w) => !removed.value.includes(w.id)).map(withLocalState),
+    ),
+    state,
+    error,
+    async load() {
+      loadLocal()
+      if (state.value !== 'ready') state.value = 'loading'
+      try {
+        fetched.value = (await fetchAll()).map(fromServer)
+        error.value = null
+        state.value = 'ready'
+      } catch (cause) {
+        error.value = cause
+        if (state.value !== 'ready') state.value = 'failed'
+      }
+    },
+    async get(id) {
+      if (removed.value.includes(id)) return undefined
+      const { workflow } = await api.request(workflowQuery, { id })
+      if (!workflow) {
+        fetched.value = fetched.value.filter((w) => w.id !== id)
+        return undefined
+      }
+      return keep(workflow)
     },
     find(id) {
-      return list.value.find((workflow) => workflow.id === id)
+      return store.list.value.find((workflow) => workflow.id === id)
     },
-    update(id, name, draft) {
-      const current = store.find(id)
-      if (!current) return undefined
-      const updated: Workflow = { ...current, name, draft: copy(draft) }
-      list.value = list.value.map((workflow) => (workflow.id === id ? updated : workflow))
-      save()
-      return updated
+    async create(name, draft) {
+      const { createWorkflow: result } = await api.request(createWorkflowMutation, {
+        input: toInput(name, draft),
+      })
+      if (result.__typename === 'InvalidWorkflow') return { kind: 'invalid', errors: result.errors }
+      return { kind: 'saved', workflow: keep(result.workflow) }
+    },
+    async update(id, name, draft) {
+      const { updateWorkflow: result } = await api.request(updateWorkflowMutation, {
+        id,
+        input: toInput(name, draft),
+      })
+      switch (result.__typename) {
+        case 'InvalidWorkflow':
+          return { kind: 'invalid', errors: result.errors }
+        case 'WorkflowNotFound':
+          fetched.value = fetched.value.filter((w) => w.id !== id)
+          return { kind: 'notFound' }
+        default:
+          return { kind: 'saved', workflow: keep(result.workflow) }
+      }
     },
     remove(id) {
-      list.value = list.value.filter((workflow) => workflow.id !== id)
+      removed.value = [...removed.value, id]
       runs.value = runs.value.filter((run) => run.workflowId !== id)
       checks.value = Object.fromEntries(Object.entries(checks.value).filter(([key]) => key !== id))
-      save()
-    },
-    setEnabled(id, enabled) {
-      list.value = list.value.map((workflow) =>
-        workflow.id === id ? { ...workflow, enabled } : workflow,
+      enabled.value = Object.fromEntries(
+        Object.entries(enabled.value).filter(([key]) => key !== id),
       )
-      save()
+      saveLocal()
+    },
+    setEnabled(id, on) {
+      enabled.value = { ...enabled.value, [id]: on }
+      saveLocal()
     },
     runsOf(id) {
       return runs.value.filter((run) => run.workflowId === id).reverse()
@@ -143,7 +230,7 @@ export function createWorkflowStore(storage: Storage = sessionStorage) {
       const run = simulateRun(id, workflow.draft, copy(event), catalogue, at, newId(), options)
       runs.value = [...runs.value, run]
       markChecked(id, at)
-      save()
+      saveLocal()
       return run
     },
     lastCheckedOf(id) {
@@ -152,10 +239,12 @@ export function createWorkflowStore(storage: Storage = sessionStorage) {
     check(id) {
       if (!store.find(id)?.enabled) return false
       markChecked(id, new Date())
-      save()
+      saveLocal()
       return true
     },
-    refresh: load,
+    refresh() {
+      return store.load()
+    },
   }
 
   return {
