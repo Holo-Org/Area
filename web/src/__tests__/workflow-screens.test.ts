@@ -84,7 +84,7 @@ describe('the workflow screens', () => {
   it('saves a new workflow, off, once it has a name and nothing to fix', async () => {
     const { router } = await renderAt('/workflows/new')
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Save the workflow' }))
+    await user.click(await screen.findByRole('button', { name: 'Save the workflow' }))
     expect(screen.getByText('Give the workflow a name')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByLabelText('Name'))
 
@@ -117,11 +117,62 @@ describe('the workflow screens', () => {
     expect(server.workflowsOf(signedIn.email).map((w) => w.name)).toEqual(['Reviews'])
   })
 
+  it('saves a Discord reaction with the channel picked from the server', async () => {
+    await renderAt('/workflows/new')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Name'), 'Reviews')
+    await user.click(screen.getByRole('button', { name: /^trigger/ }))
+    await user.selectOptions(
+      screen.getByLabelText('Action'),
+      'GitHub · Review requested on a pull request',
+    )
+    await user.type(screen.getByLabelText(/^Repository/), 'holo/area')
+    await user.click(screen.getByRole('button', { name: 'Add a step after trigger' }))
+    const reaction = screen.queryByRole('button', { name: 'Reaction' })
+    if (reaction) await user.click(reaction)
+    await user.selectOptions(screen.getByLabelText('Reaction'), 'Discord · Post a channel message')
+    await user.click(screen.getByLabelText(/^Channel/))
+    await user.click(await screen.findByRole('button', { name: '#reviews' }))
+    await user.type(screen.getByLabelText(/^Message/), 'Review asked')
+    await user.click(screen.getByRole('button', { name: 'Save the workflow' }))
+
+    await screen.findByRole('heading', { level: 2, name: 'Reviews' })
+    const [saved] = server.workflowsOf(signedIn.email)
+    expect(saved?.reactions[0]?.settings).toEqual([
+      { __typename: 'Setting', parameter: 'channel', value: '101', label: '#reviews' },
+      { __typename: 'Setting', parameter: 'message', value: 'Review asked', label: null },
+    ])
+  })
+
+  it('builds from the catalogue in the user’s language', async () => {
+    await renderAt('/workflows/new', 'fr')
+    await userEvent.click(await screen.findByRole('button', { name: /^trigger/ }))
+    expect(
+      screen.getByRole('option', { name: 'GitHub · Relecture demandée sur une pull request' }),
+    ).toBeTruthy()
+    expect(server.calls.find((call) => call.operation === 'Catalogue')?.variables).toEqual({
+      locale: 'FR',
+    })
+  })
+
+  it('says when the services cannot be loaded, and tries again', async () => {
+    server.setDown(true)
+    await renderAt('/workflows/new')
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('The services could not be loaded.')
+    expect(screen.queryByRole('button', { name: 'Save the workflow' })).toBeNull()
+    server.setDown(false)
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Save the workflow' })).toBeTruthy()
+  })
+
   it('lists a workflow with its steps, and turns it on and off', async () => {
     const id = seed()
     await renderAt('/')
     const card = await screen.findByRole('article')
-    expect(within(card).getByText('GitHub · Review requested on a pull request')).toBeTruthy()
+    expect(
+      await within(card).findByText('GitHub · Review requested on a pull request'),
+    ).toBeTruthy()
     expect(within(card).getByText('{{ trigger.pr_title }} contains “urgent”')).toBeTruthy()
     expect(within(card).getByText('No run yet. Service not checked yet.')).toBeTruthy()
     const toggle = screen.getByRole('checkbox', { name: 'On Urgent reviews' })
@@ -137,6 +188,7 @@ describe('the workflow screens', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' }),
     ).toBeTruthy()
+    await screen.findByRole('button', { name: 'Save the workflow' })
     const name = screen.getByLabelText('Name')
     await userEvent.clear(name)
     await userEvent.type(name, 'Reviews')
@@ -152,6 +204,7 @@ describe('the workflow screens', () => {
     const id = seed()
     await renderAt(`/workflows/${id}/edit`)
     await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' })
+    await screen.findByRole('button', { name: 'Save the workflow' })
     server.refuseNext([
       { code: 'NAME_TOO_LONG', path: 'name', message: 'too long' },
       { code: 'LABEL_REQUIRED', path: 'then[0].channel', message: 'label' },
@@ -179,6 +232,7 @@ describe('the workflow screens', () => {
     const id = seed()
     await renderAt(`/workflows/${id}/edit`)
     await screen.findByRole('heading', { level: 1, name: 'Edit “Urgent reviews”' })
+    await screen.findByRole('button', { name: 'Save the workflow' })
     server.setDown(true)
     await userEvent.click(screen.getByRole('button', { name: 'Save the workflow' }))
     expect(

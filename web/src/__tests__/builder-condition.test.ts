@@ -14,7 +14,7 @@ import {
   type ComponentDef,
   type Condition,
 } from '@/builder/model'
-import { sampleCatalogue, sampleConnected } from '@/builder/sample'
+import { sampleConnected, testCatalogue as sampleCatalogue } from './catalogue'
 import { useBuilder } from '@/builder/useBuilder'
 
 const catalogue = sampleCatalogue('en')

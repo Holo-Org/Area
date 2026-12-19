@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Comparison, Draft } from '@/builder/model'
-import { sampleCatalogue } from '@/builder/sample'
+import { testCatalogue as sampleCatalogue } from './catalogue'
 import { comparisonHolds, render, simulateRun } from '@/workflows/runs'
 
 const catalogue = sampleCatalogue('en')

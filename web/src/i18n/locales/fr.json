@@ -179,7 +179,23 @@
     "removeComparison": "Retirer la comparaison {position}",
     "comparisonsFull": "Une condition contient au plus {max} comparaisons.",
     "full": "Ce workflow contient le plus d’étapes possible : {max}, déclencheur et condition compris.",
-    "triggerSource": "Déclencheur"
+    "triggerSource": "Déclencheur",
+    "unsupported": "Ce type de réglage n’est pas encore pris en charge par cette version d’AREA.",
+    "lookup": {
+      "placeholder": "Rechercher",
+      "searching": "Recherche…",
+      "found": "Aucune option trouvée. | 1 option trouvée. | {count} options trouvées.",
+      "failed": "Les options n’ont pas pu être chargées. {reason}",
+      "chosen": "« {label} » est choisi.",
+      "change": "Changer",
+      "refused": "Le serveur ne peut pas lister les options de ce réglage. Le service n’est peut-être pas configuré sur ce serveur : réessayer n’y changera rien tant qu’il ne l’est pas."
+    },
+    "catalogue": {
+      "loading": "Chargement des services…",
+      "failed": "Les services n’ont pas pu être chargés. {reason}"
+    },
+    "noAction": "Ce serveur ne propose aucune action pour démarrer un workflow : aucun de ses services capables d’en démarrer un n’est configuré.",
+    "noReaction": "Ce serveur ne propose aucune réaction : aucun de ses services capables d’en effectuer une n’est configuré."
   },
   "form": {
     "summary": "Corrigez d'abord ce problème : | Corrigez d'abord ces {count} problèmes :"

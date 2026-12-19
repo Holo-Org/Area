@@ -54,7 +54,9 @@ function keyOf(comparison: Comparison): KeyDef | undefined {
 
 function comparisonsFor(comparison: Comparison) {
   const key = keyOf(comparison)
-  return props.catalogue.comparisons.filter((def) => !key || def.kinds.includes(key.kind))
+  return props.catalogue.comparisons.filter(
+    (def) => def.rightSide !== 'unsupported' && (!key || def.kinds.includes(key.kind)),
+  )
 }
 
 function rightSide(comparison: Comparison) {

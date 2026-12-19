@@ -38,17 +38,53 @@ export type InputReason =
   | 'TOO_LONG'
   | 'TOO_SHORT';
 
+/**
+ * The type of a value. A client that meets a kind it does not know shows the value
+ * as unsupported.
+ */
+export type Kind =
+  | 'BOOLEAN'
+  | 'CHOICE'
+  | 'DATE'
+  | 'DATETIME'
+  | 'FILE'
+  | 'LONG_TEXT'
+  | 'NUMBER'
+  | 'TEXT'
+  | 'URL';
+
+/** The languages the labels and descriptions of the catalogue come in. */
+export type Locale =
+  | 'EN'
+  | 'FR';
+
 export type NodeInput = {
   /** The identifier of an Action for the trigger, of a REAction otherwise. */
   component: string;
   settings?: Array<SettingInput>;
 };
 
+/** Whether a node publishes a key every time it runs, or only sometimes. */
+export type Presence =
+  | 'ALWAYS'
+  | 'MAYBE';
+
 export type RegisterInput = {
   email: string;
   password: string;
   username: string;
 };
+
+/** What a comparison takes after the key path. */
+export type RightSide =
+  /** A number counted in one of the comparison's units. */
+  | 'AMOUNT'
+  /** Nothing. */
+  | 'NONE'
+  /** One of the options the key path declares. */
+  | 'OPTION'
+  /** A literal of the key path's kind; for a URL or a long text, any text. */
+  | 'SAME_KIND';
 
 export type SettingInput = {
   /** Required with the value of a looked-up choice, and ignored for any other parameter. */
@@ -110,6 +146,24 @@ export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type MeQuery = { __typename: 'Query', me: { __typename: 'Account', id: string, username: string, email: string, emailConfirmed: boolean } | null };
+
+export type CatalogueQueryVariables = Exact<{
+  locale: Locale;
+}>;
+
+
+export type CatalogueQuery = { __typename: 'Query', catalogue: { __typename: 'Catalogue', services: Array<{ __typename: 'Service', id: string, name: string, actions: Array<{ __typename: 'Action', id: string, name: string, description: string, parameters: Array<{ __typename: 'Parameter', id: string, label: string, kind: Kind, required: boolean, acceptsKeyPaths: boolean, destination: boolean, lookedUp: boolean, options: Array<{ __typename: 'Option', value: string, label: string }> }>, keys: Array<{ __typename: 'Key', id: string, label: string, kind: Kind, presence: Presence }> }>, reactions: Array<{ __typename: 'REAction', id: string, name: string, description: string, parameters: Array<{ __typename: 'Parameter', id: string, label: string, kind: Kind, required: boolean, acceptsKeyPaths: boolean, destination: boolean, lookedUp: boolean, options: Array<{ __typename: 'Option', value: string, label: string }> }>, keys: Array<{ __typename: 'Key', id: string, label: string, kind: Kind, presence: Presence }> }> }>, comparisons: Array<{ __typename: 'Comparison', id: string, label: string, kinds: Array<Kind>, rightSide: RightSide }> } };
+
+export type ParameterOptionsQueryVariables = Exact<{
+  component: string;
+  parameter: string;
+  search: string;
+  first: number;
+  locale: Locale;
+}>;
+
+
+export type ParameterOptionsQuery = { __typename: 'Query', parameterOptions: Array<{ __typename: 'Option', value: string, label: string }> };
 
 export type RegisterMutationVariables = Exact<{
   input: RegisterInput;
@@ -270,6 +324,98 @@ export const MeDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<MeQuery, MeQueryVariables>;
+export const CatalogueDocument = new TypedDocumentString(`
+    query Catalogue($locale: Locale!) {
+  __typename
+  catalogue(locale: $locale) {
+    __typename
+    services {
+      __typename
+      id
+      name
+      actions {
+        __typename
+        id
+        name
+        description
+        parameters {
+          __typename
+          id
+          label
+          kind
+          required
+          acceptsKeyPaths
+          destination
+          lookedUp
+          options {
+            __typename
+            value
+            label
+          }
+        }
+        keys {
+          __typename
+          id
+          label
+          kind
+          presence
+        }
+      }
+      reactions {
+        __typename
+        id
+        name
+        description
+        parameters {
+          __typename
+          id
+          label
+          kind
+          required
+          acceptsKeyPaths
+          destination
+          lookedUp
+          options {
+            __typename
+            value
+            label
+          }
+        }
+        keys {
+          __typename
+          id
+          label
+          kind
+          presence
+        }
+      }
+    }
+    comparisons {
+      __typename
+      id
+      label
+      kinds
+      rightSide
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CatalogueQuery, CatalogueQueryVariables>;
+export const ParameterOptionsDocument = new TypedDocumentString(`
+    query ParameterOptions($component: ID!, $parameter: ID!, $search: String!, $first: Int!, $locale: Locale!) {
+  __typename
+  parameterOptions(
+    component: $component
+    parameter: $parameter
+    search: $search
+    first: $first
+    locale: $locale
+  ) {
+    __typename
+    value
+    label
+  }
+}
+    `) as unknown as TypedDocumentString<ParameterOptionsQuery, ParameterOptionsQueryVariables>;
 export const RegisterDocument = new TypedDocumentString(`
     mutation Register($input: RegisterInput!) {
   __typename

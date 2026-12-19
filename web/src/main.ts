@@ -9,6 +9,7 @@ import { createServerAddress } from './server'
 import { createAppSession } from './session'
 import { createAppTheme } from './theme'
 import { createWorkflowStore } from './workflows'
+import { createCatalogueStore } from './builder/useCatalogue'
 
 const server = createServerAddress()
 const session = createAppSession((auth) => createAppApi({ address: server.address, ...auth }))
@@ -21,6 +22,7 @@ createApp(App)
   .use(createAppTheme())
   .use(server)
   .use(createWorkflowStore(session.api))
+  .use(createCatalogueStore(session.api))
   .mount('#app')
 
 session.refresh().catch(() => undefined)
