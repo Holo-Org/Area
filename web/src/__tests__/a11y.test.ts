@@ -55,6 +55,7 @@ const SCREENS: Screen[] = [
     signedIn: true,
     act: async () => {
       const add = () => screen.getAllByRole('button', { name: /^(Add a step|Ajouter une étape)/ })
+      await screen.findAllByRole('button', { name: /^(Add a step|Ajouter une étape)/ })
       await userEvent.click(add()[0]!)
       const reaction = screen.queryByRole('button', { name: /^(Reaction|Réaction)$/ })
       if (reaction) await userEvent.click(reaction)

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import BuilderForm from '@/builder/BuilderForm.vue'
 import { createAppI18n } from '@/i18n'
-import { sampleCatalogue, sampleConnected } from '@/builder/sample'
+import { sampleConnected, testCatalogue as sampleCatalogue } from './catalogue'
 import { useBuilder } from '@/builder/useBuilder'
 
 function renderBuilder(locale: 'en' | 'fr' = 'en') {

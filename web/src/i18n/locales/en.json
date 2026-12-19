@@ -179,7 +179,23 @@
     "removeComparison": "Remove comparison {position}",
     "comparisonsFull": "A condition holds at most {max} comparisons.",
     "full": "This workflow holds the most steps it can: {max}, its trigger and condition included.",
-    "triggerSource": "Trigger"
+    "triggerSource": "Trigger",
+    "unsupported": "This kind of setting is not supported by this version of AREA yet.",
+    "lookup": {
+      "placeholder": "Search",
+      "searching": "Searching…",
+      "found": "No option found. | 1 option found. | {count} options found.",
+      "failed": "The options could not be loaded. {reason}",
+      "chosen": "“{label}” is chosen.",
+      "change": "Change",
+      "refused": "The server cannot list the options for this setting. The service may not be set up on this server; trying again will not help until it is."
+    },
+    "catalogue": {
+      "loading": "Loading the services…",
+      "failed": "The services could not be loaded. {reason}"
+    },
+    "noAction": "This server offers no action to start a workflow with: none of its services that can start one is set up.",
+    "noReaction": "This server offers no reaction: none of its services that can perform one is set up."
   },
   "form": {
     "summary": "Fix this problem first: | Fix these {count} problems first:"

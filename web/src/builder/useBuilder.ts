@@ -167,11 +167,12 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
     }
   }
 
-  function setSetting(id: string, param: string, value: string) {
+  function setSetting(id: string, param: string, value: string, label?: string) {
     const step = find(id)
     if (!step) return
     step.settings[param] = value
-    if (step.labels) delete step.labels[param]
+    if (label !== undefined) step.labels = { ...step.labels, [param]: label }
+    else if (step.labels) delete step.labels[param]
   }
 
   return {

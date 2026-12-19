@@ -2,6 +2,7 @@ import type { App } from 'vue'
 import { ApiError, type ApiClient } from '@/api'
 import type { NodeInput, WorkflowFieldsFragment, WorkflowInput } from '@/api/generated/graphql'
 import type { WorkflowError } from '@/workflows'
+import { CHANNELS, serverCatalogue } from './catalogue'
 import type { Auth } from '@/session'
 
 interface FakeAccount {
@@ -203,6 +204,21 @@ export function fakeServer() {
       case 'SignOut':
         if (token) tokens.delete(token)
         return { signOut: true }
+      case 'Catalogue':
+        return { catalogue: serverCatalogue(variables.locale === 'FR' ? 'fr' : 'en') }
+      case 'ParameterOptions': {
+        signedIn(token)
+        if (variables.component !== 'discord.post_message' || variables.parameter !== 'channel') {
+          throw new ApiError('graphql', 'no such parameter', { code: 'NOT_FOUND' })
+        }
+        const search = String(variables.search).toLowerCase()
+        return {
+          parameterOptions: CHANNELS.filter((c) => c.label.includes(search)).map((c) => ({
+            __typename: 'Option',
+            ...c,
+          })),
+        }
+      }
       case 'Workflows': {
         const mine = owned(signedIn(token))
         const after = variables.after as string | null | undefined

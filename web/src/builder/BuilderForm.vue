@@ -57,7 +57,9 @@ function firstComparison() {
   const trigger = upstreamOf(draft.value, '', props.catalogue)[0]
   const key = trigger?.keys[0]
   const keyPath = key ? formatKeyPath(trigger.node, key.id) : ''
-  const comparison = props.catalogue.comparisons.find((def) => !key || def.kinds.includes(key.kind))
+  const comparison = props.catalogue.comparisons.find(
+    (def) => def.rightSide !== 'unsupported' && (!key || def.kinds.includes(key.kind)),
+  )
   return { keyPath, comparison: comparison?.id ?? '', value: '' }
 }
 const open = ref(new Set<string>())
@@ -133,7 +135,9 @@ const branches = computed(() => {
           :open="open.has(draft.trigger.id)"
           @toggle="toggle(draft.trigger.id)"
           @component="builder.setComponent(draft.trigger.id, $event)"
-          @setting="(param, value) => builder.setSetting(draft.trigger.id, param, value)"
+          @setting="
+            (param, value, label) => builder.setSetting(draft.trigger.id, param, value, label)
+          "
         />
         <AddStep
           v-if="!full"
@@ -154,7 +158,7 @@ const branches = computed(() => {
           :sources="sourcesOf(step.id)"
           @toggle="toggle(step.id)"
           @component="builder.setComponent(step.id, $event)"
-          @setting="(param, value) => builder.setSetting(step.id, param, value)"
+          @setting="(param, value, label) => builder.setSetting(step.id, param, value, label)"
           @remove="remove(step.id)"
         />
         <AddStep
@@ -215,7 +219,7 @@ const branches = computed(() => {
               :sources="sourcesOf(step.id)"
               @toggle="toggle(step.id)"
               @component="builder.setComponent(step.id, $event)"
-              @setting="(param, value) => builder.setSetting(step.id, param, value)"
+              @setting="(param, value, label) => builder.setSetting(step.id, param, value, label)"
               @remove="remove(step.id)"
             />
             <AddStep

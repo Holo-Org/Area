@@ -7,6 +7,7 @@ import { createServerAddress } from '@/server'
 import { ACCOUNT_STORAGE_KEY, createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createAppTheme } from '@/theme'
 import { createWorkflowStore } from '@/workflows'
+import { createCatalogueStore } from '@/builder/useCatalogue'
 import { fakeServer, type FakeServer } from './fakeServer'
 
 export interface RenderOptions {
@@ -43,6 +44,7 @@ export async function renderAt(
         createAppTheme('light'),
         createServerAddress(),
         createWorkflowStore(session.api),
+        createCatalogueStore(session.api),
       ],
     },
   })

@@ -21,7 +21,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   toggle: []
   component: [id: string]
-  setting: [param: string, value: string]
+  setting: [param: string, value: string, label?: string]
   remove: []
 }>()
 const { t } = useI18n()
@@ -85,7 +85,7 @@ const fieldWarnings = computed(() => {
       :field-issues="fieldIssues"
       :field-warnings="fieldWarnings"
       @component="emit('component', $event)"
-      @setting="(param, value) => emit('setting', param, value)"
+      @setting="(param, value, label) => emit('setting', param, value, label)"
       @remove="emit('remove')"
     />
   </StepCard>

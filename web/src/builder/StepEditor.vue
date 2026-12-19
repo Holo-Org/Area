@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { useForm } from '@tanstack/vue-form'
-import { nextTick, watch } from 'vue'
+import { inject, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LookupField from './LookupField.vue'
 import { formatKeyPath } from './keyPath'
+import { LOOKUP_KEY, noLookup } from './lookup'
 import {
   isMissing,
   type ComponentDef,
@@ -24,10 +26,45 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   component: [id: string]
-  setting: [param: string, value: string]
+  setting: [param: string, value: string, label?: string]
   remove: []
 }>()
 const { t } = useI18n()
+const lookup = inject(LOOKUP_KEY, noLookup)
+
+type Control = 'text' | 'textarea' | 'number' | 'date' | 'datetime' | 'checkbox' | 'select'
+type FieldType = Control | 'lookup' | 'unsupported'
+
+function fieldType(param: ParamDef): FieldType {
+  switch (param.kind) {
+    case 'long_text':
+      return 'textarea'
+    case 'choice':
+      return param.lookedUp ? 'lookup' : 'select'
+    case 'boolean':
+      return param.acceptsKeyPaths ? 'text' : 'checkbox'
+    case 'number':
+    case 'date':
+    case 'datetime':
+      return param.acceptsKeyPaths ? 'text' : param.kind
+    case 'text':
+    case 'url':
+      return 'text'
+    default:
+      return 'unsupported'
+  }
+}
+
+const INPUT_TYPES: Partial<Record<FieldType, string>> = {
+  number: 'number',
+  date: 'date',
+  datetime: 'datetime-local',
+}
+
+function update(param: ParamDef, value: string, handleChange: (value: string) => void) {
+  handleChange(value)
+  emit('setting', param.id, value)
+}
 
 const form = useForm({ defaultValues: { ...props.step.settings } as Record<string, string> })
 
@@ -95,7 +132,10 @@ function required(label: string, param: NonNullable<typeof props.def>['params'][
 
 <template>
   <div class="editor">
-    <div class="field">
+    <p v-if="choices.length === 0" :id="`${step.id}-component`" class="none" tabindex="-1">
+      {{ kind === 'action' ? t('builder.noAction') : t('builder.noReaction') }}
+    </p>
+    <div v-else class="field">
       <label :for="`${step.id}-component`">
         {{ kind === 'action' ? t('builder.action') : t('builder.reaction') }}
       </label>
@@ -127,8 +167,35 @@ function required(label: string, param: NonNullable<typeof props.def>['params'][
                 param.required ? t('builder.required') : t('builder.optional')
               }}</span>
             </label>
-            <component
-              :is="param.kind === 'long_text' ? 'textarea' : 'input'"
+            <p
+              v-if="fieldType(param) === 'unsupported'"
+              :id="`${step.id}-${param.id}`"
+              class="unsupported"
+            >
+              {{ t('builder.unsupported') }}
+            </p>
+            <LookupField
+              v-else-if="fieldType(param) === 'lookup'"
+              :id="`${step.id}-${param.id}`"
+              :value="field.state.value ?? ''"
+              :chosen="step.labels?.[param.id]"
+              :required="param.required"
+              :invalid="
+                field.state.meta.errors.length > 0 || (fieldIssues[param.id] ?? []).length > 0
+              "
+              :described-by="messageIds(param, field.state.meta.errors).join(' ') || undefined"
+              :search="(text: string) => lookup(def!.id, param.id, text)"
+              @pick="
+                (option) => {
+                  field.handleChange(option.value)
+                  emit('setting', param.id, option.value, option.label)
+                }
+              "
+              @clear="update(param, '', field.handleChange)"
+              @blur="field.handleBlur"
+            />
+            <select
+              v-else-if="fieldType(param) === 'select'"
               :id="`${step.id}-${param.id}`"
               :value="field.state.value ?? ''"
               :required="param.required"
@@ -136,12 +203,51 @@ function required(label: string, param: NonNullable<typeof props.def>['params'][
                 field.state.meta.errors.length > 0 || (fieldIssues[param.id] ?? []).length > 0
               "
               :aria-describedby="messageIds(param, field.state.meta.errors).join(' ') || undefined"
+              @change="
+                update(param, ($event.target as HTMLSelectElement).value, field.handleChange)
+              "
+              @blur="field.handleBlur"
+            >
+              <option value="">{{ t('builder.choose') }}</option>
+              <option
+                v-for="option in param.options ?? []"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+            <input
+              v-else-if="fieldType(param) === 'checkbox'"
+              :id="`${step.id}-${param.id}`"
+              type="checkbox"
+              class="checkbox"
+              :checked="field.state.value === 'true'"
+              :aria-describedby="messageIds(param, field.state.meta.errors).join(' ') || undefined"
+              @change="
+                update(
+                  param,
+                  ($event.target as HTMLInputElement).checked ? 'true' : 'false',
+                  field.handleChange,
+                )
+              "
+              @blur="field.handleBlur"
+            />
+            <component
+              :is="fieldType(param) === 'textarea' ? 'textarea' : 'input'"
+              v-else
+              :id="`${step.id}-${param.id}`"
+              :type="INPUT_TYPES[fieldType(param)]"
+              :inputmode="param.kind === 'url' && !param.acceptsKeyPaths ? 'url' : undefined"
+              :value="field.state.value ?? ''"
+              :required="param.required"
+              :aria-invalid="
+                field.state.meta.errors.length > 0 || (fieldIssues[param.id] ?? []).length > 0
+              "
+              :aria-describedby="messageIds(param, field.state.meta.errors).join(' ') || undefined"
               @input="
-                (e: Event) => {
-                  const value = (e.target as HTMLInputElement).value
-                  field.handleChange(value)
-                  emit('setting', param.id, value)
-                }
+                (e: Event) =>
+                  update(param, (e.target as HTMLInputElement).value, field.handleChange)
               "
               @blur="field.handleBlur"
             />
@@ -243,6 +349,21 @@ textarea {
 textarea {
   min-height: 4.5rem;
   resize: vertical;
+}
+
+.checkbox {
+  align-self: flex-start;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.none {
+  font-weight: 600;
+}
+
+.unsupported {
+  font-size: 0.9rem;
+  font-style: italic;
 }
 
 .error {

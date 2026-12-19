@@ -8,7 +8,7 @@ import {
   type ComponentDef,
 } from '@/builder/model'
 import { useBuilder } from '@/builder/useBuilder'
-import { sampleCatalogue } from '@/builder/sample'
+import { testCatalogue as sampleCatalogue } from './catalogue'
 
 const discord = sampleCatalogue('en').reactions[0] as ComponentDef
 const github = sampleCatalogue('en').actions[0] as ComponentDef

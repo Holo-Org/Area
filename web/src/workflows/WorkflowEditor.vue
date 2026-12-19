@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useApiErrorText } from '@/api/useApiErrorText'
@@ -9,6 +9,7 @@ import TextField from '@/components/form/TextField.vue'
 import { blockingIssues, hasReaction } from '@/builder/model'
 import { useBuilder } from '@/builder/useBuilder'
 import { useCatalogue } from '@/builder/useCatalogue'
+import { LOOKUP_KEY } from '@/builder/lookup'
 import { useWorkflows, type Workflow, type WorkflowError } from '@/workflows'
 import { placeOf, useWorkflowErrorText } from './useWorkflowErrorText'
 
@@ -19,7 +20,15 @@ const router = useRouter()
 const workflows = useWorkflows()
 const apiErrorText = useApiErrorText()
 const workflowErrorText = useWorkflowErrorText()
-const { catalogue, connected } = useCatalogue()
+const {
+  catalogue,
+  connected,
+  state: catalogueState,
+  error: catalogueError,
+  reload,
+  options,
+} = useCatalogue()
+provide(LOOKUP_KEY, options)
 
 const builder = useBuilder(
   props.saved ? () => JSON.parse(JSON.stringify(props.saved!.draft)) : undefined,
@@ -128,8 +137,15 @@ async function save() {
         required
       />
     </form>
-    <BuilderForm :builder="builder" :catalogue="catalogue" :connected="connected" />
-    <div class="save">
+    <p v-if="catalogueState === 'loading'" role="status">{{ t('builder.catalogue.loading') }}</p>
+    <div v-else-if="catalogueState === 'failed'" role="alert" class="failed">
+      <p>{{ t('builder.catalogue.failed', { reason: apiErrorText(catalogueError) }) }}</p>
+      <button type="button" class="button button-secondary" @click="reload">
+        {{ t('workflows.retry') }}
+      </button>
+    </div>
+    <BuilderForm v-else :builder="builder" :catalogue="catalogue" :connected="connected" />
+    <div v-if="catalogueState === 'ready'" class="save">
       <ErrorSummary
         v-if="serverErrors.length"
         ref="summary"
@@ -147,6 +163,13 @@ async function save() {
 </template>
 
 <style scoped>
+.failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
 .intro {
   margin-bottom: 1.5rem;
 }

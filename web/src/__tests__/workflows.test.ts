@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, type Draft } from '@/builder/model'
-import { sampleCatalogue } from '@/builder/sample'
+import { testCatalogue as sampleCatalogue } from './catalogue'
 import { ApiError } from '@/api'
 import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createWorkflowStore, PAGE_SIZE } from '@/workflows'

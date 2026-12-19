@@ -5,9 +5,20 @@ export type Lane = 'main' | 'then' | 'else'
 export const MAX_NODES = 20
 export const MAX_COMPARISONS = 10
 
-export type Kind = 'text' | 'long_text' | 'url'
+export const KINDS = [
+  'text',
+  'long_text',
+  'number',
+  'boolean',
+  'date',
+  'datetime',
+  'url',
+  'choice',
+  'file',
+] as const
+export type Kind = (typeof KINDS)[number] | 'unsupported'
 export type Presence = 'always' | 'maybe'
-export type RightSide = 'none' | 'same_kind'
+export type RightSide = 'none' | 'same_kind' | 'unsupported'
 export type Connective = 'all' | 'any'
 export const CONNECTIVES: Connective[] = ['all', 'any']
 
@@ -38,6 +49,11 @@ export interface Draft {
   condition: Condition | null
 }
 
+export interface OptionDef {
+  value: string
+  label: string
+}
+
 export interface ParamDef {
   id: string
   label: string
@@ -45,6 +61,8 @@ export interface ParamDef {
   required: boolean
   acceptsKeyPaths: boolean
   destination?: boolean
+  options?: OptionDef[]
+  lookedUp?: boolean
 }
 
 export interface KeyDef {
@@ -66,6 +84,7 @@ export interface ComponentDef {
   service: string
   serviceName: string
   label: string
+  description?: string
   params: ParamDef[]
   keys: KeyDef[]
 }
@@ -284,9 +303,14 @@ export function conditionIssues(
   return [...branches, ...comparisonCheck(condition, sources, comparisons).issues]
 }
 
+export function shownValue(step: Step, param: ParamDef): string {
+  const value = step.settings[param.id] ?? ''
+  return step.labels?.[param.id] ?? param.options?.find((o) => o.value === value)?.label ?? value
+}
+
 export function detailOf(step: Step, def: ComponentDef | undefined): string {
   const param = def?.params.find((p) => (step.settings[p.id] ?? '').trim() !== '')
-  return param ? `${param.label}: ${step.settings[param.id]}` : ''
+  return param ? `${param.label}: ${shownValue(step, param)}` : ''
 }
 
 export function hasReaction(draft: Draft): boolean {

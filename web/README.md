@@ -117,8 +117,13 @@ file's.
   the list changes. Nodes are named as in a key path: `trigger`, then `node_2`, `node_3`; a condition
   is not numbered, so both branches carry on from the same number. Removing the condition moves the
   "If true" steps to the end of the main list and drops the "Otherwise" ones. Each card has its own
-  TanStack form, which reports every edit to the draft, the single source of truth. `sample.ts` is
-  a stand-in catalogue in English and French until T39 reads the server's `catalogue` query.
+  TanStack form, which reports every edit to the draft, the single source of truth.
+  - The services come from the server's `catalogue` query, in the page's language, fetched once per
+    language by `useCatalogue`. Each parameter gets the field its kind needs; a kind the client does
+    not know, and `FILE`, show as unsupported, and a comparison whose right side it cannot fill in
+    is not offered. A looked-up choice, such as a Discord channel, is searched with
+    `parameterOptions` and saved with the label it was shown with, which the server requires.
+    Whether a service is connected is not known yet, so every card says it is not.
   - A field that takes earlier values offers them per step before it (`upstreamOf`); a branch sees
     the main list but not the other branch. A button inserts `{{ node.key }}` at the caret.
     `keyPath.ts` reads and renames these. When a step is added or removed, `useBuilder` renames the
