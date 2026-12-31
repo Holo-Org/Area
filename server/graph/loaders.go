@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"area/server/db/store"
+	"area/server/runs"
 
 	"github.com/vikstrous/dataloadgen"
 )
@@ -14,6 +15,7 @@ type loadersKey struct{}
 type loaders struct {
 	nodes       *dataloadgen.Loader[int64, []store.Node]
 	lastChecked *dataloadgen.Loader[int64, time.Time]
+	lastRun     *dataloadgen.Loader[int64, runs.Run]
 }
 
 // WithLoaders returns ctx with the dataloaders of one request, which batch the
@@ -25,6 +27,9 @@ func (r *Resolver) WithLoaders(ctx context.Context) context.Context {
 		}),
 		lastChecked: dataloadgen.NewMappedLoader(func(ctx context.Context, ids []int64) (map[int64]time.Time, error) {
 			return r.WorkflowStore.LastChecked(ctx, ids)
+		}),
+		lastRun: dataloadgen.NewMappedLoader(func(ctx context.Context, ids []int64) (map[int64]runs.Run, error) {
+			return r.History.Last(ctx, ids)
 		}),
 	})
 }

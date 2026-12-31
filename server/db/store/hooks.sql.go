@@ -240,6 +240,48 @@ func (q *Queries) ListHookCheckedAt(ctx context.Context, workflowIds []int64) ([
 	return items, nil
 }
 
+const listLastRuns = `-- name: ListLastRuns :many
+SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at, runs.record, runs.node, runs.missing FROM unnest($1::bigint[]) AS wanted(id)
+JOIN runs ON runs.id = (
+    SELECT newest.id FROM runs AS newest WHERE newest.workflow_id = wanted.id
+    ORDER BY newest.started_at DESC, newest.id DESC LIMIT 1
+)
+`
+
+// The newest run of each workflow, found through runs_workflow_id_started_at_idx.
+func (q *Queries) ListLastRuns(ctx context.Context, workflowIds []int64) ([]Run, error) {
+	rows, err := q.db.Query(ctx, listLastRuns, workflowIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Run
+	for rows.Next() {
+		var i Run
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkflowID,
+			&i.HookID,
+			&i.Occurrence,
+			&i.Status,
+			&i.Reason,
+			&i.TriggerValues,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.Record,
+			&i.Node,
+			&i.Missing,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPollTargets = `-- name: ListPollTargets :many
 SELECT hooks.id AS hook_id, hooks.workflow_id, hooks.cursor, hooks.floor,
        workflows.owner_id, nodes.service, nodes.action, nodes.settings

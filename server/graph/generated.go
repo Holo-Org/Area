@@ -238,6 +238,7 @@ type ComplexityRoot struct {
 		Enabled       func(childComplexity int) int
 		ID            func(childComplexity int) int
 		LastCheckedAt func(childComplexity int) int
+		LastRun       func(childComplexity int) int
 		Name          func(childComplexity int) int
 		Reactions     func(childComplexity int) int
 		Trigger       func(childComplexity int) int
@@ -302,6 +303,7 @@ type WorkflowResolver interface {
 	Reactions(ctx context.Context, obj *model.Workflow) ([]*model.WorkflowNode, error)
 	Condition(ctx context.Context, obj *model.Workflow) (*model.Condition, error)
 	LastCheckedAt(ctx context.Context, obj *model.Workflow) (*time.Time, error)
+	LastRun(ctx context.Context, obj *model.Workflow) (*model.Run, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -1055,6 +1057,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Workflow.LastCheckedAt(childComplexity), true
+	case "Workflow.lastRun":
+		if e.ComplexityRoot.Workflow.LastRun == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Workflow.LastRun(childComplexity), true
 	case "Workflow.name":
 		if e.ComplexityRoot.Workflow.Name == nil {
 			break
@@ -1384,6 +1392,8 @@ type Workflow {
   the first check of an enabled workflow, and again after its trigger changes.
   """
   lastCheckedAt: DateTime
+  "The newest run of the workflow, or null when it never ran."
+  lastRun: Run
 }
 
 "An instant, in RFC 3339 with its offset, such as ` + "`" + `2026-12-15T09:00:00Z` + "`" + `."
@@ -2095,6 +2105,8 @@ func (ec *executionContext) childFields_Workflow(ctx context.Context, field grap
 		return ec.fieldContext_Workflow_condition(ctx, field)
 	case "lastCheckedAt":
 		return ec.fieldContext_Workflow_lastCheckedAt(ctx, field)
+	case "lastRun":
+		return ec.fieldContext_Workflow_lastRun(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Workflow", field.Name)
 }
@@ -5635,6 +5647,38 @@ func (ec *executionContext) fieldContext_Workflow_lastCheckedAt(_ context.Contex
 	return graphql.NewScalarFieldContext("Workflow", field, true, true, "DateTime")
 }
 
+func (ec *executionContext) _Workflow_lastRun(ctx context.Context, field graphql.CollectedField, obj *model.Workflow) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Workflow_lastRun(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Workflow().LastRun(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Run) graphql.Marshaler {
+			return ec.marshalORun2ᚖareaᚋserverᚋgraphᚋmodelᚐRun(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Workflow_lastRun(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Workflow",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Run(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _WorkflowDeleted_id(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowDeleted) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -9133,6 +9177,12 @@ func (ec *executionContext) _Workflow(ctx context.Context, sel ast.SelectionSet,
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Workflow_lastCheckedAt(ctx, field, obj)
+				})
+		case "lastRun":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Workflow_lastRun(ctx, field, obj)
 				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

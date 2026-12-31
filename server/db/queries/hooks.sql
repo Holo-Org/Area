@@ -107,3 +107,11 @@ WHERE runs.workflow_id = @workflow_id AND workflows.owner_id = @owner_id
   AND (sqlc.narg('before_id')::bigint IS NULL OR runs.id < sqlc.narg('before_id'))
 ORDER BY runs.id DESC
 LIMIT @page_size;
+
+-- The newest run of each workflow, found through runs_workflow_id_started_at_idx.
+-- name: ListLastRuns :many
+SELECT runs.* FROM unnest(@workflow_ids::bigint[]) AS wanted(id)
+JOIN runs ON runs.id = (
+    SELECT newest.id FROM runs AS newest WHERE newest.workflow_id = wanted.id
+    ORDER BY newest.started_at DESC, newest.id DESC LIMIT 1
+);

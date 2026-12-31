@@ -394,6 +394,17 @@ func (r *workflowResolver) LastCheckedAt(ctx context.Context, obj *model.Workflo
 	return &at, nil
 }
 
+// LastRun is the resolver for the lastRun field.
+func (r *workflowResolver) LastRun(ctx context.Context, obj *model.Workflow) (*model.Run, error) {
+	last, err := loadersFrom(ctx).lastRun.Load(ctx, obj.Key)
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return runModel(last), nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
