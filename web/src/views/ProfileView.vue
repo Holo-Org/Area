@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useSession } from '@/session'
+import { dropEveryDraft } from '@/workflows/keptDraft'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -10,6 +11,7 @@ const session = useSession()
 
 async function signOut() {
   await session.signOut()
+  dropEveryDraft()
   await router.push({ name: 'home' })
 }
 

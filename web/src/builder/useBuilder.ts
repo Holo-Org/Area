@@ -22,10 +22,19 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
   let counter = 0
   const newId = () => `step-${++counter}`
   const draft = ref<Draft>(initial ? initial(newId) : emptyDraft(newId))
-  counter = Math.max(
-    counter,
-    ...idsOf(draft.value).map((id) => Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0)),
-  )
+
+  function skipUsedIds() {
+    counter = Math.max(
+      counter,
+      ...idsOf(draft.value).map((id) => Number(/^step-(\d+)$/.exec(id)?.[1] ?? 0)),
+    )
+  }
+  skipUsedIds()
+
+  function replace(next: Draft) {
+    draft.value = next
+    skipUsedIds()
+  }
 
   function lanes(): Map<string, Lane> {
     const d = draft.value
@@ -177,6 +186,7 @@ export function useBuilder(initial?: (newId: () => string) => Draft) {
 
   return {
     draft,
+    replace,
     find,
     addReaction,
     addCondition,

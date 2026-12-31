@@ -1,21 +1,24 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, ref } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useApiErrorText } from '@/api/useApiErrorText'
 import BuilderForm from '@/builder/BuilderForm.vue'
 import ErrorSummary, { type FormError } from '@/components/form/ErrorSummary.vue'
 import TextField from '@/components/form/TextField.vue'
-import { blockingIssues, hasReaction } from '@/builder/model'
+import { blockingIssues, hasReaction, type Draft } from '@/builder/model'
 import { useBuilder } from '@/builder/useBuilder'
 import { useCatalogue } from '@/builder/useCatalogue'
 import { LOOKUP_KEY } from '@/builder/lookup'
+import { useSession } from '@/session'
+import { useSessionExpiry } from '@/session/useSessionExpiry'
 import { useWorkflows, type Workflow, type WorkflowError } from '@/workflows'
+import { keptDraft } from './keptDraft'
 import { placeOf, useWorkflowErrorText } from './useWorkflowErrorText'
 
 const props = defineProps<{ saved?: Workflow }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const workflows = useWorkflows()
 const apiErrorText = useApiErrorText()
@@ -34,6 +37,40 @@ const builder = useBuilder(
   props.saved ? () => JSON.parse(JSON.stringify(props.saved!.draft)) : undefined,
 )
 const name = ref(props.saved?.name ?? '')
+
+const content = () => JSON.stringify([name.value, builder.draft.value])
+const untouched = content()
+const kept = keptDraft(useSession().account.value?.username, props.saved?.id)
+const restored = ref(false)
+
+const before = kept.load()
+if (before) {
+  name.value = before.name
+  builder.replace(before.draft)
+  restored.value = true
+}
+
+watch(content, (now) => {
+  if (now === untouched) kept.drop()
+  else kept.keep(name.value, builder.draft.value)
+})
+
+function discard() {
+  const [savedName, savedDraft] = JSON.parse(untouched) as [string, Draft]
+  name.value = savedName
+  builder.replace(savedDraft)
+  restored.value = false
+  void show(() => nameField.value?.input?.focus())
+}
+
+const root = ref<HTMLElement>()
+const { warning, extend } = useSessionExpiry(root)
+const endsAt = computed(() =>
+  warning.value
+    ? new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }).format(warning.value.at)
+    : '',
+)
+
 const nameError = ref('')
 const problem = ref('')
 const problemRef = ref<HTMLElement>()
@@ -77,6 +114,7 @@ async function send() {
     : await workflows.create(trimmed, draft)
   switch (outcome.kind) {
     case 'saved':
+      kept.drop()
       await router.push({ name: 'home', query: { saved: outcome.workflow.id } })
       return
     case 'notFound':
@@ -123,9 +161,28 @@ async function save() {
 </script>
 
 <template>
-  <section>
+  <section ref="root">
     <h1>{{ title }}</h1>
     <p class="intro">{{ t('builder.intro') }}</p>
+    <div v-if="restored" role="status" class="notice">
+      <p>{{ t('workflows.draft.restored') }}</p>
+      <button type="button" class="button button-secondary" @click="discard">
+        {{ t('workflows.draft.discard') }}
+      </button>
+    </div>
+    <div v-if="warning" role="alert" class="notice">
+      <p>
+        {{ t(warning.extendable ? 'login.endsIdle' : 'login.endsForGood', { time: endsAt }) }}
+      </p>
+      <button
+        v-if="warning.extendable"
+        type="button"
+        class="button button-secondary"
+        @click="extend"
+      >
+        {{ t('login.stay') }}
+      </button>
+    </div>
     <form class="name" novalidate @submit.prevent="save">
       <TextField
         id="workflow-name"
@@ -172,6 +229,19 @@ async function save() {
 
 .intro {
   margin-bottom: 1.5rem;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid var(--color-heading);
+  border-radius: 4px;
+  background: var(--color-background-mute);
+  color: var(--color-heading);
 }
 
 .name {

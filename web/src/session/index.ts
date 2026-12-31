@@ -1,5 +1,6 @@
 import { computed, inject, readonly, ref, type App, type ComputedRef, type InjectionKey } from 'vue'
 import { meQuery, type ApiClient } from '@/api'
+import { isNativeApp } from '@/platform'
 import {
   confirmEmailMutation,
   registerMutation,
@@ -10,6 +11,7 @@ import {
 
 export const SESSION_STORAGE_KEY = 'area.session'
 export const ACCOUNT_STORAGE_KEY = 'area.account'
+export const STARTED_STORAGE_KEY = 'area.session-started'
 
 export interface Account {
   username: string
@@ -43,6 +45,8 @@ export type ResendOutcome =
 export interface Session {
   account: Readonly<{ value: Account | null }>
   isSignedIn: ComputedRef<boolean>
+  /** Null while signed out, and in the Android app, whose sessions last for weeks. */
+  startedAt: ComputedRef<number | null>
   register(username: string, email: string, password: string): Promise<RegisterOutcome>
   signIn(login: string, password: string): Promise<SignInOutcome>
   confirmEmail(code: string): Promise<ConfirmOutcome>
@@ -85,6 +89,7 @@ export function createAppSession<Client extends ApiClient>(
 ) {
   const token = ref<string | null>(storage.getItem(SESSION_STORAGE_KEY))
   const account = ref<Account | null>(token.value ? savedAccount(storage) : null)
+  const startedAt = ref(Number(storage.getItem(STARTED_STORAGE_KEY)) || Date.now())
   const listeners: (() => void)[] = []
 
   function setAccount(value: Account | null) {
@@ -96,6 +101,7 @@ export function createAppSession<Client extends ApiClient>(
   function clear() {
     token.value = null
     storage.removeItem(SESSION_STORAGE_KEY)
+    storage.removeItem(STARTED_STORAGE_KEY)
     setAccount(null)
   }
 
@@ -114,6 +120,7 @@ export function createAppSession<Client extends ApiClient>(
   const session: Session = {
     account: readonly(account),
     isSignedIn: computed(() => token.value !== null),
+    startedAt: computed(() => (token.value === null || isNativeApp() ? null : startedAt.value)),
     async register(username, email, password) {
       const { register: result } = await api.request(registerMutation, {
         input: { username, email, password },
@@ -138,7 +145,9 @@ export function createAppSession<Client extends ApiClient>(
       switch (result.__typename) {
         case 'SignedIn':
           token.value = result.token
+          startedAt.value = Date.now()
           storage.setItem(SESSION_STORAGE_KEY, result.token)
+          storage.setItem(STARTED_STORAGE_KEY, String(startedAt.value))
           setAccount(accountOf(result.account))
           return { kind: 'signedIn', account: accountOf(result.account) }
         case 'InvalidCredentials':
