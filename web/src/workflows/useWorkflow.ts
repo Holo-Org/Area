@@ -1,19 +1,19 @@
-import { computed, onMounted, ref } from 'vue'
-import { useWorkflows } from '.'
+import { onMounted, ref, shallowRef } from 'vue'
+import { useWorkflows, type Workflow } from '.'
 
 export type WorkflowLoad = 'loading' | 'ready' | 'missing' | 'failed'
 
-export function useWorkflow(id: string, { fresh = false } = {}) {
+export function useWorkflow(id: string) {
   const workflows = useWorkflows()
-  const state = ref<WorkflowLoad>(!fresh && workflows.find(id) ? 'ready' : 'loading')
+  const state = ref<WorkflowLoad>('loading')
   const error = ref<unknown>(null)
-  const workflow = computed(() => workflows.find(id))
+  const workflow = shallowRef<Workflow>()
 
   async function load() {
-    if (fresh || !workflow.value) state.value = 'loading'
+    if (state.value === 'failed') state.value = 'loading'
     try {
-      const found = await workflows.get(id)
-      state.value = found ? 'ready' : 'missing'
+      workflow.value = await workflows.get(id)
+      state.value = workflow.value ? 'ready' : 'missing'
       error.value = null
     } catch (cause) {
       error.value = cause

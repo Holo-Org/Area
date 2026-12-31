@@ -214,7 +214,13 @@
     "saved": "“{name}” is saved.",
     "savedOff": "“{name}” is saved. It stays off until you turn it on.",
     "empty": "No workflow yet.",
-    "note": "Workflows are stored on the server. Turning one on or off, deleting it and its history stay in this tab until the server handles them.",
+    "lastChecked": "Service last checked {when}.",
+    "neverChecked": "Service not checked yet.",
+    "cannotTurnOn": "“{name}” cannot be turned on yet:",
+    "stillOff": "“{name}” is still off. {reason}",
+    "stillOn": "“{name}” is still on. {reason}",
+    "notDeleted": "“{name}” is not deleted. {reason}",
+    "gone": "“{name}” no longer exists on the server.",
     "card": {
       "enabled": "On",
       "when": "When",
@@ -229,52 +235,47 @@
       "editNamed": "Edit “{name}”",
       "delete": "Delete",
       "deleteNamed": "Delete “{name}”",
-      "deleted": "“{name}” is deleted."
-    },
-    "checks": {
-      "lastChecked": "Service last checked {when}.",
-      "never": "Service not checked yet.",
-      "now": "Check now",
-      "nothingNew": "Checked just now: nothing new."
+      "deleted": "“{name}” is deleted.",
+      "deleteQuestion": "Delete “{name}” and its history for good?",
+      "deleteForGood": "Delete for good",
+      "keep": "Keep it"
     },
     "history": {
       "title": "History of “{name}”",
-      "note": "Runs are simulated here until the server runs workflows.",
-      "simulate": "Simulate an event",
-      "maybeHint": "Leave it empty to send the event without it.",
-      "failAt": "Make a service fail at",
-      "failNone": "No step",
-      "disabled": "Turn the workflow on to run it.",
-      "run": "Run",
-      "simulated": "Run done: {outcome}.",
+      "disabled": "This workflow is off: nothing starts a run until you turn it on.",
       "runs": "Runs",
       "empty": "No run yet.",
+      "loading": "Loading…",
+      "loadFailed": "The runs could not be loaded. {reason}",
+      "older": "Show older runs",
+      "steps": "Steps",
+      "stepsOf": "Steps of the run of {when}",
+      "stepsFailed": "The steps could not be loaded. {reason}",
       "outcomes": {
-        "completed": "Completed",
-        "completedThen": "Completed through “If true”",
-        "completedElse": "Completed through “Otherwise”",
-        "stopped": "Stopped",
-        "failed": "Failed"
+        "RUNNING": "Running",
+        "SUCCEEDED": "Completed",
+        "succeededThen": "Completed through “If true”",
+        "succeededElse": "Completed through “Otherwise”",
+        "STOPPED": "Stopped",
+        "FAILED": "Failed"
       },
-      "reasons": {
+      "problems": {
         "missing": "Stopped at {node}: {value} was missing.",
-        "failed": "Failed at {node}: {service} returned an error."
+        "refused": "Failed at {node}: the service did not do what was asked.",
+        "changed": "The workflow changed before this run was over."
       },
       "connectives": {
-        "all": "All of these had to hold",
-        "any": "One of these had to hold"
+        "ALL": "All of these had to hold",
+        "ANY": "One of these had to hold"
       },
-      "holds": "holds",
-      "fails": "does not hold",
-      "was": "the value was “{actual}”",
-      "wasMissing": "the value was missing",
-      "conditionNotReached": "Not reached.",
-      "statuses": {
-        "done": "Done",
-        "skipped": "Skipped: it is on the other branch",
-        "stopped": "Stopped here: {value} was missing",
-        "failed": "The service returned an error",
-        "notReached": "Not reached"
+      "holds": "{comparison}: holds",
+      "fails": "{comparison}: does not hold",
+      "states": {
+        "DONE": "Done",
+        "SKIPPED": "Skipped: it is on the other branch",
+        "STOPPED": "Stopped here: a value was missing",
+        "FAILED": "The service did not do it",
+        "NOT_REACHED": "Not reached"
       }
     },
     "loading": "Loading your workflows…",
@@ -300,6 +301,8 @@
       "DUPLICATE_PARAMETER": "this setting is given twice",
       "LABEL_REQUIRED": "choose this value from the list",
       "INVALID_KEY_PATH": "a value to insert is not written {'{{'} step.key {'}}'}",
+      "PARAMETER_REQUIRED": "fill this setting in",
+      "SETTING_REFUSED": "the service does not accept this value for your account",
       "KEY_PATH_NOT_ACCEPTED": "this setting takes no value from an earlier step",
       "NOT_UPSTREAM": "it uses a value no earlier step publishes",
       "UNKNOWN_KEY": "it uses a value that step does not publish",

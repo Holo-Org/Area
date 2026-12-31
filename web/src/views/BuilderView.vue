@@ -12,7 +12,7 @@ const route = useRoute()
 const apiErrorText = useApiErrorText()
 
 const id = typeof route.params.id === 'string' ? route.params.id : undefined
-const loaded = id ? useWorkflow(id, { fresh: true }) : undefined
+const loaded = id ? useWorkflow(id) : undefined
 const saved = ref<Workflow>()
 if (loaded) {
   watch(loaded.state, (state) => {

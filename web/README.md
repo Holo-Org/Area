@@ -137,13 +137,12 @@ file's.
     value, written without `?`; the comparisons offered depend on its kind, and only contains,
     starts with, ends with and their negations refuse an empty value. A "does not" comparison on a
     value that may be missing gets a warning, since it holds when the value is absent.
-- `src/workflows/`: a stand-in store that keeps saved workflows, their runs and when each service
-  was last checked in `sessionStorage`, until the server stores and runs them. A saved workflow
-  starts off. `runs.ts` simulates a run from an event typed on the history page: the main steps,
-  then the branch the condition chose, with each comparison ignoring case and only the "does not"
-  ones and "is absent" holding on a missing value. A run stops when a value it needs is missing and
-  fails when a service returns an error, which the page can force on any step. The list and the
-  history re-read the store every 10 seconds, as they will poll the server.
+- `src/workflows/`: the account's workflows and their runs, read from the server every 10 seconds
+  while the list or a history is open. The list asks for an overview without the settings, a few
+  workflows at a time, because the server refuses an operation whose cost is over its limit; the
+  editor and the history read one whole workflow. Turning a workflow on or off shows at once, and
+  goes back when the server does not take it. `keptDraft.ts` keeps the unsaved changes of the
+  builder in `sessionStorage`, so that they are still there after the session ends.
 - `src/platform/`: whether the code runs in the Android app, and `apiFetch`: the browser's `fetch` on
   the web, `CapacitorHttp` in the app.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the

@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { emptyDraft, type Draft } from '@/builder/model'
-import { testCatalogue as sampleCatalogue } from './catalogue'
 import { ApiError } from '@/api'
-import { createAppSession, SESSION_STORAGE_KEY } from '@/session'
+import { ACCOUNT_STORAGE_KEY, createAppSession, SESSION_STORAGE_KEY } from '@/session'
 import { createWorkflowStore, PAGE_SIZE } from '@/workflows'
 import { fromServer, toInput } from '@/workflows/convert'
 import { placeOf } from '@/workflows/useWorkflowErrorText'
 import { fakeServer } from './fakeServer'
 
-const catalogue = sampleCatalogue('en')
 const EMAIL = 'ada@example.com'
 
 function draft(): Draft {
@@ -54,8 +52,12 @@ function setUp() {
   const server = fakeServer()
   const account = server.add('ada', EMAIL, 'a long enough password')
   sessionStorage.setItem(SESSION_STORAGE_KEY, server.open(account))
+  sessionStorage.setItem(
+    ACCOUNT_STORAGE_KEY,
+    JSON.stringify({ username: 'ada', email: EMAIL, emailConfirmed: true }),
+  )
   const session = createAppSession(server.connect)
-  return { server, store: createWorkflowStore(session.api) }
+  return { server, session, store: createWorkflowStore(session) }
 }
 
 describe('the conversion between the builder and the server', () => {
@@ -86,11 +88,26 @@ describe('the conversion between the builder and the server', () => {
   it('reads back what it sent', async () => {
     const { store } = setUp()
     const outcome = await store.create('Reviews', branched())
-    expect(outcome.kind).toBe('saved')
-    const saved = outcome.kind === 'saved' ? outcome.workflow : undefined
+    const id = outcome.kind === 'saved' ? outcome.workflow.id : ''
     const expected = branched()
     delete expected.reactions[0]!.settings.description
-    expect(saved?.draft).toEqual(expected)
+    expect((await store.get(id))?.draft).toEqual(expected)
+  })
+
+  it('keeps the component of each step for a list', async () => {
+    const { store } = setUp()
+    expect(await store.create('Reviews', branched())).toMatchObject({
+      workflow: {
+        trigger: 'github.review_requested',
+        reactions: ['todoist.create_task'],
+        condition: {
+          connective: 'any',
+          then: ['discord.post_message'],
+          else: ['todoist.create_task'],
+        },
+        lastRun: null,
+      },
+    })
   })
 
   it('numbers the steps the same way each time it reads a workflow', () => {
@@ -120,6 +137,7 @@ describe('the workflow store', () => {
     const { server, store } = setUp()
     for (let i = 0; i < PAGE_SIZE + 3; i++) server.addWorkflow(EMAIL, toInput(`W${i}`, draft()))
     await store.load()
+    expect(store.state.value).toBe('ready')
     expect(store.list.value).toHaveLength(PAGE_SIZE + 3)
     expect(server.calls.filter((c) => c.operation === 'Workflows')).toHaveLength(2)
   })
@@ -168,41 +186,62 @@ describe('the workflow store', () => {
     expect(store.list.value).toHaveLength(1)
   })
 
-  it('keeps the state in the tab, and through an edit', async () => {
+  it('shows a new state at once, and the old one again when it is not taken', async () => {
     const { server, store } = setUp()
     const id = server.addWorkflow(EMAIL, toInput('Reviews', draft()))
     await store.load()
-    store.setEnabled(id, true)
-    const outcome = await store.update(id, 'Renamed', draft())
-    expect(outcome).toMatchObject({ workflow: { name: 'Renamed', enabled: true } })
+    const taken = store.setEnabled(id, true)
+    expect([store.find(id)?.enabled, store.isChanging(id)]).toEqual([true, true])
+    expect(await taken).toMatchObject({ kind: 'saved', workflow: { enabled: true } })
+    expect(store.isChanging(id)).toBe(false)
+
+    server.setDown(true)
+    const lost = store.setEnabled(id, false)
+    expect(store.find(id)?.enabled).toBe(false)
+    await expect(lost).rejects.toBeInstanceOf(ApiError)
+    expect([store.find(id)?.enabled, store.isChanging(id)]).toEqual([true, false])
   })
 
-  it('runs and checks only a workflow that is on', async () => {
+  it('reads the list again when a change lands while it loads', async () => {
     const { server, store } = setUp()
     const id = server.addWorkflow(EMAIL, toInput('Reviews', draft()))
     await store.load()
-    expect(store.simulate(id, {}, catalogue)).toBeUndefined()
-    expect(store.check(id)).toBe(false)
-    expect(store.lastCheckedOf(id)).toBeUndefined()
-    store.setEnabled(id, true)
-    const first = store.simulate(id, { pr_title: 'a', pr_url: 'b' }, catalogue)
-    const second = store.simulate(id, { pr_title: 'a', pr_url: 'b' }, catalogue)
-    expect(store.runsOf(id)).toEqual([second, first])
-    expect(store.lastCheckedOf(id)).toBe(second!.at)
-    expect(store.check(id)).toBe(true)
+    const release = server.hold('Workflows')
+    const loading = store.load()
+    await store.setEnabled(id, true)
+    release()
+    await loading
+    expect(store.find(id)?.enabled).toBe(true)
   })
 
-  it('hides a deleted workflow, with its runs and checks', async () => {
+  it('forgets a workflow once the server has deleted it', async () => {
     const { server, store } = setUp()
     const id = server.addWorkflow(EMAIL, toInput('Reviews', draft()))
     await store.load()
-    store.setEnabled(id, true)
-    store.simulate(id, { pr_title: 'a', pr_url: 'b' }, catalogue)
-    store.remove(id)
+    server.setDown(true)
+    await expect(store.remove(id)).rejects.toBeInstanceOf(ApiError)
+    expect(store.list.value).toHaveLength(1)
+    server.setDown(false)
+    await store.remove(id)
     expect(store.list.value).toEqual([])
-    expect(store.runsOf(id)).toEqual([])
-    expect(store.lastCheckedOf(id)).toBeUndefined()
-    expect(await store.get(id)).toBeUndefined()
+    expect(server.workflowsOf(EMAIL)).toEqual([])
+  })
+
+  it('never shows an account the workflows of the one before', async () => {
+    const { server, session, store } = setUp()
+    server.add('bob', 'bob@example.com', 'another long password')
+    server.addWorkflow(EMAIL, toInput('Reviews', draft()))
+    await store.load()
+    const release = server.hold('Workflows')
+    const late = store.load()
+    await session.signOut()
+    expect(store.list.value).toEqual([])
+    await session.signIn('bob', 'another long password')
+    expect([store.state.value, store.list.value]).toEqual(['idle', []])
+    release()
+    await store.load()
+    await late
+    expect([store.state.value, store.list.value]).toEqual(['ready', []])
   })
 })
 

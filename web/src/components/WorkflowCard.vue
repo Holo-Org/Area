@@ -1,22 +1,30 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Step } from '@/builder/model'
-import type { Workflow } from '@/workflows'
-import type { Run } from '@/workflows/runs'
+import type { WorkflowOverview } from '@/workflows'
 import { useRunText } from '@/workflows/useRunText'
 
-const props = defineProps<{ workflow: Workflow; lastRun?: Run; lastChecked?: string }>()
+const props = defineProps<{ workflow: WorkflowOverview; changing?: boolean }>()
 const emit = defineEmits<{ toggle: [enabled: boolean]; remove: [] }>()
 const { t } = useI18n()
 const { componentLabel, comparisonText, outcomeText, dateText, checkedText } = useRunText()
 
-const draft = computed(() => props.workflow.draft)
 const toggleId = computed(() => `toggle-${props.workflow.id}`)
-const labels = (steps: Step[]) => steps.map((step) => componentLabel(step.component))
+const labels = (components: string[]) => components.map(componentLabel)
+
+const confirming = ref(false)
+const keepButton = ref<HTMLButtonElement>()
+const deleteButton = ref<HTMLButtonElement>()
+
+async function ask(asking: boolean) {
+  confirming.value = asking
+  await nextTick()
+  const button = asking ? keepButton.value : deleteButton.value
+  button?.focus()
+}
 
 const conditionText = computed(() => {
-  const c = draft.value.condition
+  const c = props.workflow.condition
   if (!c) return ''
   const texts = c.comparisons.map(comparisonText)
   return texts.length > 1
@@ -25,7 +33,7 @@ const conditionText = computed(() => {
 })
 
 const branches = computed(() => {
-  const c = draft.value.condition
+  const c = props.workflow.condition
   if (!c) return []
   return [
     { title: t('builder.ifTrue'), steps: labels(c.then) },
@@ -33,14 +41,15 @@ const branches = computed(() => {
   ]
 })
 
-const lastRunText = computed(() =>
-  props.lastRun
+const lastRunText = computed(() => {
+  const { lastRun, lastCheckedAt } = props.workflow
+  return lastRun
     ? t('workflows.card.lastRun', {
-        when: dateText(props.lastRun.at),
-        outcome: outcomeText(props.lastRun),
+        when: dateText(lastRun.startedAt),
+        outcome: outcomeText(lastRun),
       })
-    : `${t('workflows.card.noRun')} ${checkedText(props.lastChecked)}`,
-)
+    : `${t('workflows.card.noRun')} ${checkedText(lastCheckedAt)}`
+})
 </script>
 
 <template>
@@ -52,6 +61,8 @@ const lastRunText = computed(() =>
           :id="toggleId"
           type="checkbox"
           :checked="workflow.enabled"
+          :aria-disabled="changing"
+          @click="changing && $event.preventDefault()"
           @change="emit('toggle', ($event.target as HTMLInputElement).checked)"
         />
         {{ t('workflows.card.enabled') }}
@@ -60,16 +71,16 @@ const lastRunText = computed(() =>
     </header>
     <dl>
       <dt>{{ t('workflows.card.when') }}</dt>
-      <dd>{{ componentLabel(draft.trigger.component) }}</dd>
-      <template v-if="draft.reactions.length">
+      <dd>{{ componentLabel(workflow.trigger) }}</dd>
+      <template v-if="workflow.reactions.length">
         <dt>{{ t('workflows.card.then') }}</dt>
         <dd>
           <ul>
-            <li v-for="(label, i) in labels(draft.reactions)" :key="i">{{ label }}</li>
+            <li v-for="(label, i) in labels(workflow.reactions)" :key="i">{{ label }}</li>
           </ul>
         </dd>
       </template>
-      <template v-if="draft.condition">
+      <template v-if="workflow.condition">
         <dt>{{ t('workflows.card.if') }}</dt>
         <dd class="condition">{{ conditionText }}</dd>
         <template v-for="branch in branches" :key="branch.title">
@@ -84,7 +95,18 @@ const lastRunText = computed(() =>
       </template>
     </dl>
     <p class="last-run">{{ lastRunText }}</p>
-    <div class="actions">
+    <div v-if="confirming" class="actions" role="group" :aria-labelledby="`${toggleId}-question`">
+      <p :id="`${toggleId}-question`" class="question">
+        {{ t('workflows.card.deleteQuestion', { name: workflow.name }) }}
+      </p>
+      <button type="button" class="button button-primary" @click="emit('remove')">
+        {{ t('workflows.card.deleteForGood') }}
+      </button>
+      <button ref="keepButton" type="button" class="button button-secondary" @click="ask(false)">
+        {{ t('workflows.card.keep') }}
+      </button>
+    </div>
+    <div v-else class="actions">
       <RouterLink
         :to="{ name: 'workflow-history', params: { id: workflow.id } }"
         class="button button-secondary"
@@ -100,10 +122,11 @@ const lastRunText = computed(() =>
         {{ t('workflows.card.edit') }}
       </RouterLink>
       <button
+        ref="deleteButton"
         type="button"
         class="button button-secondary"
         :aria-label="t('workflows.card.deleteNamed', { name: workflow.name })"
-        @click="emit('remove')"
+        @click="ask(true)"
       >
         {{ t('workflows.card.delete') }}
       </button>
@@ -178,5 +201,11 @@ dd ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.question {
+  flex-basis: 100%;
+  color: var(--color-heading);
+  font-weight: 600;
 }
 </style>

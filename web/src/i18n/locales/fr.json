@@ -214,7 +214,13 @@
     "saved": "« {name} » est enregistré.",
     "savedOff": "« {name} » est enregistré. Il reste éteint tant que vous ne l’allumez pas.",
     "empty": "Aucun workflow pour l’instant.",
-    "note": "Les workflows sont enregistrés sur le serveur. Les allumer ou les éteindre, les supprimer et leur historique restent dans cet onglet tant que le serveur ne s’en charge pas.",
+    "lastChecked": "Service vérifié pour la dernière fois {when}.",
+    "neverChecked": "Service pas encore vérifié.",
+    "cannotTurnOn": "« {name} » ne peut pas encore être allumé :",
+    "stillOff": "« {name} » est toujours éteint. {reason}",
+    "stillOn": "« {name} » est toujours allumé. {reason}",
+    "notDeleted": "« {name} » n’est pas supprimé. {reason}",
+    "gone": "« {name} » n’existe plus sur le serveur.",
     "card": {
       "enabled": "Allumé",
       "when": "Quand",
@@ -229,52 +235,47 @@
       "editNamed": "Modifier « {name} »",
       "delete": "Supprimer",
       "deleteNamed": "Supprimer « {name} »",
-      "deleted": "« {name} » est supprimé."
-    },
-    "checks": {
-      "lastChecked": "Service vérifié pour la dernière fois {when}.",
-      "never": "Service pas encore vérifié.",
-      "now": "Vérifier maintenant",
-      "nothingNew": "Vérifié à l’instant : rien de nouveau."
+      "deleted": "« {name} » est supprimé.",
+      "deleteQuestion": "Supprimer définitivement « {name} » et son historique ?",
+      "deleteForGood": "Supprimer définitivement",
+      "keep": "Garder"
     },
     "history": {
       "title": "Historique de « {name} »",
-      "note": "Les exécutions sont simulées ici tant que le serveur n’exécute pas les workflows.",
-      "simulate": "Simuler un événement",
-      "maybeHint": "Laissez vide pour envoyer l’événement sans cette valeur.",
-      "failAt": "Faire échouer un service à",
-      "failNone": "Aucune étape",
-      "disabled": "Allumez le workflow pour l’exécuter.",
-      "run": "Exécuter",
-      "simulated": "Exécution terminée : {outcome}.",
+      "disabled": "Ce workflow est éteint : rien ne le déclenche tant que vous ne l’allumez pas.",
       "runs": "Exécutions",
       "empty": "Aucune exécution pour l’instant.",
+      "loading": "Chargement…",
+      "loadFailed": "Les exécutions n’ont pas pu être chargées. {reason}",
+      "older": "Afficher les exécutions plus anciennes",
+      "steps": "Étapes",
+      "stepsOf": "Étapes de l’exécution du {when}",
+      "stepsFailed": "Les étapes n’ont pas pu être chargées. {reason}",
       "outcomes": {
-        "completed": "Terminée",
-        "completedThen": "Terminée par « Si vrai »",
-        "completedElse": "Terminée par « Sinon »",
-        "stopped": "Arrêtée",
-        "failed": "Échouée"
+        "RUNNING": "En cours",
+        "SUCCEEDED": "Terminée",
+        "succeededThen": "Terminée par « Si vrai »",
+        "succeededElse": "Terminée par « Sinon »",
+        "STOPPED": "Arrêtée",
+        "FAILED": "Échouée"
       },
-      "reasons": {
+      "problems": {
         "missing": "Arrêtée à {node} : {value} manquait.",
-        "failed": "Échouée à {node} : {service} a renvoyé une erreur."
+        "refused": "Échouée à {node} : le service n’a pas fait ce qui était demandé.",
+        "changed": "Le workflow a changé avant la fin de cette exécution."
       },
       "connectives": {
-        "all": "Toutes ces comparaisons devaient être vraies",
-        "any": "Une de ces comparaisons devait être vraie"
+        "ALL": "Toutes ces comparaisons devaient être vraies",
+        "ANY": "Une de ces comparaisons devait être vraie"
       },
-      "holds": "vraie",
-      "fails": "fausse",
-      "was": "la valeur était « {actual} »",
-      "wasMissing": "la valeur manquait",
-      "conditionNotReached": "Pas atteinte.",
-      "statuses": {
-        "done": "Faite",
-        "skipped": "Sautée : elle est sur l’autre branche",
-        "stopped": "Arrêtée ici : {value} manquait",
-        "failed": "Le service a renvoyé une erreur",
-        "notReached": "Pas atteinte"
+      "holds": "{comparison} : vraie",
+      "fails": "{comparison} : fausse",
+      "states": {
+        "DONE": "Faite",
+        "SKIPPED": "Sautée : elle est sur l’autre branche",
+        "STOPPED": "Arrêtée ici : une valeur manquait",
+        "FAILED": "Le service ne l’a pas faite",
+        "NOT_REACHED": "Pas atteinte"
       }
     },
     "loading": "Chargement de vos workflows…",
@@ -300,6 +301,8 @@
       "DUPLICATE_PARAMETER": "ce réglage est donné deux fois",
       "LABEL_REQUIRED": "choisissez cette valeur dans la liste",
       "INVALID_KEY_PATH": "une valeur à insérer n’est pas écrite {'{{'} étape.clé {'}}'}",
+      "PARAMETER_REQUIRED": "remplissez ce réglage",
+      "SETTING_REFUSED": "le service n’accepte pas cette valeur pour votre compte",
       "KEY_PATH_NOT_ACCEPTED": "ce réglage ne prend aucune valeur d’une étape précédente",
       "NOT_UPSTREAM": "il utilise une valeur qu’aucune étape précédente ne publie",
       "UNKNOWN_KEY": "il utilise une valeur que cette étape ne publie pas",
