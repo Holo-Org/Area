@@ -1,9 +1,8 @@
 # The edge: nginx serves the built web client and forwards the API to the server,
 # so both answer on one origin and no CORS header is ever needed.
 #
-# `site` is the server block's body without its `listen`, and expects an
-# upstream named `area_api`, so that a NixOS module can serve the same site
-# behind its own listeners and upstream.
+# `trustedProxy` is the address of another proxy in front, which says in
+# X-Forwarded-For who the client is.
 {
   lib,
   writeTextFile,
@@ -11,6 +10,8 @@
   web,
   listen ? "127.0.0.1:8080",
   api ? "127.0.0.1:8081",
+  accessLog ? "/dev/stdout",
+  trustedProxy ? null,
 }:
 let
   # Every path the server answers. Any other path is the client's, and an
@@ -80,7 +81,7 @@ writeTextFile {
     http {
       include ${nginx}/conf/mime.types;
       default_type application/octet-stream;
-      access_log /dev/stdout;
+      access_log ${accessLog};
       server_tokens off;
       sendfile on;
       charset utf-8;
@@ -100,9 +101,13 @@ writeTextFile {
 
       server {
         listen ${listen};
+        ${lib.optionalString (trustedProxy != null) ''
+          set_real_ip_from ${trustedProxy};
+          real_ip_header X-Forwarded-For;
+        ''}
         ${site}
       }
     }
   '';
-  derivationArgs.passthru = { inherit routes site; };
+  derivationArgs.passthru = { inherit routes; };
 }

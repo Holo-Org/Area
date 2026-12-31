@@ -37,15 +37,43 @@
       forEachSystem = f: genSystems (system: f (get-pkgs system));
 
       version = import ./nix/version.nix;
+
+      # What a NixOS system runs. The virtual machine is aarch64-linux on a Mac, so
+      # this covers more systems than `packages` does.
+      servicesFor =
+        system:
+        let
+          pkgs = get-pkgs system;
+        in
+        {
+          server = pkgs.callPackage ./nix/server.nix { inherit version; };
+          web = pkgs.callPackage ./nix/web.nix { inherit version; };
+        };
+
+      vmFor =
+        pkgs:
+        (lib.nixosSystem {
+          modules = [
+            self.nixosModules.default
+            ./nix/nixos/vm.nix
+            {
+              nixpkgs.hostPlatform = lib.replaceString "darwin" "linux" pkgs.stdenv.hostPlatform.system;
+              virtualisation.host.pkgs = pkgs;
+            }
+          ];
+        }).config.system.build.vm;
     in
     {
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
 
+      nixosModules.default = lib.modules.importApply ./nix/nixos/module.nix {
+        packagesFor = servicesFor;
+      };
+
       packages = forEachSystem (
         pkgs:
         let
-          server = pkgs.callPackage ./nix/server.nix { inherit version; };
-          web = pkgs.callPackage ./nix/web.nix { inherit version; };
+          inherit (servicesFor pkgs.stdenv.hostPlatform.system) server web;
           apk = pkgs.callPackage ./nix/apk.nix { inherit version web; };
           area-db = pkgs.callPackage ./nix/database { };
           area = pkgs.callPackage ./nix/area.nix { inherit area-db server web; };
@@ -75,6 +103,12 @@
           type = "app";
           program = lib.getExe (pkgs.callPackage ./nix/database { });
           meta.description = "Start PostgreSQL 18 for this workspace and apply the migrations";
+        };
+
+        vm = {
+          type = "app";
+          program = lib.getExe (pkgs.callPackage ./nix/nixos/run-vm.nix { vm = vmFor pkgs; });
+          meta.description = "Boot AREA in a NixOS virtual machine";
         };
 
         sign-apk = {
@@ -123,6 +157,12 @@
                 jj-vet --version
                 touch $out
               '';
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          nixos = pkgs.testers.runNixOSTest {
+            imports = [ ./nix/nixos/test.nix ];
+            node.specialArgs.area = self.nixosModules.default;
+          };
         }
       );
     };
