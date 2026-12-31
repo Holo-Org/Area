@@ -87,10 +87,12 @@ The edge answers:
 - `/`: the web client;
 - `POST /graphql`: the GraphQL API, whose contract is [`server/schema.graphql`](server/schema.graphql);
 - `GET /graphql`: GraphiQL, to explore and call that API from a browser;
+- `GET /health`: whether the server and each of its dependencies answer, as JSON;
 - `POST /csp-reports`: the Content-Security-Policy reports that browsers send.
 
-An account is created with the `register` mutation, and the code that confirms it is read in Mailpit.
-The database is kept between runs. To start again from an empty one, run `nix run .#database -- --reset`
+[docs/http-routes.md](docs/http-routes.md) describes the routes outside GraphQL.
+
+Sign up in the web client, and read the code that confirms the address in Mailpit. The database is kept between runs. To start again from an empty one, run `nix run .#database -- --reset`
 once and stop it with Ctrl-C.
 
 The server and the hook runner read the tokens of the services from the shell `nix run` starts in.
