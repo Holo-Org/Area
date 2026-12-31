@@ -18,6 +18,7 @@ let
   routes = [
     "/graphql"
     "/csp-reports"
+    "/health"
   ];
 
   policy = lib.concatStringsSep "; " [
