@@ -3,6 +3,7 @@ package runs_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"reflect"
@@ -149,6 +150,36 @@ func TestAnInterruptedRunIsExecutedAgain(t *testing.T) {
 	}
 }
 
+func TestARunKeepsWhereItEndedAndWhatItDid(t *testing.T) {
+	pool := dbtest.New(t)
+	w := workflow(t, pool, "a")
+	root := exec(t, pool, `SELECT id FROM nodes WHERE workflow_id = $1 AND kind = 'trigger'`, w)
+	exec(t, pool, `INSERT INTO nodes (workflow_id, parent_id, kind, position, service, action, settings)
+		VALUES ($1, $2, 'reaction', 1, 'chat', 'say', '{"text": "{{ trigger.location }}"}') RETURNING id`, w, root)
+	id := record(t, pool, w, 1)
+	owner := exec(t, pool, `SELECT owner_id FROM workflows WHERE id = $1`, w)
+	if err := executor(pool, &chat{}).Drain(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	got, err := runs.NewHistory(pool).Get(context.Background(), owner, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Outcome.Status != engine.Stopped || got.Outcome.Node != "node_3" || got.Outcome.Missing != "trigger.location" || got.FinishedAt == nil {
+		t.Errorf("%+v", got)
+	}
+	want := []engine.Node{
+		{Name: "node_2", REAction: "chat.say", State: engine.Done},
+		{Name: "node_3", REAction: "chat.say", State: engine.StateStopped},
+	}
+	if !reflect.DeepEqual(got.Record.Nodes, want) {
+		t.Errorf("%+v", got.Record.Nodes)
+	}
+	if _, err := runs.NewHistory(pool).Get(context.Background(), owner+1, id); !errors.Is(err, runs.ErrNotFound) {
+		t.Errorf("another account reads it: %v", err)
+	}
+}
+
 func TestARunNeverUsesNodesSavedAfterItsOccurrence(t *testing.T) {
 	pool := dbtest.New(t)
 	w := workflow(t, pool, "a")
@@ -162,7 +193,7 @@ func TestARunNeverUsesNodesSavedAfterItsOccurrence(t *testing.T) {
 	if err := pool.QueryRow(context.Background(), `SELECT status, reason FROM runs WHERE id = $1`, run).Scan(&status, &reason); err != nil {
 		t.Fatal(err)
 	}
-	if status != "failed" || reason != "the workflow changed before this run was executed" || len(c.said) != 0 {
+	if status != "failed" || reason != "the workflow changed before this run was over" || len(c.said) != 0 {
 		t.Errorf("%s: %s, said %q", status, reason, c.said)
 	}
 }

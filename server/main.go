@@ -42,6 +42,7 @@ import (
 	"area/server/connectors/todoist"
 	"area/server/db/store"
 	"area/server/graph"
+	"area/server/runs"
 	"area/server/workflowstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -122,6 +123,7 @@ func run(log *slog.Logger) error {
 		Accounts:      acc,
 		Registry:      registry,
 		WorkflowStore: workflowstore.New(pool, registry),
+		History:       runs.NewHistory(pool),
 		Owner:         ownerOf(acc),
 	}
 	srv := &http.Server{

@@ -9,6 +9,7 @@ import (
 	"area/server/accounts"
 	"area/server/catalogue"
 	"area/server/graph/model"
+	"area/server/runs"
 	"area/server/workflow"
 	"area/server/workflowstore"
 	"context"
@@ -252,6 +253,56 @@ func (r *queryResolver) Workflows(ctx context.Context, first int32, after *strin
 	out := make([]*model.Workflow, len(found))
 	for i, w := range found {
 		out[i] = workflowModel(w)
+	}
+	return out, nil
+}
+
+// Run is the resolver for the run field.
+func (r *queryResolver) Run(ctx context.Context, id string) (*model.Run, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := keyOf(id)
+	if !ok {
+		return nil, nil
+	}
+	found, err := r.History.Get(ctx, p.Account.ID, key)
+	if errors.Is(err, runs.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return runModel(found), nil
+}
+
+// Runs is the resolver for the runs field.
+func (r *queryResolver) Runs(ctx context.Context, workflow string, first int32, before *string) ([]*model.Run, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if first < 1 || first > maxPage {
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
+	}
+	var beforeKey int64
+	if before != nil {
+		var ok bool
+		if beforeKey, ok = keyOf(*before); !ok {
+			return nil, Refuse(CodeBadInput, "before must be the id of a run")
+		}
+	}
+	key, ok := keyOf(workflow)
+	if !ok {
+		return []*model.Run{}, nil
+	}
+	found, err := r.History.List(ctx, p.Account.ID, key, beforeKey, first)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*model.Run, len(found))
+	for i, run := range found {
+		out[i] = runModel(run)
 	}
 	return out, nil
 }

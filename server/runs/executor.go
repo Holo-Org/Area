@@ -5,6 +5,7 @@ package runs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -13,6 +14,7 @@ import (
 	"area/server/engine"
 	"area/server/workflowstore"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -93,37 +95,62 @@ func (e *Executor) each(ctx context.Context, q *store.Queries, rows []store.List
 }
 
 func (e *Executor) execute(ctx context.Context, q *store.Queries, row store.ListUnfinishedRunsRow) error {
-	outcome, err := e.outcome(ctx, q, row)
+	outcome, record, err := e.outcome(ctx, q, row)
 	if err != nil {
 		return err
 	}
-	if _, err := q.FinishRun(ctx, store.FinishRunParams{
-		ID: row.ID, Status: string(outcome.Status),
-		Reason: pgtype.Text{String: outcome.Reason, Valid: outcome.Reason != ""},
-	}); err != nil {
+	saved, err := json.Marshal(record)
+	if err != nil {
+		return err
+	}
+	ended, err := q.FinishRun(ctx, store.FinishRunParams{
+		ID: row.ID, Status: string(outcome.Status), Record: saved,
+		Reason: text(outcome.Reason), Node: text(outcome.Node), Missing: text(outcome.Missing),
+	})
+	if err != nil {
 		return fmt.Errorf("finish run %d: %w", row.ID, err)
 	}
-	e.log().Info("a run ended", "run", row.ID, "workflow", row.WorkflowID, "status", outcome.Status)
+	if ended == 1 {
+		e.log().Info("a run ended", "run", row.ID, "workflow", row.WorkflowID, "status", outcome.Status)
+	}
 	return nil
 }
 
-func (e *Executor) outcome(ctx context.Context, q *store.Queries, row store.ListUnfinishedRunsRow) (engine.Outcome, error) {
-	// The nodes are read when the run is executed, so a workflow saved since its
-	// occurrence would run nodes that the occurrence was never meant for.
-	if row.WorkflowUpdatedAt.Time.After(row.StartedAt.Time) {
-		return engine.Outcome{Status: engine.Failed, Reason: "the workflow changed before this run was executed"}, nil
+func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+func (e *Executor) outcome(ctx context.Context, q *store.Queries, row store.ListUnfinishedRunsRow) (engine.Outcome, engine.Record, error) {
+	r := engine.Run{ID: row.ID, Owner: row.OwnerID}
+	unreadable := func(err error) (engine.Outcome, engine.Record, error) {
+		e.log().Error("a run cannot be read", "run", row.ID, "workflow", row.WorkflowID, "err", err)
+		return engine.Outcome{Status: engine.Failed, Reason: "the workflow could not be read"}, r.Record, nil
+	}
+	if err := json.Unmarshal(row.Record, &r.Record); err != nil {
+		return unreadable(err)
 	}
 	nodes, err := q.ListNodesOfWorkflows(ctx, []int64{row.WorkflowID})
 	if err != nil {
-		return engine.Outcome{}, fmt.Errorf("read the nodes of run %d: %w", row.ID, err)
+		return engine.Outcome{}, r.Record, fmt.Errorf("read the nodes of run %d: %w", row.ID, err)
 	}
-	r := engine.Run{ID: row.ID, Owner: row.OwnerID}
-	if r.Workflow, err = workflowstore.Decode(nodes); err == nil {
-		err = json.Unmarshal(row.TriggerValues, &r.Trigger)
+	// Asked after the nodes were read, so that a workflow saved in between is noticed.
+	changed, err := q.WorkflowChangedSinceRun(ctx, row.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return engine.Outcome{}, r.Record, fmt.Errorf("read the workflow of run %d: %w", row.ID, err)
 	}
-	if err != nil {
-		e.log().Error("a run cannot be read", "run", row.ID, "workflow", row.WorkflowID, "err", err)
-		return engine.Outcome{Status: engine.Failed, Reason: "the workflow could not be read"}, nil
+	if changed || err != nil {
+		return engine.Changed, r.Record, nil
+	}
+	if r.Workflow, err = workflowstore.Decode(nodes); err != nil {
+		return unreadable(err)
+	}
+	if err := json.Unmarshal(row.TriggerValues, &r.Trigger); err != nil {
+		return unreadable(err)
+	}
+	r.Save = func(ctx context.Context, record engine.Record) error {
+		saved, err := json.Marshal(record)
+		if err != nil {
+			return err
+		}
+		return q.SaveRunRecord(ctx, store.SaveRunRecordParams{ID: row.ID, Record: saved})
 	}
 	return e.Engine.Execute(ctx, r)
 }

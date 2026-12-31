@@ -55,6 +55,11 @@ func Complexity(c *ComplexityRoot, reg *catalogue.Registry) {
 	c.Query.Workflows = func(child int, first int32, _ *string) int {
 		return times(int(first))(child)
 	}
+	c.Query.Runs = func(child int, _ string, first int32, _ *string) int {
+		return times(int(first))(child)
+	}
+	c.Run.Nodes = times(workflow.MaxNodes - 1)
+	c.RunCondition.Comparisons = times(workflow.MaxComparisons)
 	c.Workflow.Reactions = times(workflow.MaxNodes - 1)
 	c.WorkflowNode.Settings = times(params)
 	c.Condition.Comparisons = times(workflow.MaxComparisons)
