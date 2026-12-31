@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -111,12 +112,7 @@ func (v *validator) chain(name string, reactions []Reaction, sc scope, number in
 }
 
 func (v *validator) settings(path string, params []catalogue.Param, settings, labels map[string]string, sc scope) {
-	ids := make([]string, 0, len(settings))
-	for id := range settings {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	for _, id := range ids {
+	for _, id := range sortedKeys(settings) {
 		at := path + "." + id
 		i := slices.IndexFunc(params, func(p catalogue.Param) bool { return p.ID == id })
 		if i < 0 {
@@ -126,6 +122,8 @@ func (v *validator) settings(path string, params []catalogue.Param, settings, la
 		v.parameter(at, params[i], settings[id], labels[id], sc)
 	}
 }
+
+func sortedKeys(settings map[string]string) []string { return slices.Sorted(maps.Keys(settings)) }
 
 func (v *validator) storable(path, text string) bool {
 	if strings.ContainsRune(text, 0) {
