@@ -308,6 +308,54 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]Run, erro
 	return items, nil
 }
 
+const listUnfinishedRuns = `-- name: ListUnfinishedRuns :many
+SELECT runs.id, runs.workflow_id, runs.trigger_values, runs.started_at,
+       workflows.owner_id, workflows.updated_at AS workflow_updated_at
+FROM runs
+JOIN workflows ON workflows.id = runs.workflow_id
+WHERE runs.status = 'running'
+ORDER BY runs.workflow_id, runs.id
+LIMIT $1
+`
+
+type ListUnfinishedRunsRow struct {
+	ID                int64
+	WorkflowID        int64
+	TriggerValues     []byte
+	StartedAt         pgtype.Timestamptz
+	OwnerID           int64
+	WorkflowUpdatedAt pgtype.Timestamptz
+}
+
+// The runs left to execute, those of one workflow together and in the order of their
+// occurrences.
+func (q *Queries) ListUnfinishedRuns(ctx context.Context, pageSize int32) ([]ListUnfinishedRunsRow, error) {
+	rows, err := q.db.Query(ctx, listUnfinishedRuns, pageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnfinishedRunsRow
+	for rows.Next() {
+		var i ListUnfinishedRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkflowID,
+			&i.TriggerValues,
+			&i.StartedAt,
+			&i.OwnerID,
+			&i.WorkflowUpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWorkflowsWithoutHook = `-- name: ListWorkflowsWithoutHook :many
 SELECT workflows.id AS workflow_id, workflows.owner_id,
        nodes.service, nodes.action, nodes.settings,

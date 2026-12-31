@@ -730,6 +730,48 @@ func TestARunnerStopsWhenItLosesTheLock(t *testing.T) {
 	}
 }
 
+func TestARunnerExecutesRunsWhenItStartsAndAfterEachTurn(t *testing.T) {
+	pool := dbtest.New(t)
+	r := runner(pool, &fake{start: "c0"})
+	r.Interval = 40 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	started, release, returned := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	r.Execute = func(ctx context.Context) error {
+		started <- struct{}{}
+		select {
+		case <-release:
+			return errors.New("the next turn tries again")
+		case <-ctx.Done():
+			close(returned)
+			return ctx.Err()
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+
+	wait := func(what string, c <-chan struct{}) {
+		t.Helper()
+		select {
+		case <-c:
+		case <-time.After(5 * time.Second):
+			t.Fatal(what)
+		}
+	}
+	wait("the runs were never executed", started)
+	release <- struct{}{}
+	wait("the runs were not executed again after a turn", started)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-returned:
+	default:
+		t.Error("the runner gave its lock back while it still executed runs")
+	}
+}
+
 func TestLastCheckedReportsADatabaseError(t *testing.T) {
 	pool := dbtest.New(t)
 	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)

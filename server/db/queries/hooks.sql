@@ -62,6 +62,17 @@ INSERT INTO runs (workflow_id, hook_id, occurrence, trigger_values)
 VALUES (@workflow_id, @hook_id, @occurrence, @trigger_values)
 RETURNING *;
 
+-- The runs left to execute, those of one workflow together and in the order of their
+-- occurrences.
+-- name: ListUnfinishedRuns :many
+SELECT runs.id, runs.workflow_id, runs.trigger_values, runs.started_at,
+       workflows.owner_id, workflows.updated_at AS workflow_updated_at
+FROM runs
+JOIN workflows ON workflows.id = runs.workflow_id
+WHERE runs.status = 'running'
+ORDER BY runs.workflow_id, runs.id
+LIMIT @page_size;
+
 -- name: FinishRun :one
 UPDATE runs SET status = @status, reason = sqlc.narg('reason'), finished_at = now()
 WHERE id = @id AND status = 'running'

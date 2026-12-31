@@ -39,6 +39,10 @@ type Runner struct {
 	// Timeout bounds each Start and each Poll, so one hung service never holds up the
 	// others. pollTimeout when zero.
 	Timeout time.Duration
+	// Execute performs the runs that are recorded and not finished. Run calls it when
+	// it starts and after every turn, beside the polling and never twice at once, and
+	// only while it holds the lock. Nil leaves the runs unfinished.
+	Execute func(context.Context) error
 	Log     *slog.Logger // slog.Default() when nil
 
 	store *Store
@@ -108,6 +112,9 @@ func (r *Runner) Run(ctx context.Context) error {
 		locked = err != nil
 	}()
 
+	turn, stop := r.executing(ctx)
+	defer stop()
+
 	t := time.NewTicker(r.tick())
 	defer t.Stop()
 	for {
@@ -118,12 +125,43 @@ func (r *Runner) Run(ctx context.Context) error {
 			return fmt.Errorf("the runner lock is lost: %w", err)
 		}
 		r.Tick(ctx)
+		turn()
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-t.C:
 		}
 	}
+}
+
+// executing calls Execute in a goroutine of its own, once now and once after each call
+// of turn. stop interrupts it and waits for it to return.
+func (r *Runner) executing(ctx context.Context) (turn, stop func()) {
+	if r.Execute == nil {
+		return func() {}, func() {}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	wake, done := make(chan struct{}, 1), make(chan struct{})
+	turn = func() {
+		select {
+		case wake <- struct{}{}:
+		default:
+		}
+	}
+	go func() {
+		defer close(done)
+		for {
+			if err := r.Execute(ctx); err != nil && ctx.Err() == nil {
+				r.Log.Error("execute the runs", "err", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-wake:
+			}
+		}
+	}()
+	return turn, func() { cancel(); <-done }
 }
 
 // tick is how often Run looks for hooks that are due. A hook is polled only when
