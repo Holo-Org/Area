@@ -15,8 +15,9 @@ UPDATE workflows SET name = @name, updated_at = now()
 WHERE id = @id AND owner_id = @owner_id
 RETURNING *;
 
+-- updated_at is when the nodes were last saved, so it stays as it was.
 -- name: SetWorkflowEnabled :one
-UPDATE workflows SET enabled = @enabled, updated_at = now()
+UPDATE workflows SET enabled = @enabled
 WHERE id = @id AND owner_id = @owner_id
 RETURNING *;
 
