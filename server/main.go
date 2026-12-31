@@ -112,7 +112,7 @@ func run(log *slog.Logger) error {
 	}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(res, mode, log, api.WithTrustedProxies(proxies)),
+		Handler:           api.New(res, mode, log, api.WithTrustedProxies(proxies), api.WithDependency("database", pool.Ping)),
 		ReadHeaderTimeout: api.ReadHeaderTimeout,
 		ReadTimeout:       api.ReadTimeout,
 		WriteTimeout:      api.WriteTimeout,
