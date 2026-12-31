@@ -94,13 +94,10 @@ An account is created with the `register` mutation, and the code that confirms i
 The database is kept between runs. To start again from an empty one, run `nix run .#database -- --reset`
 once and stop it with Ctrl-C.
 
-The server and the hook runner read the connectors' settings from the shell `nix run` starts in:
-
-| Variable | What it turns on |
-| --- | --- |
-| `AREA_GITHUB_TOKEN` and `AREA_GITHUB_REPOSITORIES` | The GitHub trigger, for the repositories listed as `owner/name`, separated by commas. Without both, GitHub is not offered |
-| `AREA_DISCORD_BOT_TOKEN` | The list of Discord channels a workflow may post in |
-| `AREA_HOOKS_POLL_INTERVAL` | How often the hook runner polls each trigger, as a Go duration; `60s` by default |
+The server and the hook runner read the tokens of the services from the shell `nix run` starts in.
+[`.env.example`](.env.example) lists them, says where to get each one, and how to load them.
+`AREA_HOOKS_POLL_INTERVAL` sets how often the hook runner polls each trigger, as a Go duration such as `30s`,
+instead of every minute.
 
 ### Build the parts
 
