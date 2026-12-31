@@ -112,7 +112,7 @@ func LastChecked(ctx context.Context, db store.DBTX, workflows []int64) (map[int
 	}
 	at := make(map[int64]time.Time, len(rows))
 	for _, r := range rows {
-		at[r.WorkflowID] = r.PolledAt.Time
+		at[r.WorkflowID] = r.PolledAt.Time.UTC()
 	}
 	return at, nil
 }
