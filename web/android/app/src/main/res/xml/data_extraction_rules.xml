@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The session token, whose Keystore key never leaves the phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="NativeBiometricSharedPreferences.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="NativeBiometricSharedPreferences.xml" />
+    </device-transfer>
+</data-extraction-rules>

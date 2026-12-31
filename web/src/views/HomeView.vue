@@ -5,8 +5,9 @@ import { useRoute } from 'vue-router'
 import { useApiErrorText } from '@/api/useApiErrorText'
 import { useCatalogue } from '@/builder/useCatalogue'
 import WorkflowCard from '@/components/WorkflowCard.vue'
+import { isNativeApp } from '@/platform'
 import { useSession } from '@/session'
-import { useWorkflows, type WorkflowError } from '@/workflows'
+import { useWorkflows, type InterruptedChange, type WorkflowError } from '@/workflows'
 import { usePolling } from '@/workflows/usePolling'
 import { useWorkflowErrorText } from '@/workflows/useWorkflowErrorText'
 
@@ -31,7 +32,13 @@ function refresh() {
 onMounted(refresh)
 usePolling(refresh)
 
-const problem = ref<Problem>()
+function notApplied({ name, enabled }: InterruptedChange, reason: string): Problem {
+  return { title: t(enabled ? 'workflows.stillOff' : 'workflows.stillOn', { name, reason }) }
+}
+
+const native = isNativeApp()
+const interrupted = workflows.takeInterrupted()
+const problem = ref(interrupted && notApplied(interrupted, t('workflows.interrupted')))
 const deleted = ref('')
 const notice = computed(() => {
   if (deleted.value) return t('workflows.card.deleted', { name: deleted.value })
@@ -62,10 +69,7 @@ async function toggle(id: string, enabled: boolean) {
       }
     }
   } catch (error) {
-    const reason = apiErrorText(error)
-    problem.value = {
-      title: t(enabled ? 'workflows.stillOff' : 'workflows.stillOn', { name, reason }),
-    }
+    problem.value = notApplied({ name, enabled }, apiErrorText(error))
   }
 }
 
@@ -89,7 +93,7 @@ async function remove(id: string) {
         {{ t('home.unconfirmed') }}
         <RouterLink :to="{ name: 'confirm' }">{{ t('home.confirmNow') }}</RouterLink>
       </p>
-      <RouterLink v-else :to="{ name: 'builder' }" class="button button-primary new">
+      <RouterLink v-else-if="!native" :to="{ name: 'builder' }" class="button button-primary new">
         {{ t('home.newWorkflow') }}
       </RouterLink>
       <p role="status" :class="{ notice }">{{ notice }}</p>
@@ -98,8 +102,9 @@ async function remove(id: string) {
         <ul v-if="problem.errors">
           <li v-for="text in problem.errors" :key="text">{{ text }}</li>
         </ul>
+        <p v-if="problem.edit && native">{{ t('workflows.editOnWeb') }}</p>
         <RouterLink
-          v-if="problem.edit"
+          v-else-if="problem.edit"
           :to="{ name: 'workflow-edit', params: { id: problem.edit.id } }"
         >
           {{ t('workflows.card.editNamed', { name: problem.edit.name }) }}
@@ -122,7 +127,7 @@ async function remove(id: string) {
           />
         </li>
       </ul>
-      <p v-else class="empty">{{ t('workflows.empty') }}</p>
+      <p v-else class="empty">{{ t(native ? 'workflows.emptyInApp' : 'workflows.empty') }}</p>
     </template>
     <p v-else>{{ t('home.intro') }}</p>
   </section>

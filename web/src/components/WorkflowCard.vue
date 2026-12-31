@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isNativeApp } from '@/platform'
 import type { WorkflowOverview } from '@/workflows'
 import { useRunText } from '@/workflows/useRunText'
 
@@ -9,6 +10,7 @@ const emit = defineEmits<{ toggle: [enabled: boolean]; remove: [] }>()
 const { t } = useI18n()
 const { componentLabel, comparisonText, outcomeText, dateText, checkedText } = useRunText()
 
+const native = isNativeApp()
 const toggleId = computed(() => `toggle-${props.workflow.id}`)
 const labels = (components: string[]) => components.map(componentLabel)
 
@@ -115,6 +117,7 @@ const lastRunText = computed(() => {
         {{ t('workflows.card.history') }}
       </RouterLink>
       <RouterLink
+        v-if="!native"
         :to="{ name: 'workflow-edit', params: { id: workflow.id } }"
         class="button button-secondary"
         :aria-label="t('workflows.card.editNamed', { name: workflow.name })"

@@ -1,5 +1,5 @@
 import { computed, inject, ref, type App, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import type { ApiClient } from '@/api'
+import { ApiError, type ApiClient } from '@/api'
 import type {
   RunQuery,
   RunsQuery,
@@ -39,6 +39,11 @@ export type SaveOutcome =
   | { kind: 'invalid'; errors: WorkflowError[] }
   | { kind: 'notFound' }
 
+export interface InterruptedChange {
+  name: string
+  enabled: boolean
+}
+
 export type LoadState = 'idle' | 'loading' | 'ready' | 'failed'
 
 export interface WorkflowStore {
@@ -52,6 +57,8 @@ export interface WorkflowStore {
   update(id: string, name: string, draft: Draft): Promise<SaveOutcome>
   /** Shows the new state at once, and the old one again when the server does not take it. */
   setEnabled(id: string, enabled: boolean): Promise<SaveOutcome>
+  /** Returns, once, the change that the end of this account's session kept from being made. */
+  takeInterrupted(): InterruptedChange | undefined
   isChanging(id: string): boolean
   remove(id: string): Promise<void>
   runs(id: string, first: number, before?: string): Promise<Run[]>
@@ -74,6 +81,7 @@ export function createWorkflowStore({
   const error = ref<unknown>(null)
   const changing = ref<Record<string, boolean>>({})
   const owner = ref<string>()
+  let interrupted: InterruptedChange | undefined
   let changes = 0
 
   const isOwners = computed(
@@ -178,11 +186,22 @@ export function createWorkflowStore({
           enabled,
         })
         return outcomeOf(id, result)
+      } catch (cause) {
+        const name = fetched.value.find((w) => w.id === id)?.name
+        if (name && cause instanceof ApiError && cause.kind === 'unauthenticated') {
+          interrupted = { name, enabled }
+        }
+        throw cause
       } finally {
         changing.value = Object.fromEntries(
           Object.entries(changing.value).filter(([key]) => key !== id),
         )
       }
+    },
+    takeInterrupted() {
+      const taken = isOwners.value ? interrupted : undefined
+      interrupted = undefined
+      return taken
     },
     isChanging(id) {
       return id in changing.value

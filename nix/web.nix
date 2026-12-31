@@ -17,6 +17,9 @@ buildNpmPackage {
     root = ../.;
     fileset = lib.fileset.unions [
       ../server/schema.graphql
+      # A test checks that Android's backups leave the session out.
+      ../web/android/app/src/main/AndroidManifest.xml
+      ../web/android/app/src/main/res/xml
       (lib.fileset.difference root (
         lib.fileset.unions (
           map lib.fileset.maybeMissing [

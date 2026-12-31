@@ -1,6 +1,6 @@
 import { computed, inject, readonly, ref, type App, type ComputedRef, type InjectionKey } from 'vue'
 import { meQuery, type ApiClient } from '@/api'
-import { isNativeApp } from '@/platform'
+import { isNativeApp, type KeyValueStorage } from '@/platform'
 import {
   confirmEmailMutation,
   registerMutation,
@@ -63,7 +63,7 @@ export interface Auth {
 
 const SESSION_KEY: InjectionKey<Session> = Symbol('session')
 
-function savedAccount(storage: Storage): Account | null {
+function savedAccount(storage: KeyValueStorage): Account | null {
   try {
     const saved = JSON.parse(storage.getItem(ACCOUNT_STORAGE_KEY) ?? 'null')
     return saved && typeof saved.email === 'string' ? saved : null
@@ -85,7 +85,7 @@ function accountOf(value: Account): Account {
 
 export function createAppSession<Client extends ApiClient>(
   connect: (auth: Auth) => Client,
-  storage: Storage = sessionStorage,
+  storage: KeyValueStorage = sessionStorage,
 ) {
   const token = ref<string | null>(storage.getItem(SESSION_STORAGE_KEY))
   const account = ref<Account | null>(token.value ? savedAccount(storage) : null)

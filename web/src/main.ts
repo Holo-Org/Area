@@ -4,6 +4,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { createAppApi } from './api'
 import { createAppI18n } from './i18n'
+import { isNativeApp, openKeystoreStorage } from './platform'
 import { createAppRouter } from './router'
 import { createServerAddress } from './server'
 import { createAppSession } from './session'
@@ -12,7 +13,10 @@ import { createWorkflowStore } from './workflows'
 import { createCatalogueStore } from './builder/useCatalogue'
 
 const server = createServerAddress()
-const session = createAppSession((auth) => createAppApi({ address: server.address, ...auth }))
+const session = createAppSession(
+  (auth) => createAppApi({ address: server.address, ...auth }),
+  isNativeApp() ? await openKeystoreStorage() : sessionStorage,
+)
 
 createApp(App)
   .use(session)

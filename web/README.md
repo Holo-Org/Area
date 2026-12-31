@@ -55,6 +55,10 @@ Both need a JDK 21 and the Android SDK (`ANDROID_HOME`). Android Studio opens `a
 - An `http://` address outside loopback and private networks shows a warning: the password and the
   session would cross the internet unencrypted. The APK still allows cleartext, since a server's
   address cannot be listed in advance (#17).
+- The session token and the account are encrypted by a key of the Android Keystore, through
+  `@capgo/capacitor-native-biometric`, and asked for without a fingerprint. The plugin's file is
+  left out of Android's backups and device transfers, since the key never leaves the phone.
+- The app lists workflows, turns them on and off and shows their runs. It does not build them.
 - API requests go through `apiFetch`, which calls `CapacitorHttp.request()` and returns a `Response`,
   so the server needs no CORS for the app (#17). Capacitor's global `fetch` patch stays off: nothing
   else, such as translations or assets, leaves the WebView's own `fetch`.
@@ -144,15 +148,16 @@ file's.
   goes back when the server does not take it. `keptDraft.ts` keeps the unsaved changes of the
   builder in `sessionStorage`, so that they are still there after the session ends.
 - `src/platform/`: whether the code runs in the Android app, and `apiFetch`: the browser's `fetch` on
-  the web, `CapacitorHttp` in the app.
+  the web, `CapacitorHttp` in the app. `keystore.ts` keeps the app's session.
 - `src/security/`: `safeUrl`, the one way to bind a URL that comes from a user or a service, and the
   rules a new password must meet.
 - `src/server/`: the server's address in the Android app, its checks and the cleartext warning.
 - `src/session/`: sign-up, log-in, confirmation of the address and sign-out against the server, with
   the operations in `operations.ts`. The session builds the API client, so that it can give it the
   token and end when the client meets an HTTP 401 or an `UNAUTHENTICATED` code. The token and the
-  account stay in `sessionStorage`. When the server no longer accepts the token, the
-  session ends and the log-in page returns to the interrupted page afterwards. After a sign-up the
+  account stay in `sessionStorage` on the web. When the server no longer accepts the token, the
+  session ends and the log-in page returns to the interrupted page afterwards, where a workflow
+  that was being turned on or off shows as unchanged. After a sign-up the
   client logs in with the new username, since the server answers the same whether or not the
   address was already taken. The server cannot change an unconfirmed address yet, so the
   confirmation page offers to log out and sign up again instead.
