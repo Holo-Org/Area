@@ -95,6 +95,8 @@ root, and the groundwork of the Bootstrap is on `extras/Bootstrap`. Links to the
 - **Hooks detect events with a persisted cursor per hook and an occurrence key, a webhook only triggers a
   poll, and the MVP polls only.**
   [Do we adopt the hooks prototype's hybrid detection model?](https://github.com/Holo-Org/Area/issues/13)
+- **The workflow engine is our own, and the `runs` table is its queue.**
+  [ADR-0003](https://github.com/Holo-Org/Area/blob/main/docs/adr/0003-workflow-engine-of-our-own.md).
 - **A missing value stops the run unless the reference is optional, and a branch may be empty.**
   [What happens to a run when a key-path value is missing, and is an empty branch valid?](https://github.com/Holo-Org/Area/issues/14)
 - **The MVP workflow uses services that grant OAuth 2.0 apps without a long review.**
