@@ -36,13 +36,10 @@ import (
 
 	"area/server/accounts"
 	"area/server/api"
-	"area/server/catalogue"
-	"area/server/connectors/discord"
-	"area/server/connectors/github"
-	"area/server/connectors/todoist"
 	"area/server/db/store"
 	"area/server/graph"
 	"area/server/runs"
+	"area/server/services"
 	"area/server/workflowstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -101,20 +98,7 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
-	discordBot := discord.New(os.Getenv("AREA_DISCORD_BOT_TOKEN"), discord.IdentitiesFrom(store.New(pool)))
-	// A trigger whose connector is not configured is not offered, since a workflow
-	// built on it would never run.
-	var services []catalogue.Service
-	if github.Configured(os.Getenv) {
-		repos, err := github.ParseRepositories(os.Getenv(github.RepositoriesVariable))
-		if err != nil {
-			log.Error(github.RepositoriesVariable+" is not a list of owner/name, so GitHub is not offered", "err", err)
-		} else {
-			services = append(services, github.Service(repos))
-		}
-	}
-	services = append(services, discordBot.Service(), todoist.Service())
-	registry, err := catalogue.New(services...)
+	registry, err := services.FromEnv(os.Getenv, store.New(pool), log).Catalogue()
 	if err != nil {
 		return err
 	}

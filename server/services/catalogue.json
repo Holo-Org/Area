@@ -1,0 +1,338 @@
+{
+  "Services": [
+    {
+      "ID": "github",
+      "Name": {
+        "En": "GitHub",
+        "Fr": "GitHub"
+      },
+      "Description": {
+        "En": "Code hosting and pull requests.",
+        "Fr": "Hébergement de code et pull requests."
+      },
+      "Provider": "github",
+      "Actions": [
+        {
+          "ID": "github.review_requested",
+          "Name": {
+            "En": "Review requested on a pull request",
+            "Fr": "Relecture demandée sur une pull request"
+          },
+          "Description": {
+            "En": "A review is requested on a pull request of a repository. It is checked about once a minute.",
+            "Fr": "Une relecture est demandée sur une pull request d'un dépôt. Elle est vérifiée environ une fois par minute."
+          },
+          "Parameters": [
+            {
+              "ID": "repository",
+              "Label": {
+                "En": "Repository",
+                "Fr": "Dépôt"
+              },
+              "Kind": "text",
+              "Required": true,
+              "KeyPaths": false,
+              "Destination": false,
+              "LookedUp": false,
+              "Options": null
+            }
+          ],
+          "Keys": [
+            {
+              "ID": "requested_reviewer",
+              "Label": {
+                "En": "Requested reviewer",
+                "Fr": "Relecteur demandé"
+              },
+              "Kind": "text",
+              "Presence": "maybe"
+            },
+            {
+              "ID": "pr_title",
+              "Label": {
+                "En": "Pull request title",
+                "Fr": "Titre de la pull request"
+              },
+              "Kind": "text",
+              "Presence": "always"
+            },
+            {
+              "ID": "pr_url",
+              "Label": {
+                "En": "Pull request link",
+                "Fr": "Lien de la pull request"
+              },
+              "Kind": "url",
+              "Presence": "always"
+            }
+          ]
+        }
+      ],
+      "REActions": null
+    },
+    {
+      "ID": "discord",
+      "Name": {
+        "En": "Discord",
+        "Fr": "Discord"
+      },
+      "Description": {
+        "En": "Chat servers and their channels.",
+        "Fr": "Serveurs de discussion et leurs salons."
+      },
+      "Provider": "discord",
+      "Actions": null,
+      "REActions": [
+        {
+          "ID": "discord.post_message",
+          "Name": {
+            "En": "Post a channel message",
+            "Fr": "Publier un message dans un salon"
+          },
+          "Description": {
+            "En": "AREA's bot posts a message in a channel and mentions you. The channel must be one where both of you can write.",
+            "Fr": "Le bot d'AREA publie un message dans un salon et vous mentionne. Le salon doit être un où vous deux pouvez écrire."
+          },
+          "Parameters": [
+            {
+              "ID": "channel",
+              "Label": {
+                "En": "Channel",
+                "Fr": "Salon"
+              },
+              "Kind": "choice",
+              "Required": true,
+              "KeyPaths": false,
+              "Destination": true,
+              "LookedUp": true,
+              "Options": null
+            },
+            {
+              "ID": "message",
+              "Label": {
+                "En": "Message",
+                "Fr": "Message"
+              },
+              "Kind": "long_text",
+              "Required": true,
+              "KeyPaths": true,
+              "Destination": false,
+              "LookedUp": false,
+              "Options": null
+            }
+          ],
+          "Keys": null
+        }
+      ]
+    },
+    {
+      "ID": "todoist",
+      "Name": {
+        "En": "Todoist",
+        "Fr": "Todoist"
+      },
+      "Description": {
+        "En": "Task lists.",
+        "Fr": "Listes de tâches."
+      },
+      "Provider": "todoist",
+      "Actions": null,
+      "REActions": [
+        {
+          "ID": "todoist.create_task",
+          "Name": {
+            "En": "Create a task",
+            "Fr": "Créer une tâche"
+          },
+          "Description": {
+            "En": "Adds a task to your inbox, with a link if you give one.",
+            "Fr": "Ajoute une tâche à votre boîte de réception, avec un lien si vous en donnez un."
+          },
+          "Parameters": [
+            {
+              "ID": "title",
+              "Label": {
+                "En": "Title",
+                "Fr": "Titre"
+              },
+              "Kind": "text",
+              "Required": true,
+              "KeyPaths": true,
+              "Destination": false,
+              "LookedUp": false,
+              "Options": null
+            },
+            {
+              "ID": "link",
+              "Label": {
+                "En": "Link",
+                "Fr": "Lien"
+              },
+              "Kind": "url",
+              "Required": false,
+              "KeyPaths": true,
+              "Destination": false,
+              "LookedUp": false,
+              "Options": null
+            }
+          ],
+          "Keys": null
+        }
+      ]
+    }
+  ],
+  "Comparisons": [
+    {
+      "ID": "text.equals",
+      "Label": {
+        "En": "equals",
+        "Fr": "est égal à"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.does_not_equal",
+      "Label": {
+        "En": "does not equal",
+        "Fr": "n'est pas égal à"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.contains",
+      "Label": {
+        "En": "contains",
+        "Fr": "contient"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.does_not_contain",
+      "Label": {
+        "En": "does not contain",
+        "Fr": "ne contient pas"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.starts_with",
+      "Label": {
+        "En": "starts with",
+        "Fr": "commence par"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.does_not_start_with",
+      "Label": {
+        "En": "does not start with",
+        "Fr": "ne commence pas par"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.ends_with",
+      "Label": {
+        "En": "ends with",
+        "Fr": "se termine par"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "text.does_not_end_with",
+      "Label": {
+        "En": "does not end with",
+        "Fr": "ne se termine pas par"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "url"
+      ],
+      "RightSide": "same_kind",
+      "Units": null
+    },
+    {
+      "ID": "any.is_present",
+      "Label": {
+        "En": "is present",
+        "Fr": "est présent"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "number",
+        "boolean",
+        "date",
+        "datetime",
+        "url",
+        "choice",
+        "file"
+      ],
+      "RightSide": "none",
+      "Units": null
+    },
+    {
+      "ID": "any.is_absent",
+      "Label": {
+        "En": "is absent",
+        "Fr": "est absent"
+      },
+      "Kinds": [
+        "text",
+        "long_text",
+        "number",
+        "boolean",
+        "date",
+        "datetime",
+        "url",
+        "choice",
+        "file"
+      ],
+      "RightSide": "none",
+      "Units": null
+    }
+  ]
+}
