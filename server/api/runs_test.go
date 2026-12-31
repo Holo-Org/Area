@@ -133,6 +133,43 @@ func TestRunsAreListedNewestFirstAndOnlyToTheirOwner(t *testing.T) {
 	}
 }
 
+// The web client lists workflows eight at a time, with their steps and last run.
+const overviewQ = `{ workflows(first: 8) {
+	__typename id name enabled lastCheckedAt
+	trigger { __typename component }
+	reactions { __typename component branch }
+	condition { __typename connective comparisons { __typename keyPath comparison value } }
+	lastRun { __typename id status startedAt branch }
+} }`
+
+func TestAListShowsTheNewestRunOfEachWorkflowInOneQuery(t *testing.T) {
+	a, log := newWorkflowsAPI(t)
+	alice := a.signUp(t, "alice", true)
+	ran := a.create(t, alice, branching("ran"))["id"].(string)
+	never := a.create(t, alice, simple("never"))["id"].(string)
+	a.record(t, ran, "succeeded")
+	newest := a.record(t, ran, "succeeded", nil, nil, nil, `{"condition": {"connective": "all", "holds": false}}`)
+
+	before := log.count("ListLastRuns")
+	_, data, errs := a.gql(t, alice, overviewQ, nil)
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	got := map[string]any{}
+	for _, w := range data["workflows"].([]any) {
+		got[w.(object)["id"].(string)] = w.(object)["lastRun"]
+	}
+	want := map[string]any{never: nil, ran: object{
+		"__typename": "Run", "id": newest, "status": "SUCCEEDED", "startedAt": "2026-12-15T09:00:00Z", "branch": "ELSE",
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %v\nwant %v", got, want)
+	}
+	if n := log.count("ListLastRuns") - before; n != 1 {
+		t.Errorf("%d queries for the last run of two workflows", n)
+	}
+}
+
 func TestTheLargestRunIsReadWithinTheCostLimit(t *testing.T) {
 	a, _ := newWorkflowsAPI(t)
 	alice := a.signUp(t, "alice", true)

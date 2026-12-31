@@ -150,6 +150,8 @@ type Workflow {
   the first check of an enabled workflow, and again after its trigger changes.
   """
   lastCheckedAt: DateTime
+  "The newest run of the workflow, or null when it never ran."
+  lastRun: Run
 }
 
 "An instant, in RFC 3339 with its offset, such as `2026-12-15T09:00:00Z`."

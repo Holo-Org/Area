@@ -64,6 +64,22 @@ func (h *History) List(ctx context.Context, owner, workflow, before int64, limit
 	return out, nil
 }
 
+// Last returns the newest run of each of several workflows, whoever owns them. A
+// workflow that never ran is not in the map.
+func (h *History) Last(ctx context.Context, workflows []int64) (map[int64]Run, error) {
+	rows, err := h.q.ListLastRuns(ctx, workflows)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]Run, len(rows))
+	for _, row := range rows {
+		if out[row.WorkflowID], err = read(row); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 func read(row store.Run) (Run, error) {
 	r := Run{ID: row.ID, StartedAt: row.StartedAt.Time.UTC()}
 	if err := json.Unmarshal(row.Record, &r.Record); err != nil {
