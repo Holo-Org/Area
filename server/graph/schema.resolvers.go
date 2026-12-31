@@ -161,6 +161,35 @@ func (r *mutationResolver) UpdateWorkflow(ctx context.Context, id string, input 
 	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
 }
 
+// SetWorkflowEnabled is the resolver for the setWorkflowEnabled field.
+func (r *mutationResolver) SetWorkflowEnabled(ctx context.Context, id string, enabled bool) (model.SetWorkflowEnabledResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notFound := model.WorkflowNotFound{Message: "You have no such workflow."}
+	key, ok := keyOf(id)
+	if !ok {
+		return notFound, nil
+	}
+	set := r.WorkflowStore.Disable
+	if enabled {
+		set = r.WorkflowStore.Enable
+	}
+	saved, err := set(ctx, p.Account.ID, key)
+	var invalid workflow.Errors
+	switch {
+	case errors.As(err, &invalid):
+		return invalidWorkflow(invalid), nil
+	case errors.Is(err, workflowstore.ErrNotFound):
+		return notFound, nil
+	case err != nil:
+		return nil, err
+	}
+	loadersFrom(ctx).lastChecked.Clear(saved.ID)
+	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
+}
+
 // Version is the resolver for the version field.
 func (r *queryResolver) Version(ctx context.Context) (string, error) {
 	return r.ServerVersion(ctx)

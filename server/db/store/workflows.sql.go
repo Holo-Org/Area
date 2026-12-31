@@ -235,7 +235,7 @@ func (q *Queries) RenameWorkflow(ctx context.Context, arg RenameWorkflowParams) 
 }
 
 const setWorkflowEnabled = `-- name: SetWorkflowEnabled :one
-UPDATE workflows SET enabled = $1, updated_at = now()
+UPDATE workflows SET enabled = $1
 WHERE id = $2 AND owner_id = $3
 RETURNING id, owner_id, name, enabled, created_at, updated_at
 `
@@ -246,6 +246,7 @@ type SetWorkflowEnabledParams struct {
 	OwnerID int64
 }
 
+// updated_at is when the nodes were last saved, so it stays as it was.
 func (q *Queries) SetWorkflowEnabled(ctx context.Context, arg SetWorkflowEnabledParams) (Workflow, error) {
 	row := q.db.QueryRow(ctx, setWorkflowEnabled, arg.Enabled, arg.ID, arg.OwnerID)
 	var i Workflow

@@ -118,6 +118,7 @@ type ComplexityRoot struct {
 		CreateWorkflow     func(childComplexity int, input model.WorkflowInput) int
 		Register           func(childComplexity int, input model.RegisterInput) int
 		ResendConfirmation func(childComplexity int) int
+		SetWorkflowEnabled func(childComplexity int, id string, enabled bool) int
 		SignIn             func(childComplexity int, input model.SignInInput) int
 		SignOut            func(childComplexity int) int
 		UpdateWorkflow     func(childComplexity int, id string, input model.WorkflowInput) int
@@ -278,6 +279,7 @@ type MutationResolver interface {
 	ResendConfirmation(ctx context.Context) (model.ResendConfirmationResult, error)
 	CreateWorkflow(ctx context.Context, input model.WorkflowInput) (model.CreateWorkflowResult, error)
 	UpdateWorkflow(ctx context.Context, id string, input model.WorkflowInput) (model.UpdateWorkflowResult, error)
+	SetWorkflowEnabled(ctx context.Context, id string, enabled bool) (model.SetWorkflowEnabledResult, error)
 }
 type QueryResolver interface {
 	Version(ctx context.Context) (string, error)
@@ -565,6 +567,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.ResendConfirmation(childComplexity), true
+	case "Mutation.setWorkflowEnabled":
+		if e.ComplexityRoot.Mutation.SetWorkflowEnabled == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setWorkflowEnabled_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetWorkflowEnabled(childComplexity, args["id"].(string), args["enabled"].(bool)), true
 	case "Mutation.signIn":
 		if e.ComplexityRoot.Mutation.SignIn == nil {
 			break
@@ -1554,11 +1567,19 @@ type Mutation {
   Needs a confirmed account.
   """
   updateWorkflow(id: ID!, input: WorkflowInput!): UpdateWorkflowResult!
+
+  """
+  Enables or disables one of the signed-in account's workflows. An enabled one runs
+  for what happens from then on, never for what happened while it was disabled. A
+  workflow with a required parameter still empty is not enabled. Needs a confirmed
+  account.
+  """
+  setWorkflowEnabled(id: ID!, enabled: Boolean!): SetWorkflowEnabledResult!
 }
 
 """
 A workflow as its owner built it. It may be saved with required parameters still
-empty.
+empty, unless it is enabled.
 """
 input WorkflowInput {
   "At most 100 characters once the spaces around it are removed, and not empty."
@@ -1598,6 +1619,8 @@ input ComparisonInput {
 union CreateWorkflowResult = WorkflowSaved | InvalidWorkflow
 
 union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
+
+union SetWorkflowEnabledResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
 type WorkflowSaved {
   workflow: Workflow!
@@ -1657,6 +1680,8 @@ enum WorkflowErrorCode {
   in. Checked once every required parameter of the node is set.
   """
   SETTING_REFUSED
+  "A required parameter of an enabled workflow, or of one to enable, is empty."
+  PARAMETER_REQUIRED
 }
 
 "The signed-in account owns no workflow with this id."
@@ -2217,6 +2242,28 @@ func (ec *executionContext) field_Mutation_register_args(ctx context.Context, ra
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setWorkflowEnabled_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "enabled",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["enabled"] = arg1
 	return args, nil
 }
 
@@ -3575,6 +3622,50 @@ func (ec *executionContext) fieldContext_Mutation_updateWorkflow(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_updateWorkflow_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setWorkflowEnabled(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setWorkflowEnabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetWorkflowEnabled(ctx, fc.Args["id"].(string), fc.Args["enabled"].(bool))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.SetWorkflowEnabledResult) graphql.Marshaler {
+			return ec.marshalNSetWorkflowEnabledResult2areaᚋserverᚋgraphᚋmodelᚐSetWorkflowEnabledResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setWorkflowEnabled(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type SetWorkflowEnabledResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setWorkflowEnabled_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -7302,6 +7393,40 @@ func (ec *executionContext) _ResendConfirmationResult(ctx context.Context, sel a
 	}
 }
 
+func (ec *executionContext) _SetWorkflowEnabledResult(ctx context.Context, sel ast.SelectionSet, obj model.SetWorkflowEnabledResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.WorkflowSaved:
+		return ec._WorkflowSaved(ctx, sel, &obj)
+	case *model.WorkflowSaved:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowSaved(ctx, sel, obj)
+	case model.WorkflowNotFound:
+		return ec._WorkflowNotFound(ctx, sel, &obj)
+	case *model.WorkflowNotFound:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowNotFound(ctx, sel, obj)
+	case model.InvalidWorkflow:
+		return ec._InvalidWorkflow(ctx, sel, &obj)
+	case *model.InvalidWorkflow:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._InvalidWorkflow(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of SetWorkflowEnabledResult must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
 func (ec *executionContext) _SignInResult(ctx context.Context, sel ast.SelectionSet, obj model.SignInResult) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -7857,7 +7982,7 @@ func (ec *executionContext) _InvalidInput(ctx context.Context, sel ast.Selection
 	return out
 }
 
-var invalidWorkflowImplementors = []string{"InvalidWorkflow", "CreateWorkflowResult", "UpdateWorkflowResult"}
+var invalidWorkflowImplementors = []string{"InvalidWorkflow", "CreateWorkflowResult", "UpdateWorkflowResult", "SetWorkflowEnabledResult"}
 
 func (ec *executionContext) _InvalidWorkflow(ctx context.Context, sel ast.SelectionSet, obj *model.InvalidWorkflow) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, invalidWorkflowImplementors)
@@ -8002,6 +8127,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateWorkflow":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateWorkflow(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setWorkflowEnabled":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setWorkflowEnabled(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -8954,7 +9086,7 @@ func (ec *executionContext) _WorkflowNode(ctx context.Context, sel ast.Selection
 	return out
 }
 
-var workflowNotFoundImplementors = []string{"WorkflowNotFound", "UpdateWorkflowResult"}
+var workflowNotFoundImplementors = []string{"WorkflowNotFound", "UpdateWorkflowResult", "SetWorkflowEnabledResult"}
 
 func (ec *executionContext) _WorkflowNotFound(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowNotFound) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, workflowNotFoundImplementors)
@@ -8987,7 +9119,7 @@ func (ec *executionContext) _WorkflowNotFound(ctx context.Context, sel ast.Selec
 	return out
 }
 
-var workflowSavedImplementors = []string{"WorkflowSaved", "CreateWorkflowResult", "UpdateWorkflowResult"}
+var workflowSavedImplementors = []string{"WorkflowSaved", "CreateWorkflowResult", "UpdateWorkflowResult", "SetWorkflowEnabledResult"}
 
 func (ec *executionContext) _WorkflowSaved(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowSaved) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, workflowSavedImplementors)
@@ -9944,6 +10076,14 @@ func (ec *executionContext) marshalNService2ᚖareaᚋserverᚋgraphᚋmodelᚐS
 		return graphql.Null
 	}
 	return ec._Service(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNSetWorkflowEnabledResult2areaᚋserverᚋgraphᚋmodelᚐSetWorkflowEnabledResult(ctx context.Context, sel ast.SelectionSet, v model.SetWorkflowEnabledResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SetWorkflowEnabledResult!")
+		return graphql.Null
+	}
+	return ec._SetWorkflowEnabledResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNSetting2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐSettingᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Setting) graphql.Marshaler {

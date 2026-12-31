@@ -97,6 +97,27 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 	return i, err
 }
 
+const deleteHook = `-- name: DeleteHook :exec
+DELETE FROM hooks WHERE workflow_id = $1
+`
+
+// Deletes the hook of a workflow with the occurrences it has seen. Its runs stay.
+func (q *Queries) DeleteHook(ctx context.Context, workflowID int64) error {
+	_, err := q.db.Exec(ctx, deleteHook, workflowID)
+	return err
+}
+
+const deleteHookOfDisabled = `-- name: DeleteHookOfDisabled :exec
+DELETE FROM hooks USING workflows
+WHERE workflows.id = hooks.workflow_id AND workflows.id = $1 AND NOT workflows.enabled
+`
+
+// Deletes the hook that a workflow still has while it is disabled.
+func (q *Queries) DeleteHookOfDisabled(ctx context.Context, workflowID int64) error {
+	_, err := q.db.Exec(ctx, deleteHookOfDisabled, workflowID)
+	return err
+}
+
 const deleteStaleHooks = `-- name: DeleteStaleHooks :many
 DELETE FROM hooks USING nodes
 WHERE nodes.workflow_id = hooks.workflow_id AND nodes.kind = 'trigger'

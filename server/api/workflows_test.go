@@ -519,6 +519,83 @@ func TestTheLargestWorkflowIsReadWithinTheCostLimit(t *testing.T) {
 	}
 }
 
+const enableQ = `mutation($id: ID!, $on: Boolean!) { setWorkflowEnabled(id: $id, enabled: $on) { ` + resultFields + ` ... on WorkflowNotFound { message } } }`
+
+func (a *accountsAPI) enable(t *testing.T, token, id string, on bool) object {
+	t.Helper()
+	_, data, errs := a.gql(t, token, enableQ, object{"id": id, "on": on})
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	return field(t, data, "setWorkflowEnabled")
+}
+
+func TestAnOwnerEnablesAndDisablesTheirOwnWorkflow(t *testing.T) {
+	a, _ := newWorkflowsAPI(t)
+	alice, bob := a.signUp(t, "alice", true), a.signUp(t, "bob", true)
+	id := a.create(t, alice, simple("Triage"))["id"].(string)
+
+	for _, on := range []bool{true, true, false, false, true} {
+		if got := field(t, a.enable(t, alice, id, on), "workflow"); got["enabled"] != on || got["name"] != "Triage" {
+			t.Fatalf("enabled: %v answered %v", on, got)
+		}
+		_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+		if got := field(t, data, "workflow")["enabled"]; got != on {
+			t.Fatalf("enabled: %v reads %v", on, got)
+		}
+	}
+	for _, unknown := range []string{id, "999999", "x"} {
+		if got := a.enable(t, bob, unknown, false); got["__typename"] != "WorkflowNotFound" {
+			t.Errorf("bob disables %s: %v", unknown, got)
+		}
+	}
+	carol := a.signUp(t, "carol", false)
+	if _, _, errs := a.gql(t, carol, enableQ, object{"id": id, "on": true}); code(errs) != "EMAIL_UNCONFIRMED" {
+		t.Errorf("an unconfirmed account: %v", errs)
+	}
+	if _, _, errs := a.gql(t, "", enableQ, object{"id": id, "on": true}); code(errs) != "UNAUTHENTICATED" {
+		t.Errorf("no account: %v", errs)
+	}
+	_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+	if field(t, data, "workflow")["enabled"] != true {
+		t.Error("somebody else disabled it")
+	}
+}
+
+func TestAnIncompleteWorkflowIsNotEnabledAndAnEnabledOneStaysComplete(t *testing.T) {
+	a, _ := newWorkflowsAPI(t)
+	alice := a.signUp(t, "alice", true)
+	draft := simple("Draft")
+	draft["trigger"] = node("chat.mentioned")
+	draft["reactions"] = []object{node("chat.post", set("message", " "))}
+	id := a.create(t, alice, draft)["id"].(string)
+
+	missing := []string{"PARAMETER_REQUIRED trigger.room", "PARAMETER_REQUIRED reactions[0].channel", "PARAMETER_REQUIRED reactions[0].message"}
+	if got := rejected(t, a.enable(t, alice, id, true)); !reflect.DeepEqual(got, missing) {
+		t.Errorf("%v", got)
+	}
+	if _, data, _ := a.gql(t, alice, readQ, object{"id": id}); field(t, data, "workflow")["enabled"] != false {
+		t.Error("it is enabled all the same")
+	}
+
+	update := func(in object) object {
+		_, data, errs := a.gql(t, alice, updateQ, object{"id": id, "i": in})
+		if len(errs) != 0 {
+			t.Fatal(errs)
+		}
+		return field(t, data, "updateWorkflow")
+	}
+	update(simple("Complete"))
+	a.enable(t, alice, id, true)
+	if got := rejected(t, update(draft)); !reflect.DeepEqual(got, missing) {
+		t.Errorf("%v", got)
+	}
+	_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+	if got := field(t, data, "workflow"); got["name"] != "Complete" || got["enabled"] != true {
+		t.Errorf("the refused draft was saved: %v", got)
+	}
+}
+
 func TestEveryRuleHasACodeInTheSchema(t *testing.T) {
 	for _, c := range workflow.Codes() {
 		if !model.WorkflowErrorCode(strings.ToUpper(string(c))).IsValid() {

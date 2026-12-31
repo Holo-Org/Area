@@ -7,6 +7,15 @@ VALUES (@workflow_id, @cursor, @cursor, @fingerprint)
 ON CONFLICT (workflow_id) DO NOTHING
 RETURNING *;
 
+-- Deletes the hook of a workflow with the occurrences it has seen. Its runs stay.
+-- name: DeleteHook :exec
+DELETE FROM hooks WHERE workflow_id = @workflow_id;
+
+-- Deletes the hook that a workflow still has while it is disabled.
+-- name: DeleteHookOfDisabled :exec
+DELETE FROM hooks USING workflows
+WHERE workflows.id = hooks.workflow_id AND workflows.id = @workflow_id AND NOT workflows.enabled;
+
 -- Every enabled workflow that has a hook, with what its trigger asks for, least
 -- recently checked first.
 -- name: ListPollTargets :many

@@ -357,11 +357,19 @@ type Mutation {
   Needs a confirmed account.
   """
   updateWorkflow(id: ID!, input: WorkflowInput!): UpdateWorkflowResult!
+
+  """
+  Enables or disables one of the signed-in account's workflows. An enabled one runs
+  for what happens from then on, never for what happened while it was disabled. A
+  workflow with a required parameter still empty is not enabled. Needs a confirmed
+  account.
+  """
+  setWorkflowEnabled(id: ID!, enabled: Boolean!): SetWorkflowEnabledResult!
 }
 
 """
 A workflow as its owner built it. It may be saved with required parameters still
-empty.
+empty, unless it is enabled.
 """
 input WorkflowInput {
   "At most 100 characters once the spaces around it are removed, and not empty."
@@ -401,6 +409,8 @@ input ComparisonInput {
 union CreateWorkflowResult = WorkflowSaved | InvalidWorkflow
 
 union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
+
+union SetWorkflowEnabledResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
 type WorkflowSaved {
   workflow: Workflow!
@@ -460,6 +470,8 @@ enum WorkflowErrorCode {
   in. Checked once every required parameter of the node is set.
   """
   SETTING_REFUSED
+  "A required parameter of an enabled workflow, or of one to enable, is empty."
+  PARAMETER_REQUIRED
 }
 
 "The signed-in account owns no workflow with this id."

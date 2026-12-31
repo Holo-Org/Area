@@ -14,6 +14,8 @@ import (
 	"area/server/internal/dbtest"
 	"area/server/workflow"
 	"area/server/workflowstore"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func newStore(t *testing.T) (*workflowstore.Service, func(email string) int64) {
@@ -23,6 +25,13 @@ func newStore(t *testing.T) (*workflowstore.Service, func(email string) int64) {
 
 // newStoreChecking is newStore with check as the Check of chat.post.
 func newStoreChecking(t *testing.T, check catalogue.Check) (*workflowstore.Service, func(email string) int64) {
+	t.Helper()
+	s, account, _ := newStoreOn(t, check)
+	return s, account
+}
+
+// newStoreOn is newStoreChecking with the pool the store works on.
+func newStoreOn(t *testing.T, check catalogue.Check) (*workflowstore.Service, func(email string) int64, *pgxpool.Pool) {
 	t.Helper()
 	l := catalogue.Verbatim
 	channels := func(context.Context, catalogue.LookupQuery) ([]catalogue.Option, error) { return nil, nil }
@@ -52,7 +61,7 @@ func newStoreChecking(t *testing.T, check catalogue.Check) (*workflowstore.Servi
 		}
 		return a.ID
 	}
-	return workflowstore.New(pool, reg), account
+	return workflowstore.New(pool, reg), account, pool
 }
 
 func post(message string) workflow.Reaction {
@@ -123,6 +132,87 @@ func TestAWorkflowIsReadAsItWasSaved(t *testing.T) {
 	want := workflow.Workflow{Trigger: trigger(), Reactions: []workflow.Reaction{post("only")}}
 	if got := read(t, s, saved.ID); !reflect.DeepEqual(got, want) {
 		t.Fatalf("read %+v\nwant %+v", got, want)
+	}
+}
+
+func TestEnablingAgainForgetsWhereTheHookWas(t *testing.T) {
+	s, account, pool := newStoreOn(t, nil)
+	ctx := context.Background()
+	alice := account("alice@example.com")
+	saved, err := s.Create(ctx, alice, workflowstore.Draft{Name: "w", Workflow: branching()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hook := func() {
+		t.Helper()
+		if _, err := pool.Exec(ctx, `INSERT INTO hooks (workflow_id, cursor, floor, polled_at) VALUES ($1, 'c', 'c', now())`, saved.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checked := func() int {
+		t.Helper()
+		at, err := s.LastChecked(ctx, []int64{saved.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(at)
+	}
+	set := func(change func(context.Context, int64, int64) (store.Workflow, error)) {
+		t.Helper()
+		if _, err := change(ctx, alice, saved.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	set(s.Enable)
+	hook()
+	set(s.Enable)
+	if checked() != 1 {
+		t.Error("enabling an enabled workflow lost its hook")
+	}
+	set(s.Disable)
+	if checked() != 0 {
+		t.Error("a disabled workflow keeps its hook")
+	}
+	hook()
+	set(s.Enable)
+	if checked() != 0 {
+		t.Error("the hook created while it was disabled outlived it")
+	}
+
+	got, err := s.Get(ctx, alice, saved.ID)
+	if err != nil || !got.UpdatedAt.Time.Equal(saved.UpdatedAt.Time) {
+		t.Errorf("enabling counts as a save: %v, %v", got.UpdatedAt, err)
+	}
+}
+
+func TestTheServiceOfEachNodeIsAskedBeforeItIsEnabled(t *testing.T) {
+	var refuse bool
+	s, account := newStoreChecking(t, func(context.Context, int64, map[string]string) error {
+		if refuse {
+			return &connectors.ParamError{Param: "channel", Message: "the channel is gone"}
+		}
+		return errors.New("the service does not answer")
+	})
+	ctx := context.Background()
+	alice := account("alice@example.com")
+	saved, err := s.Create(ctx, alice, workflowstore.Draft{Name: "w", Workflow: workflow.Workflow{Trigger: trigger(), Reactions: []workflow.Reaction{post("a")}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Enable(ctx, alice, saved.ID); err != nil {
+		t.Errorf("a service that cannot tell stops it: %v", err)
+	}
+	if _, err := s.Disable(ctx, alice, saved.ID); err != nil {
+		t.Fatal(err)
+	}
+	refuse = true
+	var refused workflow.Errors
+	if _, err := s.Enable(ctx, alice, saved.ID); !errors.As(err, &refused) || refused[0].Code != workflow.SettingRefused || refused[0].Path != "reactions[0].channel" {
+		t.Errorf("got %v", err)
+	}
+	if got, _ := s.Get(ctx, alice, saved.ID); got.Enabled {
+		t.Error("it is enabled all the same")
 	}
 }
 

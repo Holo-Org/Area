@@ -28,6 +28,10 @@ type ResendConfirmationResult interface {
 	IsResendConfirmationResult()
 }
 
+type SetWorkflowEnabledResult interface {
+	IsSetWorkflowEnabledResult()
+}
+
 type SignInResult interface {
 	IsSignInResult()
 }
@@ -147,6 +151,8 @@ type InvalidWorkflow struct {
 func (InvalidWorkflow) IsCreateWorkflowResult() {}
 
 func (InvalidWorkflow) IsUpdateWorkflowResult() {}
+
+func (InvalidWorkflow) IsSetWorkflowEnabledResult() {}
 
 // A value a node may publish for the nodes after it.
 type Key struct {
@@ -349,7 +355,7 @@ type WorkflowError struct {
 }
 
 // A workflow as its owner built it. It may be saved with required parameters still
-// empty.
+// empty, unless it is enabled.
 type WorkflowInput struct {
 	// At most 100 characters once the spaces around it are removed, and not empty.
 	Name    string     `json:"name"`
@@ -375,6 +381,8 @@ type WorkflowNotFound struct {
 
 func (WorkflowNotFound) IsUpdateWorkflowResult() {}
 
+func (WorkflowNotFound) IsSetWorkflowEnabledResult() {}
+
 type WorkflowSaved struct {
 	Workflow *Workflow `json:"workflow"`
 }
@@ -382,6 +390,8 @@ type WorkflowSaved struct {
 func (WorkflowSaved) IsCreateWorkflowResult() {}
 
 func (WorkflowSaved) IsUpdateWorkflowResult() {}
+
+func (WorkflowSaved) IsSetWorkflowEnabledResult() {}
 
 type WrongCode struct {
 	AttemptsLeft int32 `json:"attemptsLeft"`
@@ -1078,6 +1088,8 @@ const (
 	// The service refuses a value for the owner, such as a channel they cannot write
 	// in. Checked once every required parameter of the node is set.
 	WorkflowErrorCodeSettingRefused WorkflowErrorCode = "SETTING_REFUSED"
+	// A required parameter of an enabled workflow, or of one to enable, is empty.
+	WorkflowErrorCodeParameterRequired WorkflowErrorCode = "PARAMETER_REQUIRED"
 )
 
 var AllWorkflowErrorCode = []WorkflowErrorCode{
@@ -1106,11 +1118,12 @@ var AllWorkflowErrorCode = []WorkflowErrorCode{
 	WorkflowErrorCodeNoReaction,
 	WorkflowErrorCodeTooManyNodes,
 	WorkflowErrorCodeSettingRefused,
+	WorkflowErrorCodeParameterRequired,
 }
 
 func (e WorkflowErrorCode) IsValid() bool {
 	switch e {
-	case WorkflowErrorCodeNameRequired, WorkflowErrorCodeNameTooLong, WorkflowErrorCodeInvalidCharacter, WorkflowErrorCodeUnknownComponent, WorkflowErrorCodeUnknownParameter, WorkflowErrorCodeDuplicateParameter, WorkflowErrorCodeLabelRequired, WorkflowErrorCodeInvalidKeyPath, WorkflowErrorCodeKeyPathNotAccepted, WorkflowErrorCodeNotUpstream, WorkflowErrorCodeUnknownKey, WorkflowErrorCodeKindMismatch, WorkflowErrorCodeOptionalNotAllowed, WorkflowErrorCodeComparisonCount, WorkflowErrorCodeUnknownConnective, WorkflowErrorCodeLeftSide, WorkflowErrorCodeUnknownComparison, WorkflowErrorCodeComparisonKind, WorkflowErrorCodeValueRequired, WorkflowErrorCodeValueNotAllowed, WorkflowErrorCodeEmptyValue, WorkflowErrorCodeBothBranchesEmpty, WorkflowErrorCodeNoReaction, WorkflowErrorCodeTooManyNodes, WorkflowErrorCodeSettingRefused:
+	case WorkflowErrorCodeNameRequired, WorkflowErrorCodeNameTooLong, WorkflowErrorCodeInvalidCharacter, WorkflowErrorCodeUnknownComponent, WorkflowErrorCodeUnknownParameter, WorkflowErrorCodeDuplicateParameter, WorkflowErrorCodeLabelRequired, WorkflowErrorCodeInvalidKeyPath, WorkflowErrorCodeKeyPathNotAccepted, WorkflowErrorCodeNotUpstream, WorkflowErrorCodeUnknownKey, WorkflowErrorCodeKindMismatch, WorkflowErrorCodeOptionalNotAllowed, WorkflowErrorCodeComparisonCount, WorkflowErrorCodeUnknownConnective, WorkflowErrorCodeLeftSide, WorkflowErrorCodeUnknownComparison, WorkflowErrorCodeComparisonKind, WorkflowErrorCodeValueRequired, WorkflowErrorCodeValueNotAllowed, WorkflowErrorCodeEmptyValue, WorkflowErrorCodeBothBranchesEmpty, WorkflowErrorCodeNoReaction, WorkflowErrorCodeTooManyNodes, WorkflowErrorCodeSettingRefused, WorkflowErrorCodeParameterRequired:
 		return true
 	}
 	return false
