@@ -1,11 +1,9 @@
 # Task breakdown
 
-- Status: Revised for the sprint to the MVP, once every decision of the
-  [wayfinder map](https://github.com/Holo-Org/Area/issues/6) and of
-  [the cases](https://github.com/Holo-Org/Area/issues/31) was made. The tasks done are gone from it; this
-  file's history holds them. It is turned into `Agile` issues (task T10), and revised at every Monday
-  planning and at the MVP.
-- Date: 2026-12-08
+- Status: Phase 0 and Phase 1 are as planned on 8 December, each with what became of it. Phase 2 is what
+  remains, and T52 revises it. [What changed since the Plan](changes-since-the-plan.md) explains the
+  differences.
+- Date: 2026-12-31
 
 ## Calendar
 
@@ -59,6 +57,10 @@ found in closed tickets, and the board. It goes first, in the sprint's first hou
 implementation, for the manifests it scopes. The items are those of the
 [cross-check](../cases/cross-check.md#open-for-a-member-to-decide).
 
+T03, T84, T85 and T86 are done. T88 and T89 are open, on [Area#77](https://github.com/Holo-Org/Area/issues/77)
+and [Area#115](https://github.com/Holo-Org/Area/issues/115). T10 created the issues, but the board never showed
+the WIP limits, and what was left of it was dropped after the MVP.
+
 | Task | Duration | Predecessors | Who | Target |
 | --- | --- | --- | --- | --- |
 | T03 · Commit the web matrix's scored sheets, the half of T03 still outside the repository (item 27) | 30min | — | P2 | Tue 8 |
@@ -71,8 +73,28 @@ implementation, for the manifests it scopes. The items are those of the
 
 ## Phase 1: the sprint to the MVP (Tue 8 Dec, 15:00 → Tue 15 Dec, 9:00)
 
-Nothing of the product is built yet: the week after the Plan defence went to the maps' decisions, and every
-one is now made. The targets below come from scheduling what remains from Tuesday 8, 15:00, over the 39
+Every task is done but T50, the rehearsal, which had no purpose left after the defence. Five tasks were added
+when the breakdown became issues: T90, the catalogue's registry and contract; T91, saving and listing workflows
+on the server; T92, enabling and disabling them; T93, the web client served from the server's origin; and T94,
+the NixOS module with `nix run .#vm`.
+
+These were done by the defence:
+
+- on the server: T08, T11, T19, T23, T24, T25, T31, T90 and T91;
+- in the clients: T09, T14, T18, T29, T33, T43 and T44;
+- in Nix and CI: T07, T13, T20, T22, T26 and T93.
+
+These were done after it:
+
+- on the server: T28, T32, T36, T37, T38, T42 and T92;
+- in the clients: T30, T34, T39, T46 and T47;
+- in Nix and CI: T27, T45 and T94;
+- in the documentation: T35, T40, T41, T48 and T49.
+
+### The schedule of 8 December
+
+Nothing of the product was built when this schedule was made: the week after the Plan defence went to the maps'
+decisions. The targets below come from scheduling what remained from Tuesday 8, 15:00, over the 39
 working hours before the rehearsal: 2 on Tuesday, 8 each on Wednesday, Thursday, Friday and the weekend,
 and 5 on Monday. The scheduler ran on four members, Phase 0 first, then each member's pinned tasks. Each
 time a member was free, it gave them the startable task with the longest chain behind it.
@@ -173,6 +195,8 @@ P1 explains the engine to P2 in 30 minutes at the end of Tuesday morning, while 
 
 Coarser on purpose: at most two days per task. Split into half days at the MVP revision, when the
 feature selection is frozen.
+
+None of these tasks is on the board yet, and their targets date from before the MVP. T52 sets new ones.
 
 Every feature worth 2 points or more gets a feature partner, named in
 [Which declared features serve our use cases, and what changes at the MVP revision?](https://github.com/Holo-Org/Area/issues/24).
