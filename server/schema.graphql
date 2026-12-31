@@ -38,6 +38,94 @@ type Query {
   and `after` is the id of the last workflow of the page before.
   """
   workflows(first: Int! = 50, after: ID): [Workflow!]!
+
+  "One run of one of the signed-in account's workflows, or null when it owns none with this id."
+  run(id: ID!): Run
+
+  """
+  The runs of one of the signed-in account's workflows, newest first; empty when it
+  owns no such workflow. `first` is between 1 and 100, and `before` is the id of the
+  last run of the page before. A long page has to leave `nodes` and `condition` to
+  `run`, or it goes over the cost limit.
+  """
+  runs(workflow: ID!, first: Int! = 50, before: ID): [Run!]!
+}
+
+"""
+One walk of a workflow's nodes, started by one occurrence of its trigger. It holds
+nothing that a service published nor what the condition compared, since both can be
+personal data.
+"""
+type Run {
+  id: ID!
+  status: RunStatus!
+  startedAt: DateTime!
+  "Null while the run is not over."
+  finishedAt: DateTime
+  "The branch the condition chose; null without a condition or when the run ended before it."
+  branch: Branch
+  "Why the run failed or stopped; null otherwise."
+  problem: RunProblem
+  "Every reaction of the workflow at the time, in the order of `Workflow.reactions`."
+  nodes: [RunNode!]!
+  "How the condition was decided; null without one or when the run ended before it."
+  condition: RunCondition
+}
+
+enum RunStatus {
+  RUNNING
+  "Also when the chosen branch holds no reaction."
+  SUCCEEDED
+  "A service did not do what a reaction asked."
+  FAILED
+  "A value a reaction needs had not been published. Trying again would stop the same way."
+  STOPPED
+}
+
+type RunProblem {
+  "The name of the reaction that ended the run, or null when the run ended for another reason."
+  node: ID
+  "The key path without a value, such as `trigger.location`, when the run stopped."
+  missing: String
+  "An English fallback. Clients choose their own text from the status and the fields above."
+  message: String!
+}
+
+"What became of one reaction in a run."
+type RunNode {
+  "What key paths call it, such as `node_2`. The two branches count from the same number."
+  name: ID!
+  "The identifier of its REAction in the catalogue."
+  component: ID!
+  "Null before the condition."
+  branch: Branch
+  state: RunNodeState!
+}
+
+enum RunNodeState {
+  "The run has not come to it, or ended before it."
+  NOT_REACHED
+  DONE
+  FAILED
+  STOPPED
+  "It is in the branch that the condition did not choose."
+  SKIPPED
+}
+
+type RunCondition {
+  connective: Connective!
+  comparisons: [RunComparison!]!
+  holds: Boolean!
+  "The *now* that comparisons with dates were made against."
+  evaluatedAt: DateTime!
+}
+
+type RunComparison {
+  "Written alone, such as `{{ trigger.title }}`."
+  keyPath: String!
+  "The identifier of a comparison of the catalogue."
+  comparison: ID!
+  holds: Boolean!
 }
 
 """
@@ -57,7 +145,17 @@ type Workflow {
   """
   reactions: [WorkflowNode!]!
   condition: Condition
+  """
+  When AREA last finished checking the trigger's service for new events. Null until
+  the first check of an enabled workflow, and again after its trigger changes.
+  """
+  lastCheckedAt: DateTime
+  "The newest run of the workflow, or null when it never ran."
+  lastRun: Run
 }
+
+"An instant, in RFC 3339 with its offset, such as `2026-12-15T09:00:00Z`."
+scalar DateTime
 
 "A trigger or a reaction of a workflow."
 type WorkflowNode {
@@ -261,11 +359,25 @@ type Mutation {
   Needs a confirmed account.
   """
   updateWorkflow(id: ID!, input: WorkflowInput!): UpdateWorkflowResult!
+
+  """
+  Enables or disables one of the signed-in account's workflows. An enabled one runs
+  for what happens from then on, never for what happened while it was disabled. A
+  workflow with a required parameter still empty is not enabled. Needs a confirmed
+  account.
+  """
+  setWorkflowEnabled(id: ID!, enabled: Boolean!): SetWorkflowEnabledResult!
+
+  """
+  Deletes one of the signed-in account's workflows for good, enabled or not, with its
+  runs. Needs a confirmed account.
+  """
+  deleteWorkflow(id: ID!): DeleteWorkflowResult!
 }
 
 """
 A workflow as its owner built it. It may be saved with required parameters still
-empty.
+empty, unless it is enabled.
 """
 input WorkflowInput {
   "At most 100 characters once the spaces around it are removed, and not empty."
@@ -306,8 +418,16 @@ union CreateWorkflowResult = WorkflowSaved | InvalidWorkflow
 
 union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
+union SetWorkflowEnabledResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
+
+union DeleteWorkflowResult = WorkflowDeleted | WorkflowNotFound
+
 type WorkflowSaved {
   workflow: Workflow!
+}
+
+type WorkflowDeleted {
+  id: ID!
 }
 
 "Nothing was saved."
@@ -359,6 +479,13 @@ enum WorkflowErrorCode {
   BOTH_BRANCHES_EMPTY
   NO_REACTION
   TOO_MANY_NODES
+  """
+  The service refuses a value for the owner, such as a channel they cannot write
+  in. Checked once every required parameter of the node is set.
+  """
+  SETTING_REFUSED
+  "A required parameter of an enabled workflow, or of one to enable, is empty."
+  PARAMETER_REQUIRED
 }
 
 "The signed-in account owns no workflow with this id."

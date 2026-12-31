@@ -1,6 +1,6 @@
-// Command hooks polls the trigger of every enabled workflow and starts one run
-// per occurrence. It runs beside the server, never inside it, and only one
-// instance may run per database: a second one exits at once.
+// Command hooks polls the trigger of every enabled workflow, starts one run per
+// occurrence and executes it. It runs beside the server, never inside it, and only
+// one instance may run per database: a second one exits at once.
 //
 // It reads these environment variables:
 //
@@ -11,6 +11,11 @@
 //	AREA_GITHUB_REPOSITORIES the repositories a workflow may watch, as a comma
 //	                         separated list of owner/name; the token serves every
 //	                         account, so any other repository is refused
+//	AREA_DISCORD_BOT_TOKEN   the token of AREA's Discord bot; without it a run that
+//	                         posts a message fails
+//	AREA_TODOIST_TOKEN       a personal token; every task is created in its account,
+//	                         and without it a run that creates one fails (replaced
+//	                         by delegated tokens in T57)
 //	AREA_HOOKS_POLL_INTERVAL how often each hook is polled, as a Go duration such
 //	                         as "30s"; default 60s
 package main
@@ -25,7 +30,11 @@ import (
 	"syscall"
 	"time"
 
+	"area/server/db/store"
+	"area/server/engine"
 	"area/server/hooks"
+	"area/server/runs"
+	"area/server/services"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -56,8 +65,8 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("AREA_DATABASE_URL: %w", err)
 	}
-	// One connection holds the lock, and up to four polls write at once.
-	cfg.MaxConns = max(cfg.MaxConns, 8)
+	// One connection holds the lock, and up to four polls and four runs write at once.
+	cfg.MaxConns = max(cfg.MaxConns, 12)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -68,7 +77,9 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 
 	log.Info("the hook runner starts", "interval", interval)
-	r := &hooks.Runner{Pool: pool, Sources: sources(log), Interval: interval, Log: log}
+	configured := services.FromEnv(os.Getenv, store.New(pool), log)
+	executor := &runs.Executor{Pool: pool, Engine: &engine.Engine{REActions: configured.REActions(), Log: log}, Log: log}
+	r := &hooks.Runner{Pool: pool, Sources: configured.Sources(), Interval: interval, Execute: executor.Drain, Log: log}
 	if err := r.Run(ctx); err != nil {
 		return err
 	}

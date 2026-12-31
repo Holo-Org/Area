@@ -33,6 +33,16 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.
 	for _, opt := range opts {
 		opt(&o)
 	}
+	mux := http.NewServeMux()
+	for pattern, h := range routes(res, mode, log, o) {
+		mux.Handle(pattern, h)
+	}
+	return withRequestID(mux)
+}
+
+// routes is every route the server answers, by its pattern. docs/http-routes.md
+// describes each of them.
+func routes(res *graph.Resolver, mode Mode, log *slog.Logger, o options) map[string]http.Handler {
 	cfg := graph.Config{Resolvers: res}
 	graph.Complexity(&cfg.Complexity, res.Registry)
 	srv := handler.New(graph.NewExecutableSchema(cfg))
@@ -51,14 +61,18 @@ func New(res *graph.Resolver, mode Mode, log *slog.Logger, opts ...Option) http.
 	srv.SetErrorPresenter(errorPresenter(mode, log))
 	srv.SetRecoverFunc(recoverFunc(log))
 
-	mux := http.NewServeMux()
-	mux.Handle("POST "+Path, noStore(withCaller(bodyCap(withLoaders(srv, res), MaxBodyBytes), o.trustedProxies)))
-	mux.Handle("GET "+Path, graphiQL("AREA", Path))
-	mux.Handle("POST "+ReportsPath, bodyCap(cspReports(log), MaxReportBytes))
-	return withRequestID(mux)
+	return map[string]http.Handler{
+		"POST " + Path:        noStore(withCaller(bodyCap(withLoaders(srv, res), MaxBodyBytes), o.trustedProxies)),
+		"GET " + Path:         graphiQL("AREA", Path),
+		"POST " + ReportsPath: bodyCap(cspReports(log), MaxReportBytes),
+		"GET " + HealthPath:   noStore(health(o.dependencies, log)),
+	}
 }
 
-type options struct{ trustedProxies int }
+type options struct {
+	trustedProxies int
+	dependencies   []dependency
+}
 
 // Option configures New.
 type Option func(*options)

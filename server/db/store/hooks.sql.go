@@ -62,7 +62,7 @@ func (q *Queries) CreateHook(ctx context.Context, arg CreateHookParams) (Hook, e
 const createRun = `-- name: CreateRun :one
 INSERT INTO runs (workflow_id, hook_id, occurrence, trigger_values)
 VALUES ($1, $2, $3, $4)
-RETURNING id, workflow_id, hook_id, occurrence, status, reason, trigger_values, started_at, finished_at
+RETURNING id, workflow_id, hook_id, occurrence, status, reason, trigger_values, started_at, finished_at, record, node, missing
 `
 
 type CreateRunParams struct {
@@ -90,20 +90,32 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 		&i.TriggerValues,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Record,
+		&i.Node,
+		&i.Missing,
 	)
 	return i, err
 }
 
-const deleteHook = `-- name: DeleteHook :execrows
-DELETE FROM hooks WHERE id = $1
+const deleteHook = `-- name: DeleteHook :exec
+DELETE FROM hooks WHERE workflow_id = $1
 `
 
-func (q *Queries) DeleteHook(ctx context.Context, id int64) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteHook, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// Deletes the hook of a workflow with the occurrences it has seen. Its runs stay.
+func (q *Queries) DeleteHook(ctx context.Context, workflowID int64) error {
+	_, err := q.db.Exec(ctx, deleteHook, workflowID)
+	return err
+}
+
+const deleteHookOfDisabled = `-- name: DeleteHookOfDisabled :exec
+DELETE FROM hooks USING workflows
+WHERE workflows.id = hooks.workflow_id AND workflows.id = $1 AND NOT workflows.enabled
+`
+
+// Deletes the hook that a workflow still has while it is disabled.
+func (q *Queries) DeleteHookOfDisabled(ctx context.Context, workflowID int64) error {
+	_, err := q.db.Exec(ctx, deleteHookOfDisabled, workflowID)
+	return err
 }
 
 const deleteStaleHooks = `-- name: DeleteStaleHooks :many
@@ -135,76 +147,38 @@ func (q *Queries) DeleteStaleHooks(ctx context.Context) ([]int64, error) {
 	return items, nil
 }
 
-const finishRun = `-- name: FinishRun :one
-UPDATE runs SET status = $1, reason = $2, finished_at = now()
-WHERE id = $3 AND status = 'running'
-RETURNING id, workflow_id, hook_id, occurrence, status, reason, trigger_values, started_at, finished_at
+const finishRun = `-- name: FinishRun :execrows
+UPDATE runs SET status = $1, reason = $2, node = $3,
+    missing = $4, record = $5, finished_at = now()
+WHERE id = $6 AND status = 'running'
 `
 
 type FinishRunParams struct {
-	Status string
-	Reason pgtype.Text
-	ID     int64
+	Status  string
+	Reason  pgtype.Text
+	Node    pgtype.Text
+	Missing pgtype.Text
+	Record  []byte
+	ID      int64
 }
 
-func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (Run, error) {
-	row := q.db.QueryRow(ctx, finishRun, arg.Status, arg.Reason, arg.ID)
-	var i Run
-	err := row.Scan(
-		&i.ID,
-		&i.WorkflowID,
-		&i.HookID,
-		&i.Occurrence,
-		&i.Status,
-		&i.Reason,
-		&i.TriggerValues,
-		&i.StartedAt,
-		&i.FinishedAt,
+func (q *Queries) FinishRun(ctx context.Context, arg FinishRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishRun,
+		arg.Status,
+		arg.Reason,
+		arg.Node,
+		arg.Missing,
+		arg.Record,
+		arg.ID,
 	)
-	return i, err
-}
-
-const getHookCheckedAt = `-- name: GetHookCheckedAt :one
-SELECT hooks.polled_at FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE hooks.workflow_id = $1 AND workflows.owner_id = $2
-`
-
-type GetHookCheckedAtParams struct {
-	WorkflowID int64
-	OwnerID    int64
-}
-
-// When the hook of one of the owner's workflows was last checked. No row means
-// the workflow is not the owner's, or has no hook yet.
-func (q *Queries) GetHookCheckedAt(ctx context.Context, arg GetHookCheckedAtParams) (pgtype.Timestamptz, error) {
-	row := q.db.QueryRow(ctx, getHookCheckedAt, arg.WorkflowID, arg.OwnerID)
-	var polled_at pgtype.Timestamptz
-	err := row.Scan(&polled_at)
-	return polled_at, err
-}
-
-const getHookForWorkflow = `-- name: GetHookForWorkflow :one
-SELECT id, workflow_id, cursor, floor, polled_at, created_at, fingerprint FROM hooks WHERE workflow_id = $1
-`
-
-func (q *Queries) GetHookForWorkflow(ctx context.Context, workflowID int64) (Hook, error) {
-	row := q.db.QueryRow(ctx, getHookForWorkflow, workflowID)
-	var i Hook
-	err := row.Scan(
-		&i.ID,
-		&i.WorkflowID,
-		&i.Cursor,
-		&i.Floor,
-		&i.PolledAt,
-		&i.CreatedAt,
-		&i.Fingerprint,
-	)
-	return i, err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getRun = `-- name: GetRun :one
-SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at FROM runs
+SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at, runs.record, runs.node, runs.missing FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
 WHERE runs.id = $1 AND workflows.owner_id = $2
 `
@@ -227,34 +201,76 @@ func (q *Queries) GetRun(ctx context.Context, arg GetRunParams) (Run, error) {
 		&i.TriggerValues,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.Record,
+		&i.Node,
+		&i.Missing,
 	)
 	return i, err
 }
 
-const listHooksToPoll = `-- name: ListHooksToPoll :many
-SELECT hooks.id, hooks.workflow_id, hooks.cursor, hooks.floor, hooks.polled_at, hooks.created_at, hooks.fingerprint FROM hooks
-JOIN workflows ON workflows.id = hooks.workflow_id
-WHERE workflows.enabled
-ORDER BY hooks.polled_at NULLS FIRST, hooks.id
+const listHookCheckedAt = `-- name: ListHookCheckedAt :many
+SELECT workflow_id, polled_at FROM hooks
+WHERE workflow_id = ANY($1::bigint[]) AND polled_at IS NOT NULL
 `
 
-func (q *Queries) ListHooksToPoll(ctx context.Context) ([]Hook, error) {
-	rows, err := q.db.Query(ctx, listHooksToPoll)
+type ListHookCheckedAtRow struct {
+	WorkflowID int64
+	PolledAt   pgtype.Timestamptz
+}
+
+// When the hook of each workflow was last checked. A workflow without a hook, or
+// whose hook was never checked, has no row. Who owns the workflows is not checked.
+func (q *Queries) ListHookCheckedAt(ctx context.Context, workflowIds []int64) ([]ListHookCheckedAtRow, error) {
+	rows, err := q.db.Query(ctx, listHookCheckedAt, workflowIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Hook
+	var items []ListHookCheckedAtRow
 	for rows.Next() {
-		var i Hook
+		var i ListHookCheckedAtRow
+		if err := rows.Scan(&i.WorkflowID, &i.PolledAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLastRuns = `-- name: ListLastRuns :many
+SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at, runs.record, runs.node, runs.missing FROM unnest($1::bigint[]) AS wanted(id)
+JOIN runs ON runs.id = (
+    SELECT newest.id FROM runs AS newest WHERE newest.workflow_id = wanted.id
+    ORDER BY newest.started_at DESC, newest.id DESC LIMIT 1
+)
+`
+
+// The newest run of each workflow, found through runs_workflow_id_started_at_idx.
+func (q *Queries) ListLastRuns(ctx context.Context, workflowIds []int64) ([]Run, error) {
+	rows, err := q.db.Query(ctx, listLastRuns, workflowIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Run
+	for rows.Next() {
+		var i Run
 		if err := rows.Scan(
 			&i.ID,
 			&i.WorkflowID,
-			&i.Cursor,
-			&i.Floor,
-			&i.PolledAt,
-			&i.CreatedAt,
-			&i.Fingerprint,
+			&i.HookID,
+			&i.Occurrence,
+			&i.Status,
+			&i.Reason,
+			&i.TriggerValues,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.Record,
+			&i.Node,
+			&i.Missing,
 		); err != nil {
 			return nil, err
 		}
@@ -319,21 +335,28 @@ func (q *Queries) ListPollTargets(ctx context.Context) ([]ListPollTargetsRow, er
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at FROM runs
+SELECT runs.id, runs.workflow_id, runs.hook_id, runs.occurrence, runs.status, runs.reason, runs.trigger_values, runs.started_at, runs.finished_at, runs.record, runs.node, runs.missing FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
 WHERE runs.workflow_id = $1 AND workflows.owner_id = $2
+  AND ($3::bigint IS NULL OR runs.id < $3)
 ORDER BY runs.id DESC
-LIMIT $3
+LIMIT $4
 `
 
 type ListRunsParams struct {
 	WorkflowID int64
 	OwnerID    int64
+	BeforeID   pgtype.Int8
 	PageSize   int32
 }
 
 func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]Run, error) {
-	rows, err := q.db.Query(ctx, listRuns, arg.WorkflowID, arg.OwnerID, arg.PageSize)
+	rows, err := q.db.Query(ctx, listRuns,
+		arg.WorkflowID,
+		arg.OwnerID,
+		arg.BeforeID,
+		arg.PageSize,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -351,6 +374,54 @@ func (q *Queries) ListRuns(ctx context.Context, arg ListRunsParams) ([]Run, erro
 			&i.TriggerValues,
 			&i.StartedAt,
 			&i.FinishedAt,
+			&i.Record,
+			&i.Node,
+			&i.Missing,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnfinishedRuns = `-- name: ListUnfinishedRuns :many
+SELECT runs.id, runs.workflow_id, runs.trigger_values, runs.record, workflows.owner_id
+FROM runs
+JOIN workflows ON workflows.id = runs.workflow_id
+WHERE runs.status = 'running'
+ORDER BY runs.workflow_id, runs.id
+LIMIT $1
+`
+
+type ListUnfinishedRunsRow struct {
+	ID            int64
+	WorkflowID    int64
+	TriggerValues []byte
+	Record        []byte
+	OwnerID       int64
+}
+
+// The runs left to execute, those of one workflow together and in the order of their
+// occurrences.
+func (q *Queries) ListUnfinishedRuns(ctx context.Context, pageSize int32) ([]ListUnfinishedRunsRow, error) {
+	rows, err := q.db.Query(ctx, listUnfinishedRuns, pageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnfinishedRunsRow
+	for rows.Next() {
+		var i ListUnfinishedRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkflowID,
+			&i.TriggerValues,
+			&i.Record,
+			&i.OwnerID,
 		); err != nil {
 			return nil, err
 		}
@@ -432,6 +503,20 @@ func (q *Queries) RecordOccurrence(ctx context.Context, arg RecordOccurrencePara
 	return result.RowsAffected(), nil
 }
 
+const saveRunRecord = `-- name: SaveRunRecord :exec
+UPDATE runs SET record = $1 WHERE id = $2 AND status = 'running'
+`
+
+type SaveRunRecordParams struct {
+	Record []byte
+	ID     int64
+}
+
+func (q *Queries) SaveRunRecord(ctx context.Context, arg SaveRunRecordParams) error {
+	_, err := q.db.Exec(ctx, saveRunRecord, arg.Record, arg.ID)
+	return err
+}
+
 const touchHook = `-- name: TouchHook :execrows
 UPDATE hooks SET polled_at = now() WHERE id = $1
 `
@@ -443,4 +528,18 @@ func (q *Queries) TouchHook(ctx context.Context, id int64) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const workflowChangedSinceRun = `-- name: WorkflowChangedSinceRun :one
+SELECT workflows.updated_at > runs.started_at AS changed
+FROM runs
+JOIN workflows ON workflows.id = runs.workflow_id
+WHERE runs.id = $1
+`
+
+func (q *Queries) WorkflowChangedSinceRun(ctx context.Context, id int64) (bool, error) {
+	row := q.db.QueryRow(ctx, workflowChangedSinceRun, id)
+	var changed bool
+	err := row.Scan(&changed)
+	return changed, err
 }

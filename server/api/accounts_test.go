@@ -16,6 +16,7 @@ import (
 	"area/server/graph"
 	"area/server/internal/dbtest"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -25,6 +26,7 @@ type accountsAPI struct {
 	h    http.Handler
 	res  *graph.Resolver
 	mail *accounts.MemoryMailer
+	pool *pgxpool.Pool
 }
 
 func newAccountsAPI(t *testing.T, opts ...api.Option) *accountsAPI {

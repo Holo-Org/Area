@@ -5,6 +5,7 @@ import (
 
 	"area/server/accounts"
 	"area/server/catalogue"
+	"area/server/runs"
 	"area/server/workflowstore"
 )
 
@@ -23,6 +24,9 @@ type Resolver struct {
 
 	// WorkflowStore serves the workflow operations. Nil in tests that do not use them.
 	WorkflowStore *workflowstore.Service
+
+	// History serves the runs. Nil in tests that do not use it.
+	History *runs.History
 
 	// Owner is the account the request is signed in as. While it is nil, the
 	// queries that need an account refuse every request.

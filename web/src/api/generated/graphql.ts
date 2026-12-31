@@ -120,6 +120,13 @@ export type WorkflowErrorCode =
   | 'NOT_UPSTREAM'
   | 'NO_REACTION'
   | 'OPTIONAL_NOT_ALLOWED'
+  /** A required parameter of an enabled workflow, or of one to enable, is empty. */
+  | 'PARAMETER_REQUIRED'
+  /**
+   * The service refuses a value for the owner, such as a channel they cannot write
+   * in. Checked once every required parameter of the node is set.
+   */
+  | 'SETTING_REFUSED'
   | 'TOO_MANY_NODES'
   | 'UNKNOWN_COMPARISON'
   | 'UNKNOWN_COMPONENT'
@@ -131,7 +138,7 @@ export type WorkflowErrorCode =
 
 /**
  * A workflow as its owner built it. It may be saved with required parameters still
- * empty.
+ * empty, unless it is enabled.
  */
 export type WorkflowInput = {
   condition?: ConditionInput | null | undefined;

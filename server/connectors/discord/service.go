@@ -17,6 +17,7 @@ func (c *Connector) Service() catalogue.Service {
 				English: "AREA's bot posts a message in a channel and mentions you. The channel must be one where both of you can write.",
 				French:  "Le bot d'AREA publie un message dans un salon et vous mentionne. Le salon doit être un où vous deux pouvez écrire.",
 			},
+			Check: c.Check,
 			Params: []catalogue.Param{
 				{
 					ID:          "channel",

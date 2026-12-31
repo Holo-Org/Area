@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"area/server/accounts"
 	"area/server/api"
@@ -18,6 +19,7 @@ import (
 	"area/server/graph"
 	"area/server/graph/model"
 	"area/server/internal/dbtest"
+	"area/server/runs"
 	"area/server/workflow"
 	"area/server/workflowstore"
 
@@ -99,8 +101,8 @@ func newWorkflowsAPI(t *testing.T) (*accountsAPI, *queryLog) {
 		t.Fatal(err)
 	}
 	reg := testRegistry(t)
-	res := &graph.Resolver{Accounts: svc, Registry: reg, WorkflowStore: workflowstore.New(pool, reg)}
-	return &accountsAPI{h: api.New(res, api.Production, quiet), res: res, mail: mail}, log
+	res := &graph.Resolver{Accounts: svc, Registry: reg, WorkflowStore: workflowstore.New(pool, reg), History: runs.NewHistory(pool)}
+	return &accountsAPI{h: api.New(res, api.Production, quiet), res: res, mail: mail, pool: pool}, log
 }
 
 func (a *accountsAPI) signUp(t *testing.T, name string, confirm bool) string {
@@ -458,6 +460,35 @@ func TestListsArePagedAndLoadTheirNodesInOneQuery(t *testing.T) {
 	}
 }
 
+func TestAListReadsWhenEachTriggerWasLastCheckedInOneQuery(t *testing.T) {
+	a, log := newWorkflowsAPI(t)
+	alice := a.signUp(t, "alice", true)
+	checked := a.create(t, alice, simple("checked"))["id"].(string)
+	never := a.create(t, alice, simple("never"))["id"].(string)
+	key, _ := strconv.ParseInt(checked, 10, 64)
+	at := time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC)
+	if _, err := a.pool.Exec(context.Background(),
+		`INSERT INTO hooks (workflow_id, cursor, floor, polled_at) VALUES ($1, 'c', 'c', $2)`, key, at); err != nil {
+		t.Fatal(err)
+	}
+
+	before := log.count("ListHookCheckedAt")
+	_, data, errs := a.gql(t, alice, `{ workflows { id lastCheckedAt } }`, nil)
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	got := map[string]any{}
+	for _, w := range data["workflows"].([]any) {
+		got[w.(object)["id"].(string)] = w.(object)["lastCheckedAt"]
+	}
+	if want := (map[string]any{checked: "2026-12-15T09:00:00Z", never: nil}); !reflect.DeepEqual(got, want) {
+		t.Errorf("lastCheckedAt = %v, want %v", got, want)
+	}
+	if n := log.count("ListHookCheckedAt") - before; n != 1 {
+		t.Errorf("%d queries for when two workflows were checked", n)
+	}
+}
+
 // Every workflow a client may save must also be one it can read back.
 func TestTheLargestWorkflowIsReadWithinTheCostLimit(t *testing.T) {
 	a, _ := newWorkflowsAPI(t)
@@ -485,6 +516,124 @@ func TestTheLargestWorkflowIsReadWithinTheCostLimit(t *testing.T) {
 	}
 	if _, _, errs := a.gql(t, alice, `{ workflows(first: 100) { `+workflowFields+` } }`, nil); code(errs) != "COMPLEXITY_LIMIT_EXCEEDED" {
 		t.Fatalf("a hundred whole workflows in one request: %v", errs)
+	}
+}
+
+const enableQ = `mutation($id: ID!, $on: Boolean!) { setWorkflowEnabled(id: $id, enabled: $on) { ` + resultFields + ` ... on WorkflowNotFound { message } } }`
+
+func (a *accountsAPI) enable(t *testing.T, token, id string, on bool) object {
+	t.Helper()
+	_, data, errs := a.gql(t, token, enableQ, object{"id": id, "on": on})
+	if len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	return field(t, data, "setWorkflowEnabled")
+}
+
+func TestAnOwnerEnablesAndDisablesTheirOwnWorkflow(t *testing.T) {
+	a, _ := newWorkflowsAPI(t)
+	alice, bob := a.signUp(t, "alice", true), a.signUp(t, "bob", true)
+	id := a.create(t, alice, simple("Triage"))["id"].(string)
+
+	for _, on := range []bool{true, true, false, false, true} {
+		if got := field(t, a.enable(t, alice, id, on), "workflow"); got["enabled"] != on || got["name"] != "Triage" {
+			t.Fatalf("enabled: %v answered %v", on, got)
+		}
+		_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+		if got := field(t, data, "workflow")["enabled"]; got != on {
+			t.Fatalf("enabled: %v reads %v", on, got)
+		}
+	}
+	for _, unknown := range []string{id, "999999", "x"} {
+		if got := a.enable(t, bob, unknown, false); got["__typename"] != "WorkflowNotFound" {
+			t.Errorf("bob disables %s: %v", unknown, got)
+		}
+	}
+	carol := a.signUp(t, "carol", false)
+	if _, _, errs := a.gql(t, carol, enableQ, object{"id": id, "on": true}); code(errs) != "EMAIL_UNCONFIRMED" {
+		t.Errorf("an unconfirmed account: %v", errs)
+	}
+	if _, _, errs := a.gql(t, "", enableQ, object{"id": id, "on": true}); code(errs) != "UNAUTHENTICATED" {
+		t.Errorf("no account: %v", errs)
+	}
+	_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+	if field(t, data, "workflow")["enabled"] != true {
+		t.Error("somebody else disabled it")
+	}
+}
+
+func TestAnIncompleteWorkflowIsNotEnabledAndAnEnabledOneStaysComplete(t *testing.T) {
+	a, _ := newWorkflowsAPI(t)
+	alice := a.signUp(t, "alice", true)
+	draft := simple("Draft")
+	draft["trigger"] = node("chat.mentioned")
+	draft["reactions"] = []object{node("chat.post", set("message", " "))}
+	id := a.create(t, alice, draft)["id"].(string)
+
+	missing := []string{"PARAMETER_REQUIRED trigger.room", "PARAMETER_REQUIRED reactions[0].channel", "PARAMETER_REQUIRED reactions[0].message"}
+	if got := rejected(t, a.enable(t, alice, id, true)); !reflect.DeepEqual(got, missing) {
+		t.Errorf("%v", got)
+	}
+	if _, data, _ := a.gql(t, alice, readQ, object{"id": id}); field(t, data, "workflow")["enabled"] != false {
+		t.Error("it is enabled all the same")
+	}
+
+	update := func(in object) object {
+		_, data, errs := a.gql(t, alice, updateQ, object{"id": id, "i": in})
+		if len(errs) != 0 {
+			t.Fatal(errs)
+		}
+		return field(t, data, "updateWorkflow")
+	}
+	update(simple("Complete"))
+	a.enable(t, alice, id, true)
+	if got := rejected(t, update(draft)); !reflect.DeepEqual(got, missing) {
+		t.Errorf("%v", got)
+	}
+	_, data, _ := a.gql(t, alice, readQ, object{"id": id})
+	if got := field(t, data, "workflow"); got["name"] != "Complete" || got["enabled"] != true {
+		t.Errorf("the refused draft was saved: %v", got)
+	}
+}
+
+func TestAnOwnerDeletesTheirOwnWorkflowWithItsRuns(t *testing.T) {
+	const deleteQ = `mutation($id: ID!) { deleteWorkflow(id: $id) { __typename ... on WorkflowDeleted { id } } }`
+	a, _ := newWorkflowsAPI(t)
+	alice, bob := a.signUp(t, "alice", true), a.signUp(t, "bob", true)
+	id := a.create(t, alice, branching("Triage"))["id"].(string)
+	kept := a.create(t, alice, simple("Kept"))["id"].(string)
+	a.enable(t, alice, id, true)
+	run := a.record(t, id, "succeeded")
+
+	remove := func(token, id string) object {
+		t.Helper()
+		_, data, errs := a.gql(t, token, deleteQ, object{"id": id})
+		if len(errs) != 0 {
+			t.Fatal(errs)
+		}
+		return field(t, data, "deleteWorkflow")
+	}
+	if got := remove(bob, id); got["__typename"] != "WorkflowNotFound" {
+		t.Fatalf("bob deletes it: %v", got)
+	}
+	if got := remove(alice, id); got["id"] != id {
+		t.Fatalf("%v", got)
+	}
+	for _, gone := range []string{id, "x"} {
+		if got := remove(alice, gone); got["__typename"] != "WorkflowNotFound" {
+			t.Errorf("deleting %q again: %v", gone, got)
+		}
+	}
+	if _, data, _ := a.gql(t, alice, runQ, object{"id": run}); data["run"] != nil {
+		t.Errorf("its run is still there: %v", data)
+	}
+	_, data, _ := a.gql(t, alice, listQ, object{"first": 10})
+	if left := data["workflows"].([]any); len(left) != 1 || left[0].(object)["id"] != kept {
+		t.Errorf("%v", left)
+	}
+	carol := a.signUp(t, "carol", false)
+	if _, _, errs := a.gql(t, carol, deleteQ, object{"id": kept}); code(errs) != "EMAIL_UNCONFIRMED" {
+		t.Errorf("an unconfirmed account: %v", errs)
 	}
 }
 

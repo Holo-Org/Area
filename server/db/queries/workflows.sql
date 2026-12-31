@@ -15,8 +15,9 @@ UPDATE workflows SET name = @name, updated_at = now()
 WHERE id = @id AND owner_id = @owner_id
 RETURNING *;
 
+-- updated_at is when the nodes were last saved, so it stays as it was.
 -- name: SetWorkflowEnabled :one
-UPDATE workflows SET enabled = @enabled, updated_at = now()
+UPDATE workflows SET enabled = @enabled
 WHERE id = @id AND owner_id = @owner_id
 RETURNING *;
 
@@ -28,9 +29,6 @@ INSERT INTO nodes (workflow_id, parent_id, kind, branch, position, service, acti
 VALUES (@workflow_id, sqlc.narg('parent_id'), @kind, sqlc.narg('branch'), @position,
         sqlc.narg('service'), sqlc.narg('action'), @settings, @labels)
 RETURNING *;
-
--- name: ListNodes :many
-SELECT * FROM nodes WHERE workflow_id = @workflow_id ORDER BY id;
 
 -- name: ListNodesOfWorkflows :many
 SELECT * FROM nodes WHERE workflow_id = ANY(@workflow_ids::bigint[]) ORDER BY workflow_id, id;

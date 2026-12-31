@@ -75,6 +75,9 @@ type Run struct {
 	TriggerValues []byte
 	StartedAt     pgtype.Timestamptz
 	FinishedAt    pgtype.Timestamptz
+	Record        []byte
+	Node          pgtype.Text
+	Missing       pgtype.Text
 }
 
 type Session struct {

@@ -1,4 +1,5 @@
 {
+  lib,
   buildGoModule,
   postgresql_18,
   version,
@@ -7,7 +8,15 @@ buildGoModule (finalAttrs: {
   pname = "area-server";
   inherit version;
 
-  src = ../server;
+  # A test compares the routes with the page that documents them.
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../server
+      ../docs/http-routes.md
+    ];
+  };
+  modRoot = "server";
 
   vendorHash = "sha256-CE6hx1CUWb55Dypr9dLC5tIcJfgA+BkdvYxtmj2rROA=";
 

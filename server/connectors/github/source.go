@@ -68,15 +68,20 @@ func parse(s string) (cursor, error) {
 
 func (a *ReviewRequested) repository(h hooks.Hook) (string, error) {
 	repo := h.Settings["repository"]
+	return repo, watchable(a.Repositories, repo)
+}
+
+// watchable refuses a repository that is not "owner/name" or not on the list.
+func watchable(repositories []string, repo string) error {
 	if err := CheckRepository(repo); err != nil {
-		return repo, err
+		return err
 	}
-	for _, allowed := range a.Repositories {
+	for _, allowed := range repositories {
 		if strings.EqualFold(allowed, repo) {
-			return repo, nil
+			return nil
 		}
 	}
-	return repo, fmt.Errorf("github: this server does not read %s: it is not among the repositories it may watch", repo)
+	return fmt.Errorf("github: this server does not read %s: it is not among the repositories it may watch", repo)
 }
 
 // Start returns the newest event of the repository, if any. It is the floor of

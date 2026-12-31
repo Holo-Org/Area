@@ -351,27 +351,28 @@ func TestPollStartsOneRunPerOccurrenceAndRecordsWhatOnlyTheOverlapCaught(t *test
 
 func TestLastCheckedMovesOnAnIdlePollButNotOnAFailedOne(t *testing.T) {
 	pool := dbtest.New(t)
-	owner, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
-	other, _ := seed(t, pool, 0, "b@example.org", "github.review_requested", false)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	_, never := seed(t, pool, 0, "b@example.org", "github.review_requested", false)
 	src := &fake{start: "c0"}
 	r := runner(pool, src)
 	ctx := context.Background()
 
 	r.Tick(ctx) // creates the hook, then polls it: nothing found
-	first, err := LastChecked(ctx, pool, owner, wf)
-	if err != nil || first == nil {
-		t.Fatalf("LastChecked after an idle poll = %v, %v; want a time", first, err)
+	checked, err := LastChecked(ctx, pool, []int64{wf, never})
+	first, ok := checked[wf]
+	if err != nil || !ok {
+		t.Fatalf("LastChecked after an idle poll = %v, %v; want a time for %d", checked, err, wf)
 	}
-	if got, _ := LastChecked(ctx, pool, other, wf); got != nil {
-		t.Errorf("another account reads when %d was checked", wf)
+	if _, ok := checked[never]; ok {
+		t.Errorf("a workflow that was never polled has a time: %v", checked)
 	}
 
 	time.Sleep(5 * time.Millisecond)
 	src.err = errors.New("GitHub is down")
 	r.later = map[int64]time.Time{}
 	r.Tick(ctx)
-	again, _ := LastChecked(ctx, pool, owner, wf)
-	if !again.Equal(*first) {
+	checked, _ = LastChecked(ctx, pool, []int64{wf})
+	if again := checked[wf]; !again.Equal(first) {
 		t.Errorf("a failed poll moved the time from %v to %v", first, again)
 	}
 	if len(r.fails) != 1 {
@@ -729,12 +730,54 @@ func TestARunnerStopsWhenItLosesTheLock(t *testing.T) {
 	}
 }
 
+func TestARunnerExecutesRunsWhenItStartsAndAfterEachTurn(t *testing.T) {
+	pool := dbtest.New(t)
+	r := runner(pool, &fake{start: "c0"})
+	r.Interval = 40 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	started, release, returned := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	r.Execute = func(ctx context.Context) error {
+		started <- struct{}{}
+		select {
+		case <-release:
+			return errors.New("the next turn tries again")
+		case <-ctx.Done():
+			close(returned)
+			return ctx.Err()
+		}
+	}
+	done := make(chan error, 1)
+	go func() { done <- r.Run(ctx) }()
+
+	wait := func(what string, c <-chan struct{}) {
+		t.Helper()
+		select {
+		case <-c:
+		case <-time.After(5 * time.Second):
+			t.Fatal(what)
+		}
+	}
+	wait("the runs were never executed", started)
+	release <- struct{}{}
+	wait("the runs were not executed again after a turn", started)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-returned:
+	default:
+		t.Error("the runner gave its lock back while it still executed runs")
+	}
+}
+
 func TestLastCheckedReportsADatabaseError(t *testing.T) {
 	pool := dbtest.New(t)
-	owner, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
+	_, wf := seed(t, pool, 0, "a@example.org", "github.review_requested", true)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if at, err := LastChecked(ctx, pool, owner, wf); err == nil {
+	if at, err := LastChecked(ctx, pool, []int64{wf}); err == nil {
 		t.Errorf("LastChecked on a cancelled context = %v, nil; want the error", at)
 	}
 }

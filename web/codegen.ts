@@ -19,6 +19,7 @@ const config: CodegenConfig = {
         strictScalars: true,
         scalars: {
           ID: 'string',
+          DateTime: 'string',
         },
       },
     },

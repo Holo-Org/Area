@@ -31,6 +31,8 @@ const (
 	BothBranchesEmpty  Code = "both_branches_empty"
 	NoReaction         Code = "no_reaction"
 	TooManyNodes       Code = "too_many_nodes"
+	SettingRefused     Code = "setting_refused"
+	ParameterRequired  Code = "parameter_required"
 )
 
 // Codes returns every Code.
@@ -42,6 +44,7 @@ func Codes() []Code {
 		ComparisonCount, UnknownConnective, LeftSide, UnknownComparison, ComparisonKind,
 		ValueRequired, ValueNotAllowed, EmptyValue,
 		BothBranchesEmpty, NoReaction, TooManyNodes,
+		SettingRefused, ParameterRequired,
 	}
 }
 

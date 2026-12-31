@@ -9,12 +9,16 @@ import (
 	"area/server/accounts"
 	"area/server/catalogue"
 	"area/server/graph/model"
+	"area/server/runs"
 	"area/server/workflow"
 	"area/server/workflowstore"
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"unicode/utf8"
+
+	"github.com/vikstrous/dataloadgen"
 )
 
 // Register is the resolver for the register field.
@@ -157,6 +161,55 @@ func (r *mutationResolver) UpdateWorkflow(ctx context.Context, id string, input 
 	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
 }
 
+// SetWorkflowEnabled is the resolver for the setWorkflowEnabled field.
+func (r *mutationResolver) SetWorkflowEnabled(ctx context.Context, id string, enabled bool) (model.SetWorkflowEnabledResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notFound := model.WorkflowNotFound{Message: "You have no such workflow."}
+	key, ok := keyOf(id)
+	if !ok {
+		return notFound, nil
+	}
+	set := r.WorkflowStore.Disable
+	if enabled {
+		set = r.WorkflowStore.Enable
+	}
+	saved, err := set(ctx, p.Account.ID, key)
+	var invalid workflow.Errors
+	switch {
+	case errors.As(err, &invalid):
+		return invalidWorkflow(invalid), nil
+	case errors.Is(err, workflowstore.ErrNotFound):
+		return notFound, nil
+	case err != nil:
+		return nil, err
+	}
+	loadersFrom(ctx).lastChecked.Clear(saved.ID)
+	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
+}
+
+// DeleteWorkflow is the resolver for the deleteWorkflow field.
+func (r *mutationResolver) DeleteWorkflow(ctx context.Context, id string) (model.DeleteWorkflowResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notFound := model.WorkflowNotFound{Message: "You have no such workflow."}
+	key, ok := keyOf(id)
+	if !ok {
+		return notFound, nil
+	}
+	err = r.WorkflowStore.Delete(ctx, p.Account.ID, key)
+	if errors.Is(err, workflowstore.ErrNotFound) {
+		return notFound, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return model.WorkflowDeleted{ID: id}, nil
+}
+
 // Version is the resolver for the version field.
 func (r *queryResolver) Version(ctx context.Context) (string, error) {
 	return r.ServerVersion(ctx)
@@ -165,7 +218,7 @@ func (r *queryResolver) Version(ctx context.Context) (string, error) {
 // Me is the resolver for the me field.
 func (r *queryResolver) Me(ctx context.Context) (*model.Account, error) {
 	p, err := r.Accounts.Authenticate(ctx, accounts.RequestFrom(ctx).Token)
-	if err == accounts.ErrUnauthenticated {
+	if errors.Is(err, accounts.ErrUnauthenticated) {
 		return nil, nil
 	} else if err != nil {
 		return nil, err
@@ -181,21 +234,21 @@ func (r *queryResolver) Catalogue(ctx context.Context, locale model.Locale) (*mo
 // ParameterOptions is the resolver for the parameterOptions field.
 func (r *queryResolver) ParameterOptions(ctx context.Context, component string, parameter string, search string, first int32, locale model.Locale) ([]*model.Option, error) {
 	if r.Owner == nil {
-		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+		return nil, Refuse(CodeUnauthenticated, "sign in to list options")
 	}
 	owner, signedIn := r.Owner(ctx)
 	if !signedIn {
-		return nil, refuse(CodeUnauthenticated, "sign in to list options")
+		return nil, Refuse(CodeUnauthenticated, "sign in to list options")
 	}
 	if first < 1 || first > catalogue.MaxLookupLimit {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", catalogue.MaxLookupLimit))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", catalogue.MaxLookupLimit))
 	}
 	if utf8.RuneCountInString(search) > catalogue.MaxSearchLength {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("search is at most %d characters", catalogue.MaxSearchLength))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("search is at most %d characters", catalogue.MaxSearchLength))
 	}
 	p, ok := parameterOf(r.Registry, component, parameter)
 	if !ok || p.Lookup == nil {
-		return nil, refuse(CodeNotFound, "no such parameter with looked-up options")
+		return nil, Refuse(CodeNotFound, "no such parameter with looked-up options")
 	}
 	found, err := p.Lookup(ctx, catalogue.LookupQuery{Owner: owner, Search: search, Limit: int(first)})
 	if err != nil {
@@ -233,13 +286,13 @@ func (r *queryResolver) Workflows(ctx context.Context, first int32, after *strin
 		return nil, err
 	}
 	if first < 1 || first > maxPage {
-		return nil, refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
 	}
 	var afterKey int64
 	if after != nil {
 		var ok bool
 		if afterKey, ok = keyOf(*after); !ok {
-			return nil, refuse(CodeBadInput, "after must be the id of a workflow")
+			return nil, Refuse(CodeBadInput, "after must be the id of a workflow")
 		}
 	}
 	found, err := r.WorkflowStore.List(ctx, p.Account.ID, afterKey, first)
@@ -249,6 +302,56 @@ func (r *queryResolver) Workflows(ctx context.Context, first int32, after *strin
 	out := make([]*model.Workflow, len(found))
 	for i, w := range found {
 		out[i] = workflowModel(w)
+	}
+	return out, nil
+}
+
+// Run is the resolver for the run field.
+func (r *queryResolver) Run(ctx context.Context, id string) (*model.Run, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := keyOf(id)
+	if !ok {
+		return nil, nil
+	}
+	found, err := r.History.Get(ctx, p.Account.ID, key)
+	if errors.Is(err, runs.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return runModel(found), nil
+}
+
+// Runs is the resolver for the runs field.
+func (r *queryResolver) Runs(ctx context.Context, workflow string, first int32, before *string) ([]*model.Run, error) {
+	p, err := r.principal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if first < 1 || first > maxPage {
+		return nil, Refuse(CodeBadInput, fmt.Sprintf("first must be between 1 and %d", maxPage))
+	}
+	var beforeKey int64
+	if before != nil {
+		var ok bool
+		if beforeKey, ok = keyOf(*before); !ok {
+			return nil, Refuse(CodeBadInput, "before must be the id of a run")
+		}
+	}
+	key, ok := keyOf(workflow)
+	if !ok {
+		return []*model.Run{}, nil
+	}
+	found, err := r.History.List(ctx, p.Account.ID, key, beforeKey, first)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*model.Run, len(found))
+	for i, run := range found {
+		out[i] = runModel(run)
 	}
 	return out, nil
 }
@@ -278,6 +381,28 @@ func (r *workflowResolver) Condition(ctx context.Context, obj *model.Workflow) (
 		return nil, err
 	}
 	return conditionModel(w.Condition), nil
+}
+
+// LastCheckedAt is the resolver for the lastCheckedAt field.
+func (r *workflowResolver) LastCheckedAt(ctx context.Context, obj *model.Workflow) (*time.Time, error) {
+	at, err := loadersFrom(ctx).lastChecked.Load(ctx, obj.Key)
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return &at, nil
+}
+
+// LastRun is the resolver for the lastRun field.
+func (r *workflowResolver) LastRun(ctx context.Context, obj *model.Workflow) (*model.Run, error) {
+	last, err := loadersFrom(ctx).lastRun.Load(ctx, obj.Key)
+	if errors.Is(err, dataloadgen.ErrNotFound) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return runModel(last), nil
 }
 
 // Mutation returns MutationResolver implementation.

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"area/server/catalogue"
+	"area/server/connectors"
 	"area/server/hooks"
 )
 
@@ -478,13 +479,20 @@ func TestEachOccurrenceMovesTheCursorNoFurtherThanItself(t *testing.T) {
 }
 
 func TestTheCatalogueDeclarationIsValidAndMatchesWhatTheActionPublishes(t *testing.T) {
-	reg, err := catalogue.New(Service())
+	reg, err := catalogue.New(Service([]string{"Holo-Org/playground"}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	a, ok := reg.Action(ReviewRequestedID)
 	if !ok {
 		t.Fatalf("%s is not in the catalogue", ReviewRequestedID)
+	}
+	for repo, want := range map[string]bool{"holo-org/Playground": true, "Holo-Org/Area": false, "https://github.com/Holo-Org/playground": false} {
+		err := a.Check(context.Background(), 1, map[string]string{"repository": repo})
+		var refusal *connectors.ParamError
+		if got := err == nil; got != want || (err != nil && (!errors.As(err, &refusal) || refusal.Param != "repository")) {
+			t.Errorf("Check(%q) = %v, want accepted %v with a ParamError on repository", repo, err, want)
+		}
 	}
 	if len(a.Params) != 1 || a.Params[0].ID != "repository" || !a.Params[0].Required {
 		t.Errorf("params = %+v, want one required repository", a.Params)

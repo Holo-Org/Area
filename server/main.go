@@ -36,12 +36,10 @@ import (
 
 	"area/server/accounts"
 	"area/server/api"
-	"area/server/catalogue"
-	"area/server/connectors/discord"
-	"area/server/connectors/github"
-	"area/server/connectors/todoist"
 	"area/server/db/store"
 	"area/server/graph"
+	"area/server/runs"
+	"area/server/services"
 	"area/server/workflowstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -100,15 +98,7 @@ func run(log *slog.Logger) error {
 	}
 	go acc.RunUpkeep(ctx, time.Hour)
 
-	discordBot := discord.New(os.Getenv("AREA_DISCORD_BOT_TOKEN"), discord.IdentitiesFrom(store.New(pool)))
-	// A trigger whose connector is not configured is not offered, since a workflow
-	// built on it would never run.
-	var services []catalogue.Service
-	if github.Configured(os.Getenv) {
-		services = append(services, github.Service())
-	}
-	services = append(services, discordBot.Service(), todoist.Service())
-	registry, err := catalogue.New(services...)
+	registry, err := services.FromEnv(os.Getenv, store.New(pool), log).Catalogue()
 	if err != nil {
 		return err
 	}
@@ -117,11 +107,12 @@ func run(log *slog.Logger) error {
 		Accounts:      acc,
 		Registry:      registry,
 		WorkflowStore: workflowstore.New(pool, registry),
+		History:       runs.NewHistory(pool),
 		Owner:         ownerOf(acc),
 	}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(res, mode, log, api.WithTrustedProxies(proxies)),
+		Handler:           api.New(res, mode, log, api.WithTrustedProxies(proxies), api.WithDependency("database", pool.Ping)),
 		ReadHeaderTimeout: api.ReadHeaderTimeout,
 		ReadTimeout:       api.ReadTimeout,
 		WriteTimeout:      api.WriteTimeout,

@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"area/server/graph"
+
 	"github.com/99designs/gqlgen/graphql"
-	"github.com/99designs/gqlgen/graphql/errcode"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
@@ -37,21 +38,15 @@ func (b bounds) MutateOperationContext(_ context.Context, oc *graphql.OperationC
 	}
 	fields := counter{doc: oc.Doc, limit: b.maxSelections, memo: map[string]int{}, field: func(*ast.Field) bool { return true }}
 	if fields.count(op.SelectionSet, true) > b.maxSelections {
-		return refuse(fmt.Sprintf("operation selects more than %d fields once its fragments are expanded", b.maxSelections), CodeSelectionLimit)
+		return graph.Refuse(CodeSelectionLimit, fmt.Sprintf("operation selects more than %d fields once its fragments are expanded", b.maxSelections))
 	}
 	roots := counter{doc: oc.Doc, limit: 1, memo: map[string]int{}, field: func(f *ast.Field) bool {
 		return f.Name == "__schema" || f.Name == "__type"
 	}}
 	if roots.count(op.SelectionSet, false) > 1 {
-		return refuse("operation asks for more than one introspection root field", CodeIntrospectionLimit)
+		return graph.Refuse(CodeIntrospectionLimit, "operation asks for more than one introspection root field")
 	}
 	return nil
-}
-
-func refuse(msg, code string) *gqlerror.Error {
-	err := gqlerror.Errorf("%s", msg)
-	errcode.Set(err, code)
-	return err
 }
 
 type counter struct {
