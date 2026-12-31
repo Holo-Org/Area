@@ -30,9 +30,11 @@ import (
 	"syscall"
 	"time"
 
+	"area/server/db/store"
 	"area/server/engine"
 	"area/server/hooks"
 	"area/server/runs"
+	"area/server/services"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -75,8 +77,9 @@ func run(log *slog.Logger) error {
 	defer pool.Close()
 
 	log.Info("the hook runner starts", "interval", interval)
-	executor := &runs.Executor{Pool: pool, Engine: &engine.Engine{REActions: reactions(pool), Log: log}, Log: log}
-	r := &hooks.Runner{Pool: pool, Sources: sources(log), Interval: interval, Execute: executor.Drain, Log: log}
+	configured := services.FromEnv(os.Getenv, store.New(pool), log)
+	executor := &runs.Executor{Pool: pool, Engine: &engine.Engine{REActions: configured.REActions(), Log: log}, Log: log}
+	r := &hooks.Runner{Pool: pool, Sources: configured.Sources(), Interval: interval, Execute: executor.Drain, Log: log}
 	if err := r.Run(ctx); err != nil {
 		return err
 	}
