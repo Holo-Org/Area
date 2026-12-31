@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 )
 
 type ConfirmEmailResult interface {
@@ -213,6 +214,61 @@ type Registered struct {
 }
 
 func (Registered) IsRegisterResult() {}
+
+// One walk of a workflow's nodes, started by one occurrence of its trigger. It holds
+// nothing that a service published nor what the condition compared, since both can be
+// personal data.
+type Run struct {
+	ID        string    `json:"id"`
+	Status    RunStatus `json:"status"`
+	StartedAt time.Time `json:"startedAt"`
+	// Null while the run is not over.
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	// The branch the condition chose; null without a condition or when the run ended before it.
+	Branch *Branch `json:"branch,omitempty"`
+	// Why the run failed or stopped; null otherwise.
+	Problem *RunProblem `json:"problem,omitempty"`
+	// Every reaction of the workflow at the time, in the order of `Workflow.reactions`.
+	Nodes []*RunNode `json:"nodes"`
+	// How the condition was decided; null without one or when the run ended before it.
+	Condition *RunCondition `json:"condition,omitempty"`
+}
+
+type RunComparison struct {
+	// Written alone, such as `{{ trigger.title }}`.
+	KeyPath string `json:"keyPath"`
+	// The identifier of a comparison of the catalogue.
+	Comparison string `json:"comparison"`
+	Holds      bool   `json:"holds"`
+}
+
+type RunCondition struct {
+	Connective  Connective       `json:"connective"`
+	Comparisons []*RunComparison `json:"comparisons"`
+	Holds       bool             `json:"holds"`
+	// The *now* that comparisons with dates were made against.
+	EvaluatedAt time.Time `json:"evaluatedAt"`
+}
+
+// What became of one reaction in a run.
+type RunNode struct {
+	// What key paths call it, such as `node_2`. The two branches count from the same number.
+	Name string `json:"name"`
+	// The identifier of its REAction in the catalogue.
+	Component string `json:"component"`
+	// Null before the condition.
+	Branch *Branch      `json:"branch,omitempty"`
+	State  RunNodeState `json:"state"`
+}
+
+type RunProblem struct {
+	// The name of the reaction that ended the run, or null when the run ended for another reason.
+	Node *string `json:"node,omitempty"`
+	// The key path without a value, such as `trigger.location`, when the run stopped.
+	Missing *string `json:"missing,omitempty"`
+	// An English fallback. Clients choose their own text from the status and the fields above.
+	Message string `json:"message"`
+}
 
 // The server is hashing as many passwords as it allows. Try again.
 type ServerBusy struct {
@@ -804,6 +860,131 @@ func (e *RightSide) UnmarshalJSON(b []byte) error {
 }
 
 func (e RightSide) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type RunNodeState string
+
+const (
+	// The run has not come to it, or ended before it.
+	RunNodeStateNotReached RunNodeState = "NOT_REACHED"
+	RunNodeStateDone       RunNodeState = "DONE"
+	RunNodeStateFailed     RunNodeState = "FAILED"
+	RunNodeStateStopped    RunNodeState = "STOPPED"
+	// It is in the branch that the condition did not choose.
+	RunNodeStateSkipped RunNodeState = "SKIPPED"
+)
+
+var AllRunNodeState = []RunNodeState{
+	RunNodeStateNotReached,
+	RunNodeStateDone,
+	RunNodeStateFailed,
+	RunNodeStateStopped,
+	RunNodeStateSkipped,
+}
+
+func (e RunNodeState) IsValid() bool {
+	switch e {
+	case RunNodeStateNotReached, RunNodeStateDone, RunNodeStateFailed, RunNodeStateStopped, RunNodeStateSkipped:
+		return true
+	}
+	return false
+}
+
+func (e RunNodeState) String() string {
+	return string(e)
+}
+
+func (e *RunNodeState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = RunNodeState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid RunNodeState", str)
+	}
+	return nil
+}
+
+func (e RunNodeState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *RunNodeState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e RunNodeState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type RunStatus string
+
+const (
+	RunStatusRunning RunStatus = "RUNNING"
+	// Also when the chosen branch holds no reaction.
+	RunStatusSucceeded RunStatus = "SUCCEEDED"
+	// A service did not do what a reaction asked.
+	RunStatusFailed RunStatus = "FAILED"
+	// A value a reaction needs had not been published. Trying again would stop the same way.
+	RunStatusStopped RunStatus = "STOPPED"
+)
+
+var AllRunStatus = []RunStatus{
+	RunStatusRunning,
+	RunStatusSucceeded,
+	RunStatusFailed,
+	RunStatusStopped,
+}
+
+func (e RunStatus) IsValid() bool {
+	switch e {
+	case RunStatusRunning, RunStatusSucceeded, RunStatusFailed, RunStatusStopped:
+		return true
+	}
+	return false
+}
+
+func (e RunStatus) String() string {
+	return string(e)
+}
+
+func (e *RunStatus) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = RunStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid RunStatus", str)
+	}
+	return nil
+}
+
+func (e RunStatus) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *RunStatus) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e RunStatus) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

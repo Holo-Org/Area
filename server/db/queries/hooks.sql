@@ -65,18 +65,26 @@ RETURNING *;
 -- The runs left to execute, those of one workflow together and in the order of their
 -- occurrences.
 -- name: ListUnfinishedRuns :many
-SELECT runs.id, runs.workflow_id, runs.trigger_values, runs.started_at,
-       workflows.owner_id, workflows.updated_at AS workflow_updated_at
+SELECT runs.id, runs.workflow_id, runs.trigger_values, runs.record, workflows.owner_id
 FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
 WHERE runs.status = 'running'
 ORDER BY runs.workflow_id, runs.id
 LIMIT @page_size;
 
--- name: FinishRun :one
-UPDATE runs SET status = @status, reason = sqlc.narg('reason'), finished_at = now()
-WHERE id = @id AND status = 'running'
-RETURNING *;
+-- name: WorkflowChangedSinceRun :one
+SELECT workflows.updated_at > runs.started_at AS changed
+FROM runs
+JOIN workflows ON workflows.id = runs.workflow_id
+WHERE runs.id = @id;
+
+-- name: SaveRunRecord :exec
+UPDATE runs SET record = @record WHERE id = @id AND status = 'running';
+
+-- name: FinishRun :execrows
+UPDATE runs SET status = @status, reason = sqlc.narg('reason'), node = sqlc.narg('node'),
+    missing = sqlc.narg('missing'), record = @record, finished_at = now()
+WHERE id = @id AND status = 'running';
 
 -- name: GetRun :one
 SELECT runs.* FROM runs
@@ -87,5 +95,6 @@ WHERE runs.id = @id AND workflows.owner_id = @owner_id;
 SELECT runs.* FROM runs
 JOIN workflows ON workflows.id = runs.workflow_id
 WHERE runs.workflow_id = @workflow_id AND workflows.owner_id = @owner_id
+  AND (sqlc.narg('before_id')::bigint IS NULL OR runs.id < sqlc.narg('before_id'))
 ORDER BY runs.id DESC
 LIMIT @page_size;

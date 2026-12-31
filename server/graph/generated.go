@@ -143,6 +143,8 @@ type ComplexityRoot struct {
 		Catalogue        func(childComplexity int, locale model.Locale) int
 		Me               func(childComplexity int) int
 		ParameterOptions func(childComplexity int, component string, parameter string, search string, first int32, locale model.Locale) int
+		Run              func(childComplexity int, id string) int
+		Runs             func(childComplexity int, workflow string, first int32, before *string) int
 		Version          func(childComplexity int) int
 		Workflow         func(childComplexity int, id string) int
 		Workflows        func(childComplexity int, first int32, after *string) int
@@ -158,6 +160,43 @@ type ComplexityRoot struct {
 
 	Registered struct {
 		Email func(childComplexity int) int
+	}
+
+	Run struct {
+		Branch     func(childComplexity int) int
+		Condition  func(childComplexity int) int
+		FinishedAt func(childComplexity int) int
+		ID         func(childComplexity int) int
+		Nodes      func(childComplexity int) int
+		Problem    func(childComplexity int) int
+		StartedAt  func(childComplexity int) int
+		Status     func(childComplexity int) int
+	}
+
+	RunComparison struct {
+		Comparison func(childComplexity int) int
+		Holds      func(childComplexity int) int
+		KeyPath    func(childComplexity int) int
+	}
+
+	RunCondition struct {
+		Comparisons func(childComplexity int) int
+		Connective  func(childComplexity int) int
+		EvaluatedAt func(childComplexity int) int
+		Holds       func(childComplexity int) int
+	}
+
+	RunNode struct {
+		Branch    func(childComplexity int) int
+		Component func(childComplexity int) int
+		Name      func(childComplexity int) int
+		State     func(childComplexity int) int
+	}
+
+	RunProblem struct {
+		Message func(childComplexity int) int
+		Missing func(childComplexity int) int
+		Node    func(childComplexity int) int
 	}
 
 	ServerBusy struct {
@@ -247,6 +286,8 @@ type QueryResolver interface {
 	ParameterOptions(ctx context.Context, component string, parameter string, search string, first int32, locale model.Locale) ([]*model.Option, error)
 	Workflow(ctx context.Context, id string) (*model.Workflow, error)
 	Workflows(ctx context.Context, first int32, after *string) ([]*model.Workflow, error)
+	Run(ctx context.Context, id string) (*model.Run, error)
+	Runs(ctx context.Context, workflow string, first int32, before *string) ([]*model.Run, error)
 }
 type WorkflowResolver interface {
 	Trigger(ctx context.Context, obj *model.Workflow) (*model.WorkflowNode, error)
@@ -644,6 +685,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.ParameterOptions(childComplexity, args["component"].(string), args["parameter"].(string), args["search"].(string), args["first"].(int32), args["locale"].(model.Locale)), true
+	case "Query.run":
+		if e.ComplexityRoot.Query.Run == nil {
+			break
+		}
+
+		args, err := ec.field_Query_run_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Run(childComplexity, args["id"].(string)), true
+	case "Query.runs":
+		if e.ComplexityRoot.Query.Runs == nil {
+			break
+		}
+
+		args, err := ec.field_Query_runs_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Runs(childComplexity, args["workflow"].(string), args["first"].(int32), args["before"].(*string)), true
 	case "Query.version":
 		if e.ComplexityRoot.Query.Version == nil {
 			break
@@ -710,6 +773,143 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Registered.Email(childComplexity), true
+
+	case "Run.branch":
+		if e.ComplexityRoot.Run.Branch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.Branch(childComplexity), true
+	case "Run.condition":
+		if e.ComplexityRoot.Run.Condition == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.Condition(childComplexity), true
+	case "Run.finishedAt":
+		if e.ComplexityRoot.Run.FinishedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.FinishedAt(childComplexity), true
+	case "Run.id":
+		if e.ComplexityRoot.Run.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.ID(childComplexity), true
+	case "Run.nodes":
+		if e.ComplexityRoot.Run.Nodes == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.Nodes(childComplexity), true
+	case "Run.problem":
+		if e.ComplexityRoot.Run.Problem == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.Problem(childComplexity), true
+	case "Run.startedAt":
+		if e.ComplexityRoot.Run.StartedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.StartedAt(childComplexity), true
+	case "Run.status":
+		if e.ComplexityRoot.Run.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Run.Status(childComplexity), true
+
+	case "RunComparison.comparison":
+		if e.ComplexityRoot.RunComparison.Comparison == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunComparison.Comparison(childComplexity), true
+	case "RunComparison.holds":
+		if e.ComplexityRoot.RunComparison.Holds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunComparison.Holds(childComplexity), true
+	case "RunComparison.keyPath":
+		if e.ComplexityRoot.RunComparison.KeyPath == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunComparison.KeyPath(childComplexity), true
+
+	case "RunCondition.comparisons":
+		if e.ComplexityRoot.RunCondition.Comparisons == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunCondition.Comparisons(childComplexity), true
+	case "RunCondition.connective":
+		if e.ComplexityRoot.RunCondition.Connective == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunCondition.Connective(childComplexity), true
+	case "RunCondition.evaluatedAt":
+		if e.ComplexityRoot.RunCondition.EvaluatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunCondition.EvaluatedAt(childComplexity), true
+	case "RunCondition.holds":
+		if e.ComplexityRoot.RunCondition.Holds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunCondition.Holds(childComplexity), true
+
+	case "RunNode.branch":
+		if e.ComplexityRoot.RunNode.Branch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunNode.Branch(childComplexity), true
+	case "RunNode.component":
+		if e.ComplexityRoot.RunNode.Component == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunNode.Component(childComplexity), true
+	case "RunNode.name":
+		if e.ComplexityRoot.RunNode.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunNode.Name(childComplexity), true
+	case "RunNode.state":
+		if e.ComplexityRoot.RunNode.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunNode.State(childComplexity), true
+
+	case "RunProblem.message":
+		if e.ComplexityRoot.RunProblem.Message == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunProblem.Message(childComplexity), true
+	case "RunProblem.missing":
+		if e.ComplexityRoot.RunProblem.Missing == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunProblem.Missing(childComplexity), true
+	case "RunProblem.node":
+		if e.ComplexityRoot.RunProblem.Node == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RunProblem.Node(childComplexity), true
 
 	case "ServerBusy.retryAfterSeconds":
 		if e.ComplexityRoot.ServerBusy.RetryAfterSeconds == nil {
@@ -1035,6 +1235,94 @@ type Query {
   and ` + "`" + `after` + "`" + ` is the id of the last workflow of the page before.
   """
   workflows(first: Int! = 50, after: ID): [Workflow!]!
+
+  "One run of one of the signed-in account's workflows, or null when it owns none with this id."
+  run(id: ID!): Run
+
+  """
+  The runs of one of the signed-in account's workflows, newest first; empty when it
+  owns no such workflow. ` + "`" + `first` + "`" + ` is between 1 and 100, and ` + "`" + `before` + "`" + ` is the id of the
+  last run of the page before. A long page has to leave ` + "`" + `nodes` + "`" + ` and ` + "`" + `condition` + "`" + ` to
+  ` + "`" + `run` + "`" + `, or it goes over the cost limit.
+  """
+  runs(workflow: ID!, first: Int! = 50, before: ID): [Run!]!
+}
+
+"""
+One walk of a workflow's nodes, started by one occurrence of its trigger. It holds
+nothing that a service published nor what the condition compared, since both can be
+personal data.
+"""
+type Run {
+  id: ID!
+  status: RunStatus!
+  startedAt: DateTime!
+  "Null while the run is not over."
+  finishedAt: DateTime
+  "The branch the condition chose; null without a condition or when the run ended before it."
+  branch: Branch
+  "Why the run failed or stopped; null otherwise."
+  problem: RunProblem
+  "Every reaction of the workflow at the time, in the order of ` + "`" + `Workflow.reactions` + "`" + `."
+  nodes: [RunNode!]!
+  "How the condition was decided; null without one or when the run ended before it."
+  condition: RunCondition
+}
+
+enum RunStatus {
+  RUNNING
+  "Also when the chosen branch holds no reaction."
+  SUCCEEDED
+  "A service did not do what a reaction asked."
+  FAILED
+  "A value a reaction needs had not been published. Trying again would stop the same way."
+  STOPPED
+}
+
+type RunProblem {
+  "The name of the reaction that ended the run, or null when the run ended for another reason."
+  node: ID
+  "The key path without a value, such as ` + "`" + `trigger.location` + "`" + `, when the run stopped."
+  missing: String
+  "An English fallback. Clients choose their own text from the status and the fields above."
+  message: String!
+}
+
+"What became of one reaction in a run."
+type RunNode {
+  "What key paths call it, such as ` + "`" + `node_2` + "`" + `. The two branches count from the same number."
+  name: ID!
+  "The identifier of its REAction in the catalogue."
+  component: ID!
+  "Null before the condition."
+  branch: Branch
+  state: RunNodeState!
+}
+
+enum RunNodeState {
+  "The run has not come to it, or ended before it."
+  NOT_REACHED
+  DONE
+  FAILED
+  STOPPED
+  "It is in the branch that the condition did not choose."
+  SKIPPED
+}
+
+type RunCondition {
+  connective: Connective!
+  comparisons: [RunComparison!]!
+  holds: Boolean!
+  "The *now* that comparisons with dates were made against."
+  evaluatedAt: DateTime!
+}
+
+type RunComparison {
+  "Written alone, such as ` + "`" + `{{ trigger.title }}` + "`" + `."
+  keyPath: String!
+  "The identifier of a comparison of the catalogue."
+  comparison: ID!
+  holds: Boolean!
 }
 
 """
@@ -1626,6 +1914,80 @@ func (ec *executionContext) childFields_REAction(ctx context.Context, field grap
 	return nil, fmt.Errorf("no field named %q was found under type REAction", field.Name)
 }
 
+func (ec *executionContext) childFields_Run(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_Run_id(ctx, field)
+	case "status":
+		return ec.fieldContext_Run_status(ctx, field)
+	case "startedAt":
+		return ec.fieldContext_Run_startedAt(ctx, field)
+	case "finishedAt":
+		return ec.fieldContext_Run_finishedAt(ctx, field)
+	case "branch":
+		return ec.fieldContext_Run_branch(ctx, field)
+	case "problem":
+		return ec.fieldContext_Run_problem(ctx, field)
+	case "nodes":
+		return ec.fieldContext_Run_nodes(ctx, field)
+	case "condition":
+		return ec.fieldContext_Run_condition(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Run", field.Name)
+}
+
+func (ec *executionContext) childFields_RunComparison(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "keyPath":
+		return ec.fieldContext_RunComparison_keyPath(ctx, field)
+	case "comparison":
+		return ec.fieldContext_RunComparison_comparison(ctx, field)
+	case "holds":
+		return ec.fieldContext_RunComparison_holds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type RunComparison", field.Name)
+}
+
+func (ec *executionContext) childFields_RunCondition(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "connective":
+		return ec.fieldContext_RunCondition_connective(ctx, field)
+	case "comparisons":
+		return ec.fieldContext_RunCondition_comparisons(ctx, field)
+	case "holds":
+		return ec.fieldContext_RunCondition_holds(ctx, field)
+	case "evaluatedAt":
+		return ec.fieldContext_RunCondition_evaluatedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type RunCondition", field.Name)
+}
+
+func (ec *executionContext) childFields_RunNode(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "name":
+		return ec.fieldContext_RunNode_name(ctx, field)
+	case "component":
+		return ec.fieldContext_RunNode_component(ctx, field)
+	case "branch":
+		return ec.fieldContext_RunNode_branch(ctx, field)
+	case "state":
+		return ec.fieldContext_RunNode_state(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type RunNode", field.Name)
+}
+
+func (ec *executionContext) childFields_RunProblem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "node":
+		return ec.fieldContext_RunProblem_node(ctx, field)
+	case "missing":
+		return ec.fieldContext_RunProblem_missing(ctx, field)
+	case "message":
+		return ec.fieldContext_RunProblem_message(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type RunProblem", field.Name)
+}
+
 func (ec *executionContext) childFields_Service(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1965,6 +2327,50 @@ func (ec *executionContext) field_Query_parameterOptions_args(ctx context.Contex
 		return nil, err
 	}
 	args["locale"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_run_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_runs_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "workflow",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["workflow"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "first",
+		func(ctx context.Context, v any) (int32, error) {
+			return ec.unmarshalNInt2int32(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["first"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "before",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOID2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["before"] = arg2
 	return args, nil
 }
 
@@ -3645,6 +4051,94 @@ func (ec *executionContext) fieldContext_Query_workflows(ctx context.Context, fi
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_run(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_run(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Run(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Run) graphql.Marshaler {
+			return ec.marshalORun2ᚖareaᚋserverᚋgraphᚋmodelᚐRun(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_run(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Run(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_run_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_runs(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_runs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Runs(ctx, fc.Args["workflow"].(string), fc.Args["first"].(int32), fc.Args["before"].(*string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.Run) graphql.Marshaler {
+			return ec.marshalNRun2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_runs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Run(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_runs_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3875,6 +4369,548 @@ func (ec *executionContext) _Registered_email(ctx context.Context, field graphql
 }
 func (ec *executionContext) fieldContext_Registered_email(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Registered", field, false, false, "String")
+}
+
+func (ec *executionContext) _Run_id(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Run_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Run", field, false, false, "ID")
+}
+
+func (ec *executionContext) _Run_status(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.RunStatus) graphql.Marshaler {
+			return ec.marshalNRunStatus2areaᚋserverᚋgraphᚋmodelᚐRunStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Run_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Run", field, false, false, "RunStatus")
+}
+
+func (ec *executionContext) _Run_startedAt(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_startedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StartedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Run_startedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Run", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _Run_finishedAt(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_finishedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FinishedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalODateTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Run_finishedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Run", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _Run_branch(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_branch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Branch, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Branch) graphql.Marshaler {
+			return ec.marshalOBranch2ᚖareaᚋserverᚋgraphᚋmodelᚐBranch(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Run_branch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Run", field, false, false, "Branch")
+}
+
+func (ec *executionContext) _Run_problem(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_problem(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Problem, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.RunProblem) graphql.Marshaler {
+			return ec.marshalORunProblem2ᚖareaᚋserverᚋgraphᚋmodelᚐRunProblem(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Run_problem(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Run",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_RunProblem(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Run_nodes(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_nodes(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Nodes, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.RunNode) graphql.Marshaler {
+			return ec.marshalNRunNode2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunNodeᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Run_nodes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Run",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_RunNode(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Run_condition(ctx context.Context, field graphql.CollectedField, obj *model.Run) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Run_condition(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Condition, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.RunCondition) graphql.Marshaler {
+			return ec.marshalORunCondition2ᚖareaᚋserverᚋgraphᚋmodelᚐRunCondition(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Run_condition(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Run",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_RunCondition(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RunComparison_keyPath(ctx context.Context, field graphql.CollectedField, obj *model.RunComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunComparison_keyPath(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.KeyPath, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunComparison_keyPath(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunComparison", field, false, false, "String")
+}
+
+func (ec *executionContext) _RunComparison_comparison(ctx context.Context, field graphql.CollectedField, obj *model.RunComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunComparison_comparison(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Comparison, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunComparison_comparison(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunComparison", field, false, false, "ID")
+}
+
+func (ec *executionContext) _RunComparison_holds(ctx context.Context, field graphql.CollectedField, obj *model.RunComparison) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunComparison_holds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Holds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunComparison_holds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunComparison", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _RunCondition_connective(ctx context.Context, field graphql.CollectedField, obj *model.RunCondition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunCondition_connective(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Connective, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Connective) graphql.Marshaler {
+			return ec.marshalNConnective2areaᚋserverᚋgraphᚋmodelᚐConnective(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunCondition_connective(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunCondition", field, false, false, "Connective")
+}
+
+func (ec *executionContext) _RunCondition_comparisons(ctx context.Context, field graphql.CollectedField, obj *model.RunCondition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunCondition_comparisons(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Comparisons, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.RunComparison) graphql.Marshaler {
+			return ec.marshalNRunComparison2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunComparisonᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunCondition_comparisons(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RunCondition",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_RunComparison(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RunCondition_holds(ctx context.Context, field graphql.CollectedField, obj *model.RunCondition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunCondition_holds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Holds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunCondition_holds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunCondition", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _RunCondition_evaluatedAt(ctx context.Context, field graphql.CollectedField, obj *model.RunCondition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunCondition_evaluatedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.EvaluatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNDateTime2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunCondition_evaluatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunCondition", field, false, false, "DateTime")
+}
+
+func (ec *executionContext) _RunNode_name(ctx context.Context, field graphql.CollectedField, obj *model.RunNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunNode_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunNode_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunNode", field, false, false, "ID")
+}
+
+func (ec *executionContext) _RunNode_component(ctx context.Context, field graphql.CollectedField, obj *model.RunNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunNode_component(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Component, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunNode_component(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunNode", field, false, false, "ID")
+}
+
+func (ec *executionContext) _RunNode_branch(ctx context.Context, field graphql.CollectedField, obj *model.RunNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunNode_branch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Branch, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Branch) graphql.Marshaler {
+			return ec.marshalOBranch2ᚖareaᚋserverᚋgraphᚋmodelᚐBranch(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_RunNode_branch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunNode", field, false, false, "Branch")
+}
+
+func (ec *executionContext) _RunNode_state(ctx context.Context, field graphql.CollectedField, obj *model.RunNode) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunNode_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.RunNodeState) graphql.Marshaler {
+			return ec.marshalNRunNodeState2areaᚋserverᚋgraphᚋmodelᚐRunNodeState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunNode_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunNode", field, false, false, "RunNodeState")
+}
+
+func (ec *executionContext) _RunProblem_node(ctx context.Context, field graphql.CollectedField, obj *model.RunProblem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunProblem_node(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Node, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_RunProblem_node(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunProblem", field, false, false, "ID")
+}
+
+func (ec *executionContext) _RunProblem_missing(ctx context.Context, field graphql.CollectedField, obj *model.RunProblem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunProblem_missing(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Missing, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_RunProblem_missing(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunProblem", field, false, false, "String")
+}
+
+func (ec *executionContext) _RunProblem_message(ctx context.Context, field graphql.CollectedField, obj *model.RunProblem) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RunProblem_message(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Message, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RunProblem_message(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RunProblem", field, false, false, "String")
 }
 
 func (ec *executionContext) _ServerBusy_retryAfterSeconds(ctx context.Context, field graphql.CollectedField, obj *model.ServerBusy) (ret graphql.Marshaler) {
@@ -7148,6 +8184,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_workflows(ctx, field)
 				})
+		case "run":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_run(ctx, field)
+				})
+		case "runs":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_runs(ctx, field)
+				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -7245,6 +8293,256 @@ func (ec *executionContext) _Registered(ctx context.Context, sel ast.SelectionSe
 			out.Values[i] = graphql.MarshalString("Registered")
 		case "email":
 			out.Values[i] = ec._Registered_email(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var runImplementors = []string{"Run"}
+
+func (ec *executionContext) _Run(ctx context.Context, sel ast.SelectionSet, obj *model.Run) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, runImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Run")
+		case "id":
+			out.Values[i] = ec._Run_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "status":
+			out.Values[i] = ec._Run_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "startedAt":
+			out.Values[i] = ec._Run_startedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "finishedAt":
+			out.Values[i] = ec._Run_finishedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "branch":
+			out.Values[i] = ec._Run_branch(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "problem":
+			out.Values[i] = ec._Run_problem(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "nodes":
+			out.Values[i] = ec._Run_nodes(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "condition":
+			out.Values[i] = ec._Run_condition(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var runComparisonImplementors = []string{"RunComparison"}
+
+func (ec *executionContext) _RunComparison(ctx context.Context, sel ast.SelectionSet, obj *model.RunComparison) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, runComparisonImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RunComparison")
+		case "keyPath":
+			out.Values[i] = ec._RunComparison_keyPath(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "comparison":
+			out.Values[i] = ec._RunComparison_comparison(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "holds":
+			out.Values[i] = ec._RunComparison_holds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var runConditionImplementors = []string{"RunCondition"}
+
+func (ec *executionContext) _RunCondition(ctx context.Context, sel ast.SelectionSet, obj *model.RunCondition) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, runConditionImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RunCondition")
+		case "connective":
+			out.Values[i] = ec._RunCondition_connective(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "comparisons":
+			out.Values[i] = ec._RunCondition_comparisons(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "holds":
+			out.Values[i] = ec._RunCondition_holds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "evaluatedAt":
+			out.Values[i] = ec._RunCondition_evaluatedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var runNodeImplementors = []string{"RunNode"}
+
+func (ec *executionContext) _RunNode(ctx context.Context, sel ast.SelectionSet, obj *model.RunNode) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, runNodeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RunNode")
+		case "name":
+			out.Values[i] = ec._RunNode_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "component":
+			out.Values[i] = ec._RunNode_component(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "branch":
+			out.Values[i] = ec._RunNode_branch(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._RunNode_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var runProblemImplementors = []string{"RunProblem"}
+
+func (ec *executionContext) _RunProblem(ctx context.Context, sel ast.SelectionSet, obj *model.RunProblem) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, runProblemImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RunProblem")
+		case "node":
+			out.Values[i] = ec._RunProblem_node(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "missing":
+			out.Values[i] = ec._RunProblem_missing(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "message":
+			out.Values[i] = ec._RunProblem_message(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8264,6 +9562,20 @@ func (ec *executionContext) marshalNCreateWorkflowResult2areaᚋserverᚋgraph�
 	return ec._CreateWorkflowResult(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNDateTime2timeᚐTime(ctx context.Context, v any) (time.Time, error) {
+	res, err := graphql.UnmarshalTime(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNDateTime2timeᚐTime(ctx context.Context, sel ast.SelectionSet, v time.Time) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalTime(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "DateTime!")
+	}
+	return res
+}
+
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
 	res, err := graphql.UnmarshalID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -8515,6 +9827,98 @@ func (ec *executionContext) unmarshalNRightSide2areaᚋserverᚋgraphᚋmodelᚐ
 }
 
 func (ec *executionContext) marshalNRightSide2areaᚋserverᚋgraphᚋmodelᚐRightSide(ctx context.Context, sel ast.SelectionSet, v model.RightSide) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNRun2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Run) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNRun2ᚖareaᚋserverᚋgraphᚋmodelᚐRun(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRun2ᚖareaᚋserverᚋgraphᚋmodelᚐRun(ctx context.Context, sel ast.SelectionSet, v *model.Run) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Run!")
+		return graphql.Null
+	}
+	return ec._Run(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNRunComparison2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunComparisonᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.RunComparison) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNRunComparison2ᚖareaᚋserverᚋgraphᚋmodelᚐRunComparison(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRunComparison2ᚖareaᚋserverᚋgraphᚋmodelᚐRunComparison(ctx context.Context, sel ast.SelectionSet, v *model.RunComparison) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "RunComparison!")
+		return graphql.Null
+	}
+	return ec._RunComparison(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNRunNode2ᚕᚖareaᚋserverᚋgraphᚋmodelᚐRunNodeᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.RunNode) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNRunNode2ᚖareaᚋserverᚋgraphᚋmodelᚐRunNode(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRunNode2ᚖareaᚋserverᚋgraphᚋmodelᚐRunNode(ctx context.Context, sel ast.SelectionSet, v *model.RunNode) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "RunNode!")
+		return graphql.Null
+	}
+	return ec._RunNode(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNRunNodeState2areaᚋserverᚋgraphᚋmodelᚐRunNodeState(ctx context.Context, v any) (model.RunNodeState, error) {
+	var res model.RunNodeState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNRunNodeState2areaᚋserverᚋgraphᚋmodelᚐRunNodeState(ctx context.Context, sel ast.SelectionSet, v model.RunNodeState) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNRunStatus2areaᚋserverᚋgraphᚋmodelᚐRunStatus(ctx context.Context, v any) (model.RunStatus, error) {
+	var res model.RunStatus
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNRunStatus2areaᚋserverᚋgraphᚋmodelᚐRunStatus(ctx context.Context, sel ast.SelectionSet, v model.RunStatus) graphql.Marshaler {
 	return v
 }
 
@@ -8991,6 +10395,27 @@ func (ec *executionContext) marshalOID2ᚖstring(ctx context.Context, sel ast.Se
 	_ = ctx
 	res := graphql.MarshalID(*v)
 	return res
+}
+
+func (ec *executionContext) marshalORun2ᚖareaᚋserverᚋgraphᚋmodelᚐRun(ctx context.Context, sel ast.SelectionSet, v *model.Run) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Run(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalORunCondition2ᚖareaᚋserverᚋgraphᚋmodelᚐRunCondition(ctx context.Context, sel ast.SelectionSet, v *model.RunCondition) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._RunCondition(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalORunProblem2ᚖareaᚋserverᚋgraphᚋmodelᚐRunProblem(ctx context.Context, sel ast.SelectionSet, v *model.RunProblem) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._RunProblem(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v any) (*string, error) {

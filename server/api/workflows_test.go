@@ -19,6 +19,7 @@ import (
 	"area/server/graph"
 	"area/server/graph/model"
 	"area/server/internal/dbtest"
+	"area/server/runs"
 	"area/server/workflow"
 	"area/server/workflowstore"
 
@@ -100,7 +101,7 @@ func newWorkflowsAPI(t *testing.T) (*accountsAPI, *queryLog) {
 		t.Fatal(err)
 	}
 	reg := testRegistry(t)
-	res := &graph.Resolver{Accounts: svc, Registry: reg, WorkflowStore: workflowstore.New(pool, reg)}
+	res := &graph.Resolver{Accounts: svc, Registry: reg, WorkflowStore: workflowstore.New(pool, reg), History: runs.NewHistory(pool)}
 	return &accountsAPI{h: api.New(res, api.Production, quiet), res: res, mail: mail, pool: pool}, log
 }
 
