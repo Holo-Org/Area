@@ -134,6 +134,24 @@ In production mode, the default, the file must name the relay that sends the con
 certificate: name that proxy in `services.area.trustedProxy`, or all its visitors share one limit on sign-in
 attempts.
 
+### Back up and restore
+
+On a host and in the virtual machine, a timer dumps the database every hour into `/var/backup/area`, one file
+per backup, named after its time in UTC, and keeps the last 48. Only `postgres` and `root` can read them.
+`services.area.backup` changes the schedule, the number kept and the directory. The files are on the machine
+they protect: copy them elsewhere to survive the loss of its disk.
+
+As `root`, `area-restore` alone lists the backups, and with one of them puts it back:
+
+```sh
+area-restore /var/backup/area/area-20270118T090000Z.dump
+```
+
+What was written since that backup is lost, so with the default schedule a restore loses at most the last
+hour. The hook runner no longer knows what it did in that time either: it starts those runs again, which can
+post a message twice. The server is stopped during the restore. A backup that cannot be read changes nothing,
+and the database that a restore replaces stays as `area_before_restore` until the next one.
+
 ### Build the parts
 
 | Command | What it builds |

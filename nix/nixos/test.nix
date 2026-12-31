@@ -18,6 +18,7 @@
         AREA_DATABASE_URL=
         AREA_DISCORD_BOT_TOKEN=not-a-token
       ''}";
+      services.area.backup.keep = 2;
     };
 
   testScript = ''
@@ -85,6 +86,40 @@
     with subtest("the account and its session outlive a reboot"):
         machine.shutdown()
         machine.start()
+        wait()
+        assert me() == {"username": "ada", "emailConfirmed": True}
+
+    with subtest("a backup is taken on a schedule, and only postgres reads it"):
+        machine.succeed("systemctl is-active area-backup.timer")
+        for _ in range(3):
+            machine.succeed("systemctl start area-backup && sleep 1.1")
+        backups = machine.succeed("ls -1 /var/backup/area").split()
+        assert len(backups) == 2, backups
+        assert all(re.fullmatch(r"area-\d{8}T\d{6}Z\.dump", b) for b in backups), backups
+        machine.fail(f"runuser -u area -- cat /var/backup/area/{backups[-1]}")
+
+    with subtest("a broken backup changes nothing"):
+        machine.succeed("runuser -u postgres -- psql area -c \"UPDATE accounts SET username = 'grace'\"")
+        machine.succeed(f"head -c -2000 /var/backup/area/{backups[-1]} > /root/broken.dump")
+        machine.fail("area-restore /root/broken.dump")
+        wait()
+        assert me()["username"] == "grace"
+
+    with subtest("restoring brings the data back as it was backed up"):
+        machine.succeed(f"area-restore /var/backup/area/{backups[-1]}")
+        wait()
+        assert me() == {"username": "ada", "emailConfirmed": True}
+        machine.fail("runuser -u area -- psql -U area_app area -c 'CREATE TEMPORARY TABLE t (id int)'")
+
+    with subtest("restoring works once the whole database is destroyed"):
+        machine.succeed(
+            "systemctl stop area-server area-hooks postgresql",
+            "rm -rf /var/lib/postgresql",
+            "systemctl start area-server area-hooks",
+        )
+        wait()
+        assert me() is None
+        machine.succeed(f"area-restore /var/backup/area/{backups[-1]}")
         wait()
         assert me() == {"username": "ada", "emailConfirmed": True}
 

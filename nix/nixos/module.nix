@@ -93,6 +93,8 @@ let
     };
 in
 {
+  imports = [ ./backup.nix ];
+
   options.services.area = {
     enable = lib.mkEnableOption "AREA, with its database and its web client";
 
