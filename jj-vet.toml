@@ -158,3 +158,16 @@ command = ["nix/build-check.nu", "edge"]
 requires = ["nix", "jj"]
 stages = ["ci"]
 doc = "The edge serves the web client and the API on one origin"
+
+[checks.nixos]
+command = '''
+if $nu.os-info.name == "linux" {
+  ^$nu.current-exe --no-config-file nix/build-check.nu nixos
+} else {
+  print "This check boots a NixOS machine, and runs on Linux only."
+}
+'''
+pass-files = false
+requires = ["nix", "jj"]
+stages = ["ci"]
+doc = "The NixOS module boots, and an account created there outlives a reboot"

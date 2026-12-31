@@ -27,8 +27,7 @@ The code arrives pull request by pull request, each closing an issue of the
 ## Setup and operation
 
 Everything is built and run with Nix, from the flake of this repository, on `x86_64-linux` or on macOS with
-Apple silicon (`aarch64-darwin`). Nothing here describes a command that does not exist yet: the virtual
-machine of [#149](https://github.com/Holo-Org/Area/issues/149) is added here when it lands.
+Apple silicon (`aarch64-darwin`).
 
 ### Install Nix
 
@@ -99,6 +98,42 @@ The server and the hook runner read the tokens of the services from the shell `n
 `AREA_HOOKS_POLL_INTERVAL` sets how often the hook runner polls each trigger, as a Go duration such as `30s`,
 instead of every minute.
 
+### Run the whole system in a virtual machine
+
+`nix run .#vm` boots a NixOS machine that runs AREA as a host would: PostgreSQL, the server, the hook runner
+and the edge are the systemd services that [`nix/nixos/module.nix`](nix/nixos/module.nix) declares. It
+serves the web client on <http://localhost:8080> and the confirmation codes on <http://localhost:8025>, to
+this computer only, so stop `nix run` first: it uses the same ports.
+
+The machine reads the tokens of the services from `~/.config/area/secrets.env`, or from the file that
+`AREA_SECRETS_FILE` names. It is a copy of [`.env.example`](.env.example), filled in and kept outside the
+repository. Without it the machine boots all the same, with those services off.
+
+The terminal becomes the machine's console, already logged in. `journalctl -fu 'area-*'` follows the log of
+every service, and `poweroff` stops the machine. Its disk is kept in `~/.local/state/area/vm.qcow2`: delete
+that file to start again from an empty system.
+
+On macOS, Nix also needs a builder for `aarch64-linux`, such as
+[the one nixpkgs provides](https://nixos.org/manual/nixpkgs/stable/#sec-darwin-builder).
+
+### Deploy on a NixOS host
+
+The flake's `nixosModules.default` declares the same services. A host imports it and turns it on:
+
+```nix
+{
+  services.area = {
+    enable = true;
+    secretsFile = "/var/lib/secrets/area.env";
+  };
+}
+```
+
+In production mode, the default, the file must name the relay that sends the confirmation codes, with
+`AREA_SMTP_HOST`. The edge listens on `127.0.0.1:8080` over plain HTTP, for a reverse proxy that holds the
+certificate: name that proxy in `services.area.trustedProxy`, or all its visitors share one limit on sign-in
+attempts.
+
 ### Build the parts
 
 | Command | What it builds |
@@ -110,7 +145,7 @@ instead of every minute.
 | `nix flake check` | Every check a pull request must pass |
 
 On an Android emulator, install the signed APK and give it the server address `http://10.0.2.2:8080`: the
-emulator reaches the computer it runs on at `10.0.2.2`, where `nix run` serves the edge.
+emulator reaches the computer it runs on at `10.0.2.2`, where `nix run` or `nix run .#vm` serves the edge.
 
 ## Public API
 
