@@ -190,6 +190,26 @@ func (r *mutationResolver) SetWorkflowEnabled(ctx context.Context, id string, en
 	return model.WorkflowSaved{Workflow: workflowModel(saved)}, nil
 }
 
+// DeleteWorkflow is the resolver for the deleteWorkflow field.
+func (r *mutationResolver) DeleteWorkflow(ctx context.Context, id string) (model.DeleteWorkflowResult, error) {
+	p, err := r.RequireConfirmed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	notFound := model.WorkflowNotFound{Message: "You have no such workflow."}
+	key, ok := keyOf(id)
+	if !ok {
+		return notFound, nil
+	}
+	err = r.WorkflowStore.Delete(ctx, p.Account.ID, key)
+	if errors.Is(err, workflowstore.ErrNotFound) {
+		return notFound, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return model.WorkflowDeleted{ID: id}, nil
+}
+
 // Version is the resolver for the version field.
 func (r *queryResolver) Version(ctx context.Context) (string, error) {
 	return r.ServerVersion(ctx)

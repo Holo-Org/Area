@@ -365,6 +365,12 @@ type Mutation {
   account.
   """
   setWorkflowEnabled(id: ID!, enabled: Boolean!): SetWorkflowEnabledResult!
+
+  """
+  Deletes one of the signed-in account's workflows for good, enabled or not, with its
+  runs. Needs a confirmed account.
+  """
+  deleteWorkflow(id: ID!): DeleteWorkflowResult!
 }
 
 """
@@ -412,8 +418,14 @@ union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
 union SetWorkflowEnabledResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
+union DeleteWorkflowResult = WorkflowDeleted | WorkflowNotFound
+
 type WorkflowSaved {
   workflow: Workflow!
+}
+
+type WorkflowDeleted {
+  id: ID!
 }
 
 "Nothing was saved."

@@ -18,6 +18,10 @@ type CreateWorkflowResult interface {
 	IsCreateWorkflowResult()
 }
 
+type DeleteWorkflowResult interface {
+	IsDeleteWorkflowResult()
+}
+
 // The `message` of a result is an English fallback. Clients choose their own text
 // from the type.
 type RegisterResult interface {
@@ -342,6 +346,12 @@ type UsernameTaken struct {
 
 func (UsernameTaken) IsRegisterResult() {}
 
+type WorkflowDeleted struct {
+	ID string `json:"id"`
+}
+
+func (WorkflowDeleted) IsDeleteWorkflowResult() {}
+
 // One broken rule of a workflow.
 type WorkflowError struct {
 	Code WorkflowErrorCode `json:"code"`
@@ -382,6 +392,8 @@ type WorkflowNotFound struct {
 func (WorkflowNotFound) IsUpdateWorkflowResult() {}
 
 func (WorkflowNotFound) IsSetWorkflowEnabledResult() {}
+
+func (WorkflowNotFound) IsDeleteWorkflowResult() {}
 
 type WorkflowSaved struct {
 	Workflow *Workflow `json:"workflow"`
