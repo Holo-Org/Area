@@ -254,6 +254,7 @@ async function remove(index: number) {
 }
 
 fieldset {
+  min-width: 0;
   padding: 0.5rem 0.7rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
