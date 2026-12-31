@@ -1,7 +1,6 @@
 import { useI18n } from 'vue-i18n'
-import type { Comparison } from '@/builder/model'
 import { useCatalogue } from '@/builder/useCatalogue'
-import type { Run } from './runs'
+import type { Run } from '.'
 
 export function useRunText() {
   const { t, locale } = useI18n()
@@ -12,19 +11,28 @@ export function useRunText() {
     return [...actions, ...reactions].find((def) => def.id === id)?.label ?? id
   }
 
-  function comparisonText(comparison: Comparison): string {
-    const def = catalogue.value.comparisons.find((c) => c.id === comparison.comparison)
-    const operator = def?.label ?? comparison.comparison
-    return def?.rightSide === 'none'
-      ? `${comparison.keyPath} ${operator}`
-      : `${comparison.keyPath} ${operator} “${comparison.value}”`
+  function comparisonText(written: { keyPath: string; comparison: string; value?: string }) {
+    const def = catalogue.value.comparisons.find((c) => c.id === written.comparison)
+    const text = `${written.keyPath} ${def?.label ?? written.comparison}`
+    return written.value === undefined || def?.rightSide === 'none'
+      ? text
+      : `${text} “${written.value}”`
   }
 
-  function outcomeText(run: Run): string {
-    if (run.outcome !== 'completed') return t(`workflows.history.outcomes.${run.outcome}`)
-    if (run.branch === 'then') return t('workflows.history.outcomes.completedThen')
-    if (run.branch === 'else') return t('workflows.history.outcomes.completedElse')
-    return t('workflows.history.outcomes.completed')
+  function outcomeText({ status, branch }: Pick<Run, 'status' | 'branch'>): string {
+    if (status !== 'SUCCEEDED') return t(`workflows.history.outcomes.${status}`)
+    if (branch === 'THEN') return t('workflows.history.outcomes.succeededThen')
+    if (branch === 'ELSE') return t('workflows.history.outcomes.succeededElse')
+    return t('workflows.history.outcomes.SUCCEEDED')
+  }
+
+  function problemText({ problem }: Pick<Run, 'problem'>): string {
+    if (!problem) return ''
+    const { node, missing } = problem
+    if (!node) return t('workflows.history.problems.changed')
+    return missing
+      ? t('workflows.history.problems.missing', { node, value: missing })
+      : t('workflows.history.problems.refused', { node })
   }
 
   function dateText(at: string, style: 'short' | 'medium' = 'short'): string {
@@ -33,11 +41,9 @@ export function useRunText() {
     )
   }
 
-  function checkedText(at: string | undefined): string {
-    return at
-      ? t('workflows.checks.lastChecked', { when: dateText(at) })
-      : t('workflows.checks.never')
+  function checkedText(at: string | null): string {
+    return at ? t('workflows.lastChecked', { when: dateText(at) }) : t('workflows.neverChecked')
   }
 
-  return { componentLabel, comparisonText, outcomeText, dateText, checkedText }
+  return { componentLabel, comparisonText, outcomeText, problemText, dateText, checkedText }
 }

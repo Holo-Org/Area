@@ -21,7 +21,7 @@ createApp(App)
   .use(createAppI18n())
   .use(createAppTheme())
   .use(server)
-  .use(createWorkflowStore(session.api))
+  .use(createWorkflowStore(session))
   .use(createCatalogueStore(session.api))
   .mount('#app')
 

@@ -86,6 +86,24 @@ export type RightSide =
   /** A literal of the key path's kind; for a URL or a long text, any text. */
   | 'SAME_KIND';
 
+export type RunNodeState =
+  | 'DONE'
+  | 'FAILED'
+  /** The run has not come to it, or ended before it. */
+  | 'NOT_REACHED'
+  /** It is in the branch that the condition did not choose. */
+  | 'SKIPPED'
+  | 'STOPPED';
+
+export type RunStatus =
+  /** A service did not do what a reaction asked. */
+  | 'FAILED'
+  | 'RUNNING'
+  /** A value a reaction needs had not been published. Trying again would stop the same way. */
+  | 'STOPPED'
+  /** Also when the chosen branch holds no reaction. */
+  | 'SUCCEEDED';
+
 export type SettingInput = {
   /** Required with the value of a looked-up choice, and ignored for any other parameter. */
   label?: string | null | undefined;
@@ -222,7 +240,9 @@ export type SignOutMutationVariables = Exact<{ [key: string]: never; }>;
 
 export type SignOutMutation = { __typename: 'Mutation', signOut: boolean };
 
-export type WorkflowFieldsFragment = { __typename: 'Workflow', id: string, name: string, enabled: boolean, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null };
+export type WorkflowFieldsFragment = { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null };
+
+export type WorkflowOverviewFieldsFragment = { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null, lastRun: { __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null } | null };
 
 export type WorkflowsQueryVariables = Exact<{
   first: number;
@@ -230,14 +250,14 @@ export type WorkflowsQueryVariables = Exact<{
 }>;
 
 
-export type WorkflowsQuery = { __typename: 'Query', workflows: Array<{ __typename: 'Workflow', id: string, name: string, enabled: boolean, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null }> };
+export type WorkflowsQuery = { __typename: 'Query', workflows: Array<{ __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null, lastRun: { __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null } | null }> };
 
 export type WorkflowQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type WorkflowQuery = { __typename: 'Query', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null } | null };
+export type WorkflowQuery = { __typename: 'Query', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null } | null };
 
 export type CreateWorkflowMutationVariables = Exact<{
   input: WorkflowInput;
@@ -246,7 +266,7 @@ export type CreateWorkflowMutationVariables = Exact<{
 
 export type CreateWorkflowMutation = { __typename: 'Mutation', createWorkflow:
     | { __typename: 'InvalidWorkflow', errors: Array<{ __typename: 'WorkflowError', code: WorkflowErrorCode, path: string, message: string }> }
-    | { __typename: 'WorkflowSaved', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null } }
+    | { __typename: 'WorkflowSaved', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null, lastRun: { __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null } | null } }
    };
 
 export type UpdateWorkflowMutationVariables = Exact<{
@@ -258,8 +278,46 @@ export type UpdateWorkflowMutationVariables = Exact<{
 export type UpdateWorkflowMutation = { __typename: 'Mutation', updateWorkflow:
     | { __typename: 'InvalidWorkflow', errors: Array<{ __typename: 'WorkflowError', code: WorkflowErrorCode, path: string, message: string }> }
     | { __typename: 'WorkflowNotFound', message: string }
-    | { __typename: 'WorkflowSaved', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, trigger: { __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null, settings: Array<{ __typename: 'Setting', parameter: string, value: string, label: string | null }> }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null } }
+    | { __typename: 'WorkflowSaved', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null, lastRun: { __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null } | null } }
    };
+
+export type SetWorkflowEnabledMutationVariables = Exact<{
+  id: string;
+  enabled: boolean;
+}>;
+
+
+export type SetWorkflowEnabledMutation = { __typename: 'Mutation', setWorkflowEnabled:
+    | { __typename: 'InvalidWorkflow', errors: Array<{ __typename: 'WorkflowError', code: WorkflowErrorCode, path: string, message: string }> }
+    | { __typename: 'WorkflowNotFound', message: string }
+    | { __typename: 'WorkflowSaved', workflow: { __typename: 'Workflow', id: string, name: string, enabled: boolean, lastCheckedAt: string | null, trigger: { __typename: 'WorkflowNode', component: string }, reactions: Array<{ __typename: 'WorkflowNode', component: string, branch: Branch | null }>, condition: { __typename: 'Condition', connective: Connective, comparisons: Array<{ __typename: 'ConditionComparison', keyPath: string, comparison: string, value: string | null }> } | null, lastRun: { __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null } | null } }
+   };
+
+export type DeleteWorkflowMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type DeleteWorkflowMutation = { __typename: 'Mutation', deleteWorkflow:
+    | { __typename: 'WorkflowDeleted', id: string }
+    | { __typename: 'WorkflowNotFound', message: string }
+   };
+
+export type RunsQueryVariables = Exact<{
+  workflow: string;
+  first: number;
+  before?: string | null | undefined;
+}>;
+
+
+export type RunsQuery = { __typename: 'Query', runs: Array<{ __typename: 'Run', id: string, status: RunStatus, startedAt: string, branch: Branch | null, problem: { __typename: 'RunProblem', node: string | null, missing: string | null } | null }> };
+
+export type RunQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type RunQuery = { __typename: 'Query', run: { __typename: 'Run', id: string, status: RunStatus, nodes: Array<{ __typename: 'RunNode', name: string, component: string, branch: Branch | null, state: RunNodeState }>, condition: { __typename: 'RunCondition', connective: Connective, holds: boolean, comparisons: Array<{ __typename: 'RunComparison', keyPath: string, comparison: string, holds: boolean }> } | null } | null };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -285,6 +343,7 @@ export const WorkflowFieldsFragmentDoc = new TypedDocumentString(`
   id
   name
   enabled
+  lastCheckedAt
   trigger {
     __typename
     component
@@ -319,6 +378,41 @@ export const WorkflowFieldsFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"WorkflowFields"}) as unknown as TypedDocumentString<WorkflowFieldsFragment, unknown>;
+export const WorkflowOverviewFieldsFragmentDoc = new TypedDocumentString(`
+    fragment WorkflowOverviewFields on Workflow {
+  __typename
+  id
+  name
+  enabled
+  lastCheckedAt
+  trigger {
+    __typename
+    component
+  }
+  reactions {
+    __typename
+    component
+    branch
+  }
+  condition {
+    __typename
+    connective
+    comparisons {
+      __typename
+      keyPath
+      comparison
+      value
+    }
+  }
+  lastRun {
+    __typename
+    id
+    status
+    startedAt
+    branch
+  }
+}
+    `, {"fragmentName":"WorkflowOverviewFields"}) as unknown as TypedDocumentString<WorkflowOverviewFieldsFragment, unknown>;
 export const MeDocument = new TypedDocumentString(`
     query Me {
   __typename
@@ -531,35 +625,23 @@ export const WorkflowsDocument = new TypedDocumentString(`
   __typename
   workflows(first: $first, after: $after) {
     __typename
-    ...WorkflowFields
+    ...WorkflowOverviewFields
   }
 }
-    fragment WorkflowFields on Workflow {
+    fragment WorkflowOverviewFields on Workflow {
   __typename
   id
   name
   enabled
+  lastCheckedAt
   trigger {
     __typename
     component
-    branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   reactions {
     __typename
     component
     branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   condition {
     __typename
@@ -570,6 +652,13 @@ export const WorkflowsDocument = new TypedDocumentString(`
       comparison
       value
     }
+  }
+  lastRun {
+    __typename
+    id
+    status
+    startedAt
+    branch
   }
 }`) as unknown as TypedDocumentString<WorkflowsQuery, WorkflowsQueryVariables>;
 export const WorkflowDocument = new TypedDocumentString(`
@@ -585,6 +674,7 @@ export const WorkflowDocument = new TypedDocumentString(`
   id
   name
   enabled
+  lastCheckedAt
   trigger {
     __typename
     component
@@ -627,7 +717,7 @@ export const CreateWorkflowDocument = new TypedDocumentString(`
       __typename
       workflow {
         __typename
-        ...WorkflowFields
+        ...WorkflowOverviewFields
       }
     }
     ... on InvalidWorkflow {
@@ -641,32 +731,20 @@ export const CreateWorkflowDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment WorkflowFields on Workflow {
+    fragment WorkflowOverviewFields on Workflow {
   __typename
   id
   name
   enabled
+  lastCheckedAt
   trigger {
     __typename
     component
-    branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   reactions {
     __typename
     component
     branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   condition {
     __typename
@@ -678,6 +756,13 @@ export const CreateWorkflowDocument = new TypedDocumentString(`
       value
     }
   }
+  lastRun {
+    __typename
+    id
+    status
+    startedAt
+    branch
+  }
 }`) as unknown as TypedDocumentString<CreateWorkflowMutation, CreateWorkflowMutationVariables>;
 export const UpdateWorkflowDocument = new TypedDocumentString(`
     mutation UpdateWorkflow($id: ID!, $input: WorkflowInput!) {
@@ -688,7 +773,7 @@ export const UpdateWorkflowDocument = new TypedDocumentString(`
       __typename
       workflow {
         __typename
-        ...WorkflowFields
+        ...WorkflowOverviewFields
       }
     }
     ... on InvalidWorkflow {
@@ -706,32 +791,20 @@ export const UpdateWorkflowDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment WorkflowFields on Workflow {
+    fragment WorkflowOverviewFields on Workflow {
   __typename
   id
   name
   enabled
+  lastCheckedAt
   trigger {
     __typename
     component
-    branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   reactions {
     __typename
     component
     branch
-    settings {
-      __typename
-      parameter
-      value
-      label
-    }
   }
   condition {
     __typename
@@ -743,4 +816,132 @@ export const UpdateWorkflowDocument = new TypedDocumentString(`
       value
     }
   }
+  lastRun {
+    __typename
+    id
+    status
+    startedAt
+    branch
+  }
 }`) as unknown as TypedDocumentString<UpdateWorkflowMutation, UpdateWorkflowMutationVariables>;
+export const SetWorkflowEnabledDocument = new TypedDocumentString(`
+    mutation SetWorkflowEnabled($id: ID!, $enabled: Boolean!) {
+  __typename
+  setWorkflowEnabled(id: $id, enabled: $enabled) {
+    __typename
+    ... on WorkflowSaved {
+      __typename
+      workflow {
+        __typename
+        ...WorkflowOverviewFields
+      }
+    }
+    ... on InvalidWorkflow {
+      __typename
+      errors {
+        __typename
+        code
+        path
+        message
+      }
+    }
+    ... on WorkflowNotFound {
+      __typename
+      message
+    }
+  }
+}
+    fragment WorkflowOverviewFields on Workflow {
+  __typename
+  id
+  name
+  enabled
+  lastCheckedAt
+  trigger {
+    __typename
+    component
+  }
+  reactions {
+    __typename
+    component
+    branch
+  }
+  condition {
+    __typename
+    connective
+    comparisons {
+      __typename
+      keyPath
+      comparison
+      value
+    }
+  }
+  lastRun {
+    __typename
+    id
+    status
+    startedAt
+    branch
+  }
+}`) as unknown as TypedDocumentString<SetWorkflowEnabledMutation, SetWorkflowEnabledMutationVariables>;
+export const DeleteWorkflowDocument = new TypedDocumentString(`
+    mutation DeleteWorkflow($id: ID!) {
+  __typename
+  deleteWorkflow(id: $id) {
+    __typename
+    ... on WorkflowDeleted {
+      __typename
+      id
+    }
+    ... on WorkflowNotFound {
+      __typename
+      message
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<DeleteWorkflowMutation, DeleteWorkflowMutationVariables>;
+export const RunsDocument = new TypedDocumentString(`
+    query Runs($workflow: ID!, $first: Int!, $before: ID) {
+  __typename
+  runs(workflow: $workflow, first: $first, before: $before) {
+    __typename
+    id
+    status
+    startedAt
+    branch
+    problem {
+      __typename
+      node
+      missing
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RunsQuery, RunsQueryVariables>;
+export const RunDocument = new TypedDocumentString(`
+    query Run($id: ID!) {
+  __typename
+  run(id: $id) {
+    __typename
+    id
+    status
+    nodes {
+      __typename
+      name
+      component
+      branch
+      state
+    }
+    condition {
+      __typename
+      connective
+      holds
+      comparisons {
+        __typename
+        keyPath
+        comparison
+        holds
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<RunQuery, RunQueryVariables>;

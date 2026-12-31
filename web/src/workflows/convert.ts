@@ -1,13 +1,37 @@
-import type { NodeInput, WorkflowFieldsFragment, WorkflowInput } from '@/api/generated/graphql'
-import type { Comparison, Draft, Step } from '@/builder/model'
+import type {
+  NodeInput,
+  WorkflowFieldsFragment,
+  WorkflowInput,
+  WorkflowOverviewFieldsFragment,
+} from '@/api/generated/graphql'
+import type { Comparison, Connective, Draft, Step } from '@/builder/model'
 
 type ServerNode = WorkflowFieldsFragment['trigger']
+type ServerCondition = NonNullable<WorkflowFieldsFragment['condition']>
 
 export interface Workflow {
   id: string
   name: string
   enabled: boolean
+  lastCheckedAt: string | null
   draft: Draft
+}
+
+/** What a list shows of a workflow: which component each step runs, without its settings. */
+export interface WorkflowOverview {
+  id: string
+  name: string
+  enabled: boolean
+  lastCheckedAt: string | null
+  trigger: string
+  reactions: string[]
+  condition: {
+    connective: Connective
+    comparisons: Comparison[]
+    then: string[]
+    else: string[]
+  } | null
+  lastRun: WorkflowOverviewFieldsFragment['lastRun']
 }
 
 function nodeInput(step: Step): NodeInput {
@@ -41,6 +65,17 @@ export function toInput(name: string, draft: Draft): WorkflowInput {
   }
 }
 
+function conditionFrom({ connective, comparisons }: ServerCondition) {
+  return {
+    connective: connective === 'ANY' ? ('any' as const) : ('all' as const),
+    comparisons: comparisons.map(({ keyPath, comparison, value }) => ({
+      keyPath,
+      comparison,
+      value: value ?? '',
+    })),
+  }
+}
+
 export function fromServer(workflow: WorkflowFieldsFragment): Workflow {
   let counter = 0
   const newId = () => `step-${++counter}`
@@ -66,23 +101,30 @@ export function fromServer(workflow: WorkflowFieldsFragment): Workflow {
   const reactions = lane(null)
   const c = workflow.condition
   const condition = c
-    ? {
-        id: newId(),
-        connective: c.connective === 'ANY' ? ('any' as const) : ('all' as const),
-        comparisons: c.comparisons.map(({ keyPath, comparison, value }) => ({
-          keyPath,
-          comparison,
-          value: value ?? '',
-        })),
-        then: lane('THEN'),
-        else: lane('ELSE'),
-      }
+    ? { id: newId(), ...conditionFrom(c), then: lane('THEN'), else: lane('ELSE') }
     : null
 
   return {
     id: workflow.id,
     name: workflow.name,
     enabled: workflow.enabled,
+    lastCheckedAt: workflow.lastCheckedAt,
     draft: { trigger, reactions, condition },
+  }
+}
+
+export function overviewFrom(workflow: WorkflowOverviewFieldsFragment): WorkflowOverview {
+  const lane = (branch: ServerNode['branch']) =>
+    workflow.reactions.filter((node) => node.branch === branch).map((node) => node.component)
+  const c = workflow.condition
+  return {
+    id: workflow.id,
+    name: workflow.name,
+    enabled: workflow.enabled,
+    lastCheckedAt: workflow.lastCheckedAt,
+    trigger: workflow.trigger.component,
+    reactions: lane(null),
+    condition: c ? { ...conditionFrom(c), then: lane('THEN'), else: lane('ELSE') } : null,
+    lastRun: workflow.lastRun,
   }
 }

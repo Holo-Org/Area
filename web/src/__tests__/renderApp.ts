@@ -43,7 +43,7 @@ export async function renderAt(
         createAppI18n(locale),
         createAppTheme('light'),
         createServerAddress(),
-        createWorkflowStore(session.api),
+        createWorkflowStore(session),
         createCatalogueStore(session.api),
       ],
     },

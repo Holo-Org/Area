@@ -1,7 +1,12 @@
 import type { App } from 'vue'
 import { ApiError, type ApiClient } from '@/api'
-import type { NodeInput, WorkflowFieldsFragment, WorkflowInput } from '@/api/generated/graphql'
-import type { WorkflowError } from '@/workflows'
+import type {
+  NodeInput,
+  WorkflowFieldsFragment,
+  WorkflowInput,
+  WorkflowOverviewFieldsFragment,
+} from '@/api/generated/graphql'
+import { PAGE_SIZE, type Run, type RunDetails, type WorkflowError } from '@/workflows'
 import { CHANNELS, serverCatalogue } from './catalogue'
 import type { Auth } from '@/session'
 
@@ -46,13 +51,18 @@ function node(input: NodeInput, branch: Branch) {
   }
 }
 
-function stored(id: string, input: WorkflowInput, enabled: boolean): WorkflowFieldsFragment {
+type StoredWorkflow = WorkflowFieldsFragment & Pick<WorkflowOverviewFieldsFragment, 'lastRun'>
+type StoredRun = Run & RunDetails & { workflow: string }
+
+function stored(id: string, input: WorkflowInput, enabled: boolean): StoredWorkflow {
   const c = input.condition
   return {
     __typename: 'Workflow',
     id,
     name: input.name.trim(),
     enabled,
+    lastCheckedAt: null,
+    lastRun: null,
     trigger: node(input.trigger, null),
     reactions: [
       ...list(input.reactions).map((n) => node(n, null)),
@@ -91,11 +101,17 @@ function validate(input: WorkflowInput): WorkflowError[] {
   return errors
 }
 
+function operationOf(query: string): string {
+  return /^(?:query|mutation)\s+(\w+)/.exec(query.trim())?.[1] ?? ''
+}
+
 export function fakeServer() {
   const accounts: FakeAccount[] = []
   const tokens = new Map<string, FakeAccount>()
   const calls: Call[] = []
-  const workflows = new Map<string, { owner: FakeAccount; workflow: WorkflowFieldsFragment }>()
+  const workflows = new Map<string, { owner: FakeAccount; workflow: StoredWorkflow }>()
+  const runs: StoredRun[] = []
+  const held = new Map<string, Promise<void>>()
   let refusal: WorkflowError[] | null = null
   let nextWorkflow = 1
   let attemptsLeft = 4
@@ -146,12 +162,42 @@ export function fakeServer() {
     return id
   }
 
+  function change(id: string, patch: Partial<StoredWorkflow>) {
+    const found = workflows.get(id)!
+    found.workflow = { ...found.workflow, ...patch }
+  }
+
+  function addRun(workflow: string, details: Partial<Run & RunDetails> = {}) {
+    const run: StoredRun = {
+      __typename: 'Run',
+      workflow,
+      id: `run-${runs.length + 1}`,
+      status: 'SUCCEEDED',
+      startedAt: `2026-12-15T09:00:${String(runs.length % 60).padStart(2, '0')}Z`,
+      branch: null,
+      problem: null,
+      nodes: [],
+      condition: null,
+      ...details,
+    }
+    runs.push(run)
+    change(workflow, { lastRun: run })
+    return run.id
+  }
+
+  /** Has the next answer to an operation wait until the returned function is called. */
+  function hold(operation: string) {
+    let release = () => {}
+    held.set(operation, new Promise((resolve) => (release = resolve)))
+    return () => release()
+  }
+
   const transport = async (
     query: string,
     variables: Record<string, unknown>,
     token: string | null,
   ): Promise<unknown> => {
-    const operation = /^(?:query|mutation)\s+(\w+)/.exec(query.trim())?.[1] ?? ''
+    const operation = operationOf(query)
     calls.push({ operation, variables, token })
     if (down) throw new ApiError('network', 'down')
     switch (operation) {
@@ -221,6 +267,9 @@ export function fakeServer() {
       }
       case 'Workflows': {
         const mine = owned(signedIn(token))
+        if ((variables.first as number) > PAGE_SIZE) {
+          throw new ApiError('graphql', 'too costly', { code: 'COMPLEXITY_LIMIT_EXCEEDED' })
+        }
         const after = variables.after as string | null | undefined
         const from = after ? mine.findIndex((w) => w.id === after) + 1 : 0
         return { workflows: mine.slice(from, from + (variables.first as number)) }
@@ -245,6 +294,45 @@ export function fakeServer() {
         const input = variables.input as WorkflowInput
         return { updateWorkflow: save(input, id, account, found.workflow.enabled) }
       }
+      case 'SetWorkflowEnabled': {
+        const account = signedIn(token)
+        const id = variables.id as string
+        if (workflows.get(id)?.owner !== account) {
+          return { setWorkflowEnabled: { __typename: 'WorkflowNotFound', message: 'not found' } }
+        }
+        if (refusal) {
+          const errors = refusal
+          refusal = null
+          return { setWorkflowEnabled: { __typename: 'InvalidWorkflow', errors } }
+        }
+        change(id, { enabled: variables.enabled as boolean })
+        const { workflow } = workflows.get(id)!
+        return { setWorkflowEnabled: { __typename: 'WorkflowSaved', workflow } }
+      }
+      case 'DeleteWorkflow': {
+        const account = signedIn(token)
+        const id = variables.id as string
+        if (workflows.get(id)?.owner !== account) {
+          return { deleteWorkflow: { __typename: 'WorkflowNotFound', message: 'not found' } }
+        }
+        workflows.delete(id)
+        return { deleteWorkflow: { __typename: 'WorkflowDeleted', id } }
+      }
+      case 'Runs': {
+        const account = signedIn(token)
+        const mine = runs.filter(
+          (run) =>
+            run.workflow === variables.workflow && workflows.get(run.workflow)?.owner === account,
+        )
+        const newest = mine.reverse()
+        const from = variables.before ? newest.findIndex((r) => r.id === variables.before) + 1 : 0
+        return { runs: newest.slice(from, from + (variables.first as number)) }
+      }
+      case 'Run': {
+        const account = signedIn(token)
+        const run = runs.find((r) => r.id === variables.id)
+        return { run: run && workflows.get(run.workflow)?.owner === account ? run : null }
+      }
     }
     throw new ApiError('graphql', `unknown operation ${operation}`)
   }
@@ -253,11 +341,16 @@ export function fakeServer() {
     return {
       async request(document: unknown, ...[variables]: unknown[]) {
         try {
-          return (await transport(
+          const answer = await transport(
             String(document),
             (variables ?? {}) as Record<string, unknown>,
             auth.token(),
-          )) as never
+          )
+          const operation = operationOf(String(document))
+          const waiting = held.get(operation)
+          held.delete(operation)
+          await waiting
+          return answer as never
         } catch (error) {
           if (error instanceof ApiError && error.kind === 'unauthenticated') {
             auth.onUnauthenticated()
@@ -280,6 +373,13 @@ export function fakeServer() {
     workflowsOf: (email: string) =>
       [...workflows.values()].filter((w) => w.owner.email === email).map((w) => w.workflow),
     dropWorkflow: (id: string) => workflows.delete(id),
+    change,
+    addRun,
+    finishRun: (id: string, details: Partial<Run & RunDetails>) => {
+      const index = runs.findIndex((run) => run.id === id)
+      runs[index] = { ...runs[index]!, ...details }
+    },
+    hold,
     refuseNext: (errors: WorkflowError[]) => {
       refusal = errors
     },
