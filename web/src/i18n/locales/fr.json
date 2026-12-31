@@ -68,6 +68,9 @@
     "emailHint": "Un code à 6 chiffres y est envoyé pour la confirmer.",
     "pending": "Patientez…",
     "ended": "Votre session a pris fin. Reconnectez-vous pour revenir où vous étiez.",
+    "endsIdle": "Vous serez déconnecté à {time}, sauf si vous continuez. Vos modifications sont gardées dans cet onglet.",
+    "endsForGood": "Vous serez déconnecté à {time}. Vos modifications sont gardées dans cet onglet : reconnectez-vous pour les retrouver.",
+    "stay": "Rester connecté",
     "checkInbox": "Si {email} peut être utilisée, un code y est en route. Connectez-vous pour le saisir."
   },
   "profile": {
@@ -279,6 +282,10 @@
     "retry": "Réessayer",
     "saving": "Enregistrement…",
     "saveFailed": "Le workflow n’est pas enregistré. {reason}",
+    "draft": {
+      "restored": "Voici les modifications que vous n’aviez pas enregistrées.",
+      "discard": "Les abandonner"
+    },
     "goneOnSave": "Ce workflow n’existe plus sur le serveur : il ne peut donc pas être enregistré.",
     "refused": "Le serveur a refusé ce workflow. Corrigez ce problème et enregistrez de nouveau : | Le serveur a refusé ce workflow. Corrigez ces {count} problèmes et enregistrez de nouveau :",
     "serverErrors": {

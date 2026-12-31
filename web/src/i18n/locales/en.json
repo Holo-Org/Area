@@ -68,6 +68,9 @@
     "emailHint": "A 6-digit code is sent there to confirm it.",
     "pending": "Please wait…",
     "ended": "Your session has ended. Log in again to go back where you were.",
+    "endsIdle": "You will be logged out at {time} unless you go on. Your changes are kept in this tab.",
+    "endsForGood": "You will be logged out at {time}. Your changes are kept in this tab: log in again to find them.",
+    "stay": "Stay logged in",
     "checkInbox": "If {email} can be used, a code is on its way there. Log in to type it."
   },
   "profile": {
@@ -279,6 +282,10 @@
     "retry": "Try again",
     "saving": "Saving…",
     "saveFailed": "The workflow is not saved. {reason}",
+    "draft": {
+      "restored": "These are the changes you had not saved.",
+      "discard": "Discard them"
+    },
     "goneOnSave": "This workflow no longer exists on the server, so it cannot be saved.",
     "refused": "The server refused this workflow. Fix this problem and save again: | The server refused this workflow. Fix these {count} problems and save again:",
     "serverErrors": {
