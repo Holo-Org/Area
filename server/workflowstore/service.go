@@ -158,6 +158,16 @@ func (s *Service) Disable(ctx context.Context, owner, id int64) (store.Workflow,
 	return saved, err
 }
 
+// Delete removes a workflow with its nodes, its hook and its runs. It returns
+// ErrNotFound as Get does.
+func (s *Service) Delete(ctx context.Context, owner, id int64) error {
+	n, err := s.q.DeleteWorkflow(ctx, store.DeleteWorkflowParams{ID: id, OwnerID: owner})
+	if err == nil && n == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
 func setEnabled(ctx context.Context, q *store.Queries, owner, id int64, enabled bool) (store.Workflow, error) {
 	w, err := q.SetWorkflowEnabled(ctx, store.SetWorkflowEnabledParams{ID: id, OwnerID: owner, Enabled: enabled})
 	if errors.Is(err, pgx.ErrNoRows) {

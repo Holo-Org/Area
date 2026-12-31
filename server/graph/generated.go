@@ -116,6 +116,7 @@ type ComplexityRoot struct {
 	Mutation struct {
 		ConfirmEmail       func(childComplexity int, code string) int
 		CreateWorkflow     func(childComplexity int, input model.WorkflowInput) int
+		DeleteWorkflow     func(childComplexity int, id string) int
 		Register           func(childComplexity int, input model.RegisterInput) int
 		ResendConfirmation func(childComplexity int) int
 		SetWorkflowEnabled func(childComplexity int, id string, enabled bool) int
@@ -242,6 +243,10 @@ type ComplexityRoot struct {
 		Trigger       func(childComplexity int) int
 	}
 
+	WorkflowDeleted struct {
+		ID func(childComplexity int) int
+	}
+
 	WorkflowError struct {
 		Code    func(childComplexity int) int
 		Message func(childComplexity int) int
@@ -280,6 +285,7 @@ type MutationResolver interface {
 	CreateWorkflow(ctx context.Context, input model.WorkflowInput) (model.CreateWorkflowResult, error)
 	UpdateWorkflow(ctx context.Context, id string, input model.WorkflowInput) (model.UpdateWorkflowResult, error)
 	SetWorkflowEnabled(ctx context.Context, id string, enabled bool) (model.SetWorkflowEnabledResult, error)
+	DeleteWorkflow(ctx context.Context, id string) (model.DeleteWorkflowResult, error)
 }
 type QueryResolver interface {
 	Version(ctx context.Context) (string, error)
@@ -550,6 +556,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateWorkflow(childComplexity, args["input"].(model.WorkflowInput)), true
+	case "Mutation.deleteWorkflow":
+		if e.ComplexityRoot.Mutation.DeleteWorkflow == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteWorkflow_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteWorkflow(childComplexity, args["id"].(string)), true
 	case "Mutation.register":
 		if e.ComplexityRoot.Mutation.Register == nil {
 			break
@@ -1056,6 +1073,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Workflow.Trigger(childComplexity), true
+
+	case "WorkflowDeleted.id":
+		if e.ComplexityRoot.WorkflowDeleted.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.WorkflowDeleted.ID(childComplexity), true
 
 	case "WorkflowError.code":
 		if e.ComplexityRoot.WorkflowError.Code == nil {
@@ -1575,6 +1599,12 @@ type Mutation {
   account.
   """
   setWorkflowEnabled(id: ID!, enabled: Boolean!): SetWorkflowEnabledResult!
+
+  """
+  Deletes one of the signed-in account's workflows for good, enabled or not, with its
+  runs. Needs a confirmed account.
+  """
+  deleteWorkflow(id: ID!): DeleteWorkflowResult!
 }
 
 """
@@ -1622,8 +1652,14 @@ union UpdateWorkflowResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
 union SetWorkflowEnabledResult = WorkflowSaved | InvalidWorkflow | WorkflowNotFound
 
+union DeleteWorkflowResult = WorkflowDeleted | WorkflowNotFound
+
 type WorkflowSaved {
   workflow: Workflow!
+}
+
+type WorkflowDeleted {
+  id: ID!
 }
 
 "Nothing was saved."
@@ -2228,6 +2264,20 @@ func (ec *executionContext) field_Mutation_createWorkflow_args(ctx context.Conte
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deleteWorkflow_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -3666,6 +3716,50 @@ func (ec *executionContext) fieldContext_Mutation_setWorkflowEnabled(ctx context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_setWorkflowEnabled_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deleteWorkflow(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteWorkflow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeleteWorkflow(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.DeleteWorkflowResult) graphql.Marshaler {
+			return ec.marshalNDeleteWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐDeleteWorkflowResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteWorkflow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DeleteWorkflowResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteWorkflow_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -5541,6 +5635,29 @@ func (ec *executionContext) fieldContext_Workflow_lastCheckedAt(_ context.Contex
 	return graphql.NewScalarFieldContext("Workflow", field, true, true, "DateTime")
 }
 
+func (ec *executionContext) _WorkflowDeleted_id(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowDeleted) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_WorkflowDeleted_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_WorkflowDeleted_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("WorkflowDeleted", field, false, false, "ID")
+}
+
 func (ec *executionContext) _WorkflowError_code(ctx context.Context, field graphql.CollectedField, obj *model.WorkflowError) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7311,6 +7428,33 @@ func (ec *executionContext) _CreateWorkflowResult(ctx context.Context, sel ast.S
 	}
 }
 
+func (ec *executionContext) _DeleteWorkflowResult(ctx context.Context, sel ast.SelectionSet, obj model.DeleteWorkflowResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.WorkflowNotFound:
+		return ec._WorkflowNotFound(ctx, sel, &obj)
+	case *model.WorkflowNotFound:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowNotFound(ctx, sel, obj)
+	case model.WorkflowDeleted:
+		return ec._WorkflowDeleted(ctx, sel, &obj)
+	case *model.WorkflowDeleted:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._WorkflowDeleted(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of DeleteWorkflowResult must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
 func (ec *executionContext) _RegisterResult(ctx context.Context, sel ast.SelectionSet, obj model.RegisterResult) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -8134,6 +8278,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "setWorkflowEnabled":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_setWorkflowEnabled(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleteWorkflow":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteWorkflow(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -9000,6 +9151,39 @@ func (ec *executionContext) _Workflow(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
+var workflowDeletedImplementors = []string{"WorkflowDeleted", "DeleteWorkflowResult"}
+
+func (ec *executionContext) _WorkflowDeleted(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowDeleted) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, workflowDeletedImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("WorkflowDeleted")
+		case "id":
+			out.Values[i] = ec._WorkflowDeleted_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var workflowErrorImplementors = []string{"WorkflowError"}
 
 func (ec *executionContext) _WorkflowError(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowError) graphql.Marshaler {
@@ -9086,7 +9270,7 @@ func (ec *executionContext) _WorkflowNode(ctx context.Context, sel ast.Selection
 	return out
 }
 
-var workflowNotFoundImplementors = []string{"WorkflowNotFound", "UpdateWorkflowResult", "SetWorkflowEnabledResult"}
+var workflowNotFoundImplementors = []string{"WorkflowNotFound", "UpdateWorkflowResult", "SetWorkflowEnabledResult", "DeleteWorkflowResult"}
 
 func (ec *executionContext) _WorkflowNotFound(ctx context.Context, sel ast.SelectionSet, obj *model.WorkflowNotFound) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, workflowNotFoundImplementors)
@@ -9706,6 +9890,14 @@ func (ec *executionContext) marshalNDateTime2timeᚐTime(ctx context.Context, se
 		graphql.AddInvalidNullFromMarshaler(ctx, "DateTime!")
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNDeleteWorkflowResult2areaᚋserverᚋgraphᚋmodelᚐDeleteWorkflowResult(ctx context.Context, sel ast.SelectionSet, v model.DeleteWorkflowResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "DeleteWorkflowResult!")
+		return graphql.Null
+	}
+	return ec._DeleteWorkflowResult(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {

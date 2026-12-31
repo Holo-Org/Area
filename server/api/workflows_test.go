@@ -596,6 +596,47 @@ func TestAnIncompleteWorkflowIsNotEnabledAndAnEnabledOneStaysComplete(t *testing
 	}
 }
 
+func TestAnOwnerDeletesTheirOwnWorkflowWithItsRuns(t *testing.T) {
+	const deleteQ = `mutation($id: ID!) { deleteWorkflow(id: $id) { __typename ... on WorkflowDeleted { id } } }`
+	a, _ := newWorkflowsAPI(t)
+	alice, bob := a.signUp(t, "alice", true), a.signUp(t, "bob", true)
+	id := a.create(t, alice, branching("Triage"))["id"].(string)
+	kept := a.create(t, alice, simple("Kept"))["id"].(string)
+	a.enable(t, alice, id, true)
+	run := a.record(t, id, "succeeded")
+
+	remove := func(token, id string) object {
+		t.Helper()
+		_, data, errs := a.gql(t, token, deleteQ, object{"id": id})
+		if len(errs) != 0 {
+			t.Fatal(errs)
+		}
+		return field(t, data, "deleteWorkflow")
+	}
+	if got := remove(bob, id); got["__typename"] != "WorkflowNotFound" {
+		t.Fatalf("bob deletes it: %v", got)
+	}
+	if got := remove(alice, id); got["id"] != id {
+		t.Fatalf("%v", got)
+	}
+	for _, gone := range []string{id, "x"} {
+		if got := remove(alice, gone); got["__typename"] != "WorkflowNotFound" {
+			t.Errorf("deleting %q again: %v", gone, got)
+		}
+	}
+	if _, data, _ := a.gql(t, alice, runQ, object{"id": run}); data["run"] != nil {
+		t.Errorf("its run is still there: %v", data)
+	}
+	_, data, _ := a.gql(t, alice, listQ, object{"first": 10})
+	if left := data["workflows"].([]any); len(left) != 1 || left[0].(object)["id"] != kept {
+		t.Errorf("%v", left)
+	}
+	carol := a.signUp(t, "carol", false)
+	if _, _, errs := a.gql(t, carol, deleteQ, object{"id": kept}); code(errs) != "EMAIL_UNCONFIRMED" {
+		t.Errorf("an unconfirmed account: %v", errs)
+	}
+}
+
 func TestEveryRuleHasACodeInTheSchema(t *testing.T) {
 	for _, c := range workflow.Codes() {
 		if !model.WorkflowErrorCode(strings.ToUpper(string(c))).IsValid() {
