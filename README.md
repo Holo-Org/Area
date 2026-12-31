@@ -38,6 +38,8 @@ What counts as the public API, and what a version number promises about it, is i
 ## Reading further
 
 - [The glossary](CONTEXT.md): what each word of the project means.
+- [Workflows and runs](docs/workflows.md): what starts a workflow, and what happens when something goes wrong.
+- [Persistence and accounts](docs/persistence-and-accounts.md): what is stored, sign-up and sessions.
 - [The decisions](docs/decisions.md): every decision, with a link to where its answer is written.
 - [The personas and their use cases](docs/persona/personas.md).
 - [How to contribute](HOWTOCONTRIBUTE.md), which follows [the organisation's rules](https://github.com/Holo-Org/.github/blob/main/CONTRIBUTING.md).
