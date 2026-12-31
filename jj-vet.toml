@@ -22,6 +22,13 @@ ls --all --full-paths $env.AREA_WEB_NODE_MODULES | each {|entry| ^ln -s $entry.n
 # The stages: `push` runs before `jj push`, `ci` in GitHub Actions with one
 # status per check, and `flake` is what `nix flake check` runs in the sandbox.
 
+[checks.gitleaks]
+command = ["gitleaks", "dir", ".", "--no-banner", "--redact", "--verbose"]
+pass-files = false
+requires = ["gitleaks"]
+stages = ["push", "ci"]
+doc = "gitleaks finds no secret in any file"
+
 [checks.database-roles]
 command = ["nix/database/check-roles.nu"]
 paths = ["DATABASE"]

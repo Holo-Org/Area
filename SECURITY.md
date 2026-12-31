@@ -12,7 +12,27 @@ Say which part is affected (the server, the web client, the Android application,
 or the deployment), how to reproduce it, and what an attacker gains.
 
 A secret of this project found anywhere public, such as a key, a token or a
-password, is reported the same way. It is rotated before anything else is done.
+password, is reported the same way.
+
+## A leaked secret
+
+This is for the members. A secret has leaked once it is anywhere but where it is
+kept: in a commit, even one that was never merged, in an issue, a log or a chat.
+
+1. Rotate it: revoke it at the service that issued it, and issue another.
+2. Then delete the copy that leaked. Deleting first leaves a secret that works in
+   the hands of whoever read it.
+
+A key of the organisation, which only an owner of the organisation can rotate,
+goes to P4 the same day.
+
+The key that signs the APK cannot be rotated without a cost: Android refuses an
+update signed with another key, so everyone who installed the application has to
+uninstall it before installing the next one.
+
+[`.env.example`](.env.example) names every secret and says where it comes from.
+gitleaks looks for one in every commit, before a push and in CI, but it only
+recognises some formats: a push that passes proves nothing.
 
 ## What happens next
 
